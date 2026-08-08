@@ -42,7 +42,7 @@ WORKDIR /home/conpot
 COPY --from=conpot-builder /usr/local/lib/python3.12/ /usr/local/lib/python3.12/
 COPY --from=conpot-builder /usr/local/bin/ /usr/local/bin/
 
-# --- ХАК ДЛЯ УДАЛЕНИЯ ДУБЛИКАТОВ ПРОКСИ WINDOWS (Выполняется от root) ---
+# --- Hack to strip Windows proxy env duplicates at startup (runs as root) ---
 RUN echo "import os; [os.environ.pop(k, None) for k in ['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY']]" > /usr/local/lib/python3.12/site-packages/sitecustomize.py
 
 # Set permissions for non-root user

@@ -16,3 +16,20 @@ The documentation can be found [here](https://conpot.readthedocs.io/). If you ar
 If you want to tinker around and write your own template, change ports etc., use a [host install](https://conpot.readthedocs.io/en/latest/installation/install.html). From a git checkout, dependencies are managed with [uv](https://docs.astral.sh/uv/) (`uv sync --group dev`); details are in that guide.
 
 The FAQ is [here](https://conpot.readthedocs.io/en/latest/faq.html).
+
+## AI-Driven Industrial Physics (this fork)
+
+This fork extends the Modbus honeypot with an AI-driven physical process
+simulation of an industrial boiler (temperature, steam pressure, water level
+and two pumps).
+
+- `conpot/protocols/modbus/ai_honeypot.py` — simulation engine. A background
+  thread advances the physics every 2 seconds using local math (no tokens).
+  OpenAI (`gpt-4o-mini`) is called at most once every 15 seconds, only while an
+  attacker is actively polling, and always in the background — Modbus responses
+  are served from the cached state in milliseconds, keeping timing realistic.
+- Plant state is persisted to `/data/factory_state.json` (override with the
+  `STATE_FILE_PATH` environment variable).
+- An HMI-style live dashboard is served on container port `9999`
+  (mapped to `http://localhost:8080` by `docker-compose.yml`).
+- `OPENAI_API_KEY` must be set (e.g. via an `.env` file, which is gitignored).

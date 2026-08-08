@@ -61,7 +61,10 @@ class SlaveBase(Databank):
             logger.debug("Working mode: %s" % mode)
 
             if mode == "tcp":
-                if slave_id == 0 or slave_id == 255:
+                # Route any valid Modbus TCP unit id (0-247, plus legacy 255).
+                # Without this, slaves declared in the template (e.g. id 1 and 2)
+                # are unreachable over TCP and always get SLAVE_DEVICE_FAILURE.
+                if slave_id == 255 or 0 <= slave_id <= 247:
                     slave = self.get_slave(slave_id)
                     response_pdu = slave.handle_request(request_pdu)
                     response = query.build_response(response_pdu)

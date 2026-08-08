@@ -1,21 +1,36 @@
 import time
 from pymodbus.client import ModbusTcpClient
 
-# Подключаемся напрямую к контейнеру по его внутреннему порту
+# Test client for the AI honeypot running in Docker (container host name "conpot")
 client = ModbusTcpClient('conpot', port=5020)
 
-print("[*] Подключаемся к промышленному контроллеру внутри Docker...")
+print("[*] Connecting to the honeypot Modbus server in Docker...")
 if client.connect():
-    print("[+] Соединение установлено успешно!")
+    print("[+] Connected successfully!")
     try:
-        print("[*] Читаем данные датчиков (Holding Registers)...")
-        response = client.read_holding_registers(address=0, count=5, slave=1)
+        print("[*] Reading analog inputs 30001-30003 (Input Registers, unit 1)...")
+        response = client.read_input_registers(address=30001, count=3, slave=1)
         if not response.isError():
-            print(f"[+] Полученные значения регистров: {response.registers}")
+            print(f"[+] Temperature={response.registers[0]}  "
+                  f"Pressure={response.registers[1]}  Level={response.registers[2]}")
         else:
-            print(f"[-] Ошибка при чтении: {response}")
+            print(f"[-] Read error: {response}")
+
+        print("[*] Switching the cooling pump ON (Write Coil 1, unit 1)...")
+        client.write_coil(address=0, value=True, slave=1)
+        time.sleep(1)
+
+        print("[*] Reading pump status back (Read Coils 1-2, unit 1)...")
+        response = client.read_coils(address=0, count=2, slave=1)
+        if not response.isError():
+            print(f"[+] Coil states: {response.bits[:2]}")
+        else:
+            print(f"[-] Read error: {response}")
+
+        print("[*] Switching the cooling pump back OFF...")
+        client.write_coil(address=0, value=False, slave=1)
     except Exception as e:
-        print(f"[-] Исключение при работе: {e}")
+        print(f"[-] Exception during request: {e}")
     client.close()
 else:
-    print("[-] Не удалось подключиться.")
+    print("[-] Connection failed.")
