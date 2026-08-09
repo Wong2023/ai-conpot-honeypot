@@ -1,8 +1,12 @@
+import os
 import time
 from pymodbus.client import ModbusTcpClient
 
-# Test client for the AI honeypot running in Docker (container host name "conpot")
-client = ModbusTcpClient('conpot', port=5020)
+# Test client for the AI honeypot.
+# Run from the host machine against Docker's published port (default: localhost).
+# Inside the Docker network use: set CONPOT_HOST=conpot
+HOST = os.environ.get("CONPOT_HOST", "localhost")
+client = ModbusTcpClient(HOST, port=5020)
 
 print("[*] Connecting to the honeypot Modbus server in Docker...")
 if client.connect():
