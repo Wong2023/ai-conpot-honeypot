@@ -87,7 +87,9 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 - Commits `bd1c45b`, `387fbba`: test_modbus.py localhost/CONPOT_HOST and
   pymodbus 3.14 `device_id=` fixes. test_modbus.py is DONE and verified.
 
-### 2026-08-12 (this session)
+### 2026-08-12
+- Branch topology: local `main` and `Api_key_integration` existed and were
+  identical (both at 387fbba, same as origin/main); only main was on GitHub.
 - Restored context; found the interruption point: wizard testing with piped
   stdin hung because getpass blocks on the Windows console. Fixed
   `ask_secret()` in setup_honeypot.py (isatty check).
@@ -96,10 +98,14 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   successful live OpenAI verification request.
 - Verified test_modbus.py against the live container: T=95, P=4, L=0;
   coil write/read OK.
-- Uncommitted on disk: setup_honeypot.py (new + fix), README quickstart,
-  compose `AI_MODEL`, ai_honeypot `AI_MODEL`, factory_state drift. Not
-  committed (user did not ask). Container not recreated — fallback model is
-  the same gpt-4o-mini, so behavior is unchanged.
+- Diagnosed a user-reported failure: test_modbus.py right after
+  `docker compose up -d` gets "Connection unexpectedly closed" — startup
+  race. Docker publishes port 5020 immediately, but conpot's Modbus server
+  binds ~20-30 s later (EN/IP cpppo init delays it; see timestamps in
+  `docker compose logs`). Not a bug: wait ~30 s and retry.
+- Committed as aceda9c on `Api_key_integration`, pushed the branch, then
+  fast-forwarded `main` and pushed it too; both branches now identical on
+  GitHub. `data/factory_state.json` runtime drift intentionally uncommitted.
 
 ## Possible next steps
 - Commit the wizard + AI_MODEL changes (ask user first).
