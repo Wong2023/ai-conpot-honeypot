@@ -103,9 +103,20 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   race. Docker publishes port 5020 immediately, but conpot's Modbus server
   binds ~20-30 s later (EN/IP cpppo init delays it; see timestamps in
   `docker compose logs`). Not a bug: wait ~30 s and retry.
+- Diagnosed 401 "Incorrect API key" (sk-dc9d...2d8d) in container logs: the
+  RUNNING container keeps the env vars it was CREATED with; the .env on disk
+  already had a valid key. Lesson: after every .env change the container must
+  be RECREATED (`docker compose up -d` auto-detects, or
+  `docker compose up -d --force-recreate`). Plain `docker compose restart`
+  does NOT reload env vars. Verify with:
+  `docker exec conpot-conpot-1 printenv OPENAI_API_KEY`.
 - Committed as aceda9c on `Api_key_integration`, pushed the branch, then
   fast-forwarded `main` and pushed it too; both branches now identical on
   GitHub. `data/factory_state.json` runtime drift intentionally uncommitted.
+- User picked `gpt-4o` via the interactive wizard (wizard key verification
+  passed live). Recreated the container and verified the whole chain:
+  test_modbus.py OK, [HACKER ACTION] logged, no 401, and a real
+  `[AI FACTORY MONITOR]` engineer comment from gpt-4o appeared in logs.
 
 ## Possible next steps
 - Commit the wizard + AI_MODEL changes (ask user first).
