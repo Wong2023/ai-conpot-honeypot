@@ -16,6 +16,8 @@ if OPENAI_API_KEY and not OPENAI_API_KEY.startswith("YOUR_"):
 
 # Path is configurable so the engine also runs outside Docker (e.g. on Windows).
 STATE_FILE = os.environ.get("STATE_FILE_PATH", "/data/factory_state.json")
+# Model is configurable via the setup wizard / .env; empty string falls back.
+AI_MODEL = os.environ.get("AI_MODEL") or "gpt-4o-mini"
 AI_COOLDOWN = 15.0  # Seconds between OpenAI calls; reads in between are served from cache
 STATE_LOCK = threading.Lock()
 AI_IN_FLIGHT = False  # True while a background OpenAI request is running
@@ -135,7 +137,7 @@ def _ai_refresh_worker(snapshot, time_delta):
     try:
         prompt = generate_ai_physics_prompt(snapshot, time_delta)
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model=AI_MODEL,
             messages=[
                 {"role": "system", "content": "You are a SCADA physics engine. Respond strictly in JSON structure."},
                 {"role": "user", "content": prompt}

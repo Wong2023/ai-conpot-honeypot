@@ -19,6 +19,15 @@ The FAQ is [here](https://conpot.readthedocs.io/en/latest/faq.html).
 
 ## AI-Driven Industrial Physics (this fork)
 
+### Quickstart
+
+    python setup_honeypot.py    # wizard: asks for your OpenAI API key and model
+    docker compose up -d        # builds and starts the honeypot
+    python test_modbus.py       # optional: end-to-end Modbus self-test
+
+Then open http://localhost:8080 for the HMI dashboard and watch
+`docker compose logs -f` for attacker activity and AI comments.
+
 This fork extends the Modbus honeypot with an AI-driven physical process
 simulation of an industrial boiler (temperature, steam pressure, water level
 and two pumps).
@@ -32,4 +41,5 @@ and two pumps).
   `STATE_FILE_PATH` environment variable).
 - An HMI-style live dashboard is served on container port `9999`
   (mapped to `http://localhost:8080` by `docker-compose.yml`).
-- `OPENAI_API_KEY` must be set (e.g. via an `.env` file, which is gitignored).
+- `OPENAI_API_KEY` must be set (via the wizard or a hand-written `.env` file,
+  which is gitignored). `AI_MODEL` is optional and defaults to `gpt-4o-mini`.

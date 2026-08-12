@@ -13,6 +13,7 @@ services:
       - "44818:44818" # EN/IP
     environment:
       - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - AI_MODEL=${AI_MODEL}
       - http_proxy=""
       - https_proxy=""
       - HTTP_PROXY=""
