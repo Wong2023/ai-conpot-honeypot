@@ -117,6 +117,18 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   passed live). Recreated the container and verified the whole chain:
   test_modbus.py OK, [HACKER ACTION] logged, no 401, and a real
   `[AI FACTORY MONITOR]` engineer comment from gpt-4o appeared in logs.
+- ROOT CAUSE of the recurring 401s finally found and fixed: a stale Windows
+  USER environment variable `OPENAI_API_KEY=sk-dc9d...2d8d` (invalid key) was
+  set on the host. Docker Compose variable substitution precedence is
+  shell env > .env file, so `OPENAI_API_KEY=${OPENAI_API_KEY}` in compose
+  silently took the Windows var — every user recreate re-poisoned the
+  container while .env stayed correct. Two-part fix: (1) deleted the stale
+  var via `[Environment]::SetEnvironmentVariable('OPENAI_API_KEY',$null,'User')`
+  (already-open terminals keep their in-memory copy — new terminals are clean);
+  (2) docker-compose.yml now uses `env_file: .env` instead of `${VAR}`
+  interpolation, so the file is authoritative and shell env can no longer
+  override it. Verified: container has the sk-proj key, test_modbus.py OK,
+  AI comment appears, zero 401s.
 
 ## Possible next steps
 - Commit the wizard + AI_MODEL changes (ask user first).

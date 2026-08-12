@@ -11,9 +11,11 @@ services:
       - "21:2121" # FTP
       - "69:6969/udp" # TFTP
       - "44818:44818" # EN/IP
+    # Read secrets straight from the .env FILE. With "environment: ${VAR}"
+    # a stray Windows environment variable would silently override .env.
+    env_file:
+      - .env
     environment:
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - AI_MODEL=${AI_MODEL}
       - http_proxy=""
       - https_proxy=""
       - HTTP_PROXY=""
