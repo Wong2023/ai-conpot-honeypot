@@ -223,12 +223,14 @@ class S7Server(object):
                                         (
                                             response_param,
                                             response_data,
+                                            response_pdu_type,
+                                            response_result_info,
                                         ) = S7_packet.handle(address[0])
                                         s7_resp_ssl_packet = S7(
-                                            7,
+                                            response_pdu_type,
                                             0,
                                             S7_packet.request_id,
-                                            0,
+                                            response_result_info,
                                             response_param,
                                             response_data,
                                         ).pack()

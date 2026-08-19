@@ -1,5 +1,6 @@
 import json
 import os
+import struct
 import threading
 import time
 
@@ -7,10 +8,20 @@ import httpx
 from openai import OpenAI
 
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+# Optional OpenAI-compatible endpoint. Empty = api.openai.com (unchanged
+# behaviour). Point it at a local server for offline/private inference, e.g.
+# Ollama (http://host.docker.internal:11434/v1) or vLLM. The API key can be
+# any non-empty string for Ollama; the wizard still writes a real key.
+AI_BASE_URL = os.environ.get("AI_BASE_URL", "").strip()
 client = None
-if OPENAI_API_KEY and not OPENAI_API_KEY.startswith("YOUR_"):
+_client_key = OPENAI_API_KEY or ("ollama" if AI_BASE_URL else "")
+if _client_key and not _client_key.startswith("YOUR_"):
     try:
-        client = OpenAI(api_key=OPENAI_API_KEY, http_client=httpx.Client(trust_env=False))
+        client = OpenAI(
+            api_key=_client_key,
+            base_url=AI_BASE_URL or None,
+            http_client=httpx.Client(trust_env=False),
+        )
     except Exception as e:
         print(f"[!] OpenAI init error: {e}", flush=True)
 
@@ -209,3 +220,63 @@ def process_hacker_action(action_type, register, value=None, slave_id=1):
             return f"{int(round(float(val))):04X}"
 
         return "0000"
+
+
+# --- 3. S7 (Siemens) helpers: same shared plant state as Modbus ---
+# DB1 layout mirrored by conpot/protocols/s7comm/s7.py:
+#   DB1.DBD0   REAL  temperature  (Modbus 30001)
+#   DB1.DBD4   REAL  steam pressure (Modbus 30002)
+#   DB1.DBD8   REAL  water level   (Modbus 30003)
+#   DB1.DBX12.0 BOOL cooling pump  (Modbus coil 1)
+#   DB1.DBX12.1 BOOL water feed pump (Modbus coil 2)
+S7_SENSOR_BY_OFFSET = {0: "30001", 4: "30002", 8: "30003"}
+S7_SENSOR_CLAMP = {"30001": (20.0, 95.0), "30002": (0.0, 10.0), "30003": (0.0, 100.0)}
+
+
+def s7_get_sensor_floats():
+    """Float sensor values for S7 REAL reads. Applies the same AI cooldown
+    trigger as Modbus READ_ANALOG, but keeps full float precision."""
+    with STATE_LOCK:
+        state = load_permanent_state()
+        current_time = time.time()
+        if current_time - state.get("last_ai_update", 0) >= AI_COOLDOWN:
+            _trigger_ai_refresh(state, current_time)
+        # Answer from cache, exactly like the Modbus path: the attacker never
+        # waits for the AI.
+        return (
+            float(state["analog_inputs"]["30001"]),
+            float(state["analog_inputs"]["30002"]),
+            float(state["analog_inputs"]["30003"]),
+        )
+
+
+def s7_get_pump_bits():
+    """(cooling_pump, feed_pump) as 0/1, from the shared coil state."""
+    with STATE_LOCK:
+        state = load_permanent_state()
+        return (int(state["coils"]["1"]), int(state["coils"]["2"]))
+
+
+def s7_apply_db_write(offset, raw_bytes):
+    """Attacker wrote raw_bytes at DB1 byte offset. Pump bits go through the
+    Modbus coil path; sensor REALs are clamped and force an AI reaction on the
+    next read, exactly like a Modbus coil write does."""
+    for i, b in enumerate(raw_bytes):
+        byte_off = offset + i
+        if byte_off == 12:
+            process_hacker_action("WRITE", "1", value=(b >> 0) & 1, slave_id=1)
+            process_hacker_action("WRITE", "2", value=(b >> 1) & 1, slave_id=1)
+    # Sensor REALs are 4-byte aligned at offsets 0/4/8; only rewrite a sensor
+    # when all 4 of its bytes are covered by this write.
+    for base, reg in S7_SENSOR_BY_OFFSET.items():
+        start = max(offset, base)
+        end = min(offset + len(raw_bytes), base + 4)
+        if end - start == 4:
+            value = struct.unpack(">f", bytes(raw_bytes[start - offset:end - offset]))[0]
+            with STATE_LOCK:
+                state = load_permanent_state()
+                lo, hi = S7_SENSOR_CLAMP[reg]
+                state["analog_inputs"][reg] = round(max(lo, min(hi, value)), 2)
+                state["last_ai_update"] = 0  # next read triggers a fresh AI reaction
+                save_permanent_state(state)
+            print(f" [HACKER ACTION] S7 write: sensor {reg} forced to {value:.2f}", flush=True)

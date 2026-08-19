@@ -3,6 +3,8 @@
 #             https://code.google.com/p/plcscan/source/browse/trunk/s7.py
 
 
+import os
+import sys
 from struct import pack, unpack
 
 import struct
@@ -12,6 +14,43 @@ from conpot.utils.networking import str_to_bytes
 import logging
 
 logger = logging.getLogger(__name__)
+
+# The AI simulation engine lives next to the Modbus slave; reuse the same
+# shared plant state so Modbus and S7 attackers see one consistent factory.
+_modbus_dir = os.path.normpath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "modbus")
+)
+if _modbus_dir not in sys.path:
+    sys.path.insert(0, _modbus_dir)
+
+try:
+    from ai_honeypot import s7_get_sensor_floats, s7_get_pump_bits, s7_apply_db_write
+except Exception as _ai_import_err:
+    s7_get_sensor_floats = s7_get_pump_bits = s7_apply_db_write = None
+    logger.warning("AI honeypot unavailable for S7comm: %s", _ai_import_err)
+
+# DB1 is the process image of the simulated boiler (see ai_honeypot.py).
+S7_AI_DB = 1
+S7_AI_DB_SIZE = 24  # bytes: 3 REALs at 0/4/8, pump byte at 12, rest reserved
+AREA_DB = 0x84
+
+# Data-section transport sizes (response / write-data coding).
+TRANSPORT_BIT = 0x03
+TRANSPORT_BYTE_WORD_DWORD = 0x04
+TRANSPORT_INTEGER = 0x05
+TRANSPORT_REAL = 0x07
+
+# Item-spec (request) transport sizes: code -> (name, byte width of element).
+REQ_TRANSPORT_SIZES = {
+    0x01: ("BIT", 1),
+    0x02: ("BYTE", 1),
+    0x03: ("CHAR", 1),
+    0x04: ("WORD", 2),
+    0x05: ("INT", 2),
+    0x06: ("DWORD", 4),
+    0x07: ("DINT", 4),
+    0x08: ("REAL", 4),
+}
 
 
 # S7 packet
@@ -44,8 +83,8 @@ class S7(object):
         # maps request types to methods
         self.param_mapping = {
             0x00: ("diagnostics", self.request_diagnostics),
-            0x04: ("read", self.request_not_implemented),
-            0x05: ("write", self.request_not_implemented),
+            0x04: ("read", self.request_read_var),
+            0x05: ("write", self.request_write_var),
             0x1A: ("request_download", self.request_not_implemented),
             0x1B: ("download_block", self.request_not_implemented),
             0x1C: ("end_download", self.request_not_implemented),
@@ -75,12 +114,149 @@ class S7(object):
     def handle(self, current_client=None):
         if self.param in self.param_mapping:
             if self.param == 0x29:
-                return self.param_mapping[self.param][1](current_client)
+                params, data = self.param_mapping[self.param][1](current_client)
+                return params, data, 0x07, 0
+            if self.param in (0x04, 0x05):
+                # Read Var / Write Var: Ack_Data response (pdu type 3, no error)
+                params, data = self.param_mapping[self.param][1]()
+                return params, data, 0x03, 0
             # direct execution to the correct method based on the param
-            return self.param_mapping[self.param][1]()
+            params, data = self.param_mapping[self.param][1]()
+            return params, data, 0x07, 0
 
     def request_not_implemented(self):
         raise ParseException("s7comm", "request not implemented in honeypot yet.")
+
+    # --- Read Var (0x04) / Write Var (0x05): DB1 is wired to the AI plant ---
+
+    @staticmethod
+    def _ai_available():
+        return s7_get_sensor_floats is not None
+
+    @staticmethod
+    def _parse_var_items(params):
+        """Parse S7ANY address items from a Read/Write Var parameter block.
+        Returns a list of dicts with transport name, count, db, area, byte/bit."""
+        if len(params) < 2:
+            raise ParseException("s7comm", "malformed read/write parameter block")
+        item_count = params[1]
+        items = []
+        pos = 2
+        for _ in range(item_count):
+            if pos + 12 > len(params):
+                raise ParseException("s7comm", "truncated S7ANY item spec")
+            spec = params[pos : pos + 12]
+            if spec[0] != 0x12 or spec[2] != 0x10:
+                raise ParseException("s7comm", "unsupported address specification")
+            transport_code = spec[3]
+            if transport_code not in REQ_TRANSPORT_SIZES:
+                raise ParseException("s7comm", "unsupported transport size")
+            name, width = REQ_TRANSPORT_SIZES[transport_code]
+            count = unpack("!H", spec[4:6])[0]
+            db_number = unpack("!H", spec[6:8])[0]
+            area = spec[8]
+            bit_address = int.from_bytes(spec[9:12], "big")
+            items.append(
+                {
+                    "transport": name,
+                    "width": width,
+                    "count": max(1, count),
+                    "db": db_number,
+                    "area": area,
+                    "byte": bit_address >> 3,
+                    "bit": bit_address & 7,
+                }
+            )
+            pos += 12
+        return items
+
+    @staticmethod
+    def _build_db_image():
+        """DB1 as a byte array: 3 sensor REALs + pump bits byte + reserved."""
+        image = bytearray(S7_AI_DB_SIZE)
+        temp, pressure, level = s7_get_sensor_floats()
+        struct.pack_into(">f", image, 0, temp)
+        struct.pack_into(">f", image, 4, pressure)
+        struct.pack_into(">f", image, 8, level)
+        cooling, feed = s7_get_pump_bits()
+        image[12] = (cooling & 1) | ((feed & 1) << 1)
+        return image
+
+    @staticmethod
+    def _read_response_transport(item):
+        if item["transport"] == "BIT":
+            return TRANSPORT_BIT
+        if item["transport"] in ("INT", "DINT"):
+            return TRANSPORT_INTEGER
+        if item["transport"] == "REAL":
+            return TRANSPORT_REAL
+        return TRANSPORT_BYTE_WORD_DWORD
+
+    def request_read_var(self):
+        items = self._parse_var_items(self.parameters)
+        image = self._build_db_image() if self._ai_available() else None
+        resp_data = b""
+        for item in items:
+            if (
+                image is None
+                or item["area"] != AREA_DB
+                or item["db"] != S7_AI_DB
+                or item["byte"] >= S7_AI_DB_SIZE
+            ):
+                # 0x0A = object does not exist (real S7 error for a bad DB read)
+                resp_data += pack("!BBH", 0x0A, 0x00, 0)
+                continue
+            size = item["width"] * item["count"]
+            if item["transport"] == "BIT":
+                payload = bytes([(image[item["byte"]] >> item["bit"]) & 1])
+            else:
+                end = min(item["byte"] + size, S7_AI_DB_SIZE)
+                payload = bytes(image[item["byte"] : end]).ljust(size, b"\x00")
+            resp_data += pack(
+                "!BBH", 0xFF, self._read_response_transport(item), len(payload) * 8
+            )
+            resp_data += payload
+            if len(payload) % 2:
+                resp_data += b"\x00"  # S7 data fields are word-aligned
+        return pack("!BB", 0x04, len(items)), resp_data
+
+    def request_write_var(self):
+        items = self._parse_var_items(self.parameters)
+        # Data section: per item -> return code, transport size, bit length, bytes
+        pos = 0
+        resp_data = b""
+        for item in items:
+            if pos + 4 > len(self.data):
+                raise ParseException("s7comm", "truncated write data section")
+            data_transport = self.data[pos + 1]
+            bit_length = unpack("!H", self.data[pos + 2 : pos + 4])[0]
+            byte_length = (bit_length + 7) // 8
+            start = pos + 4
+            if start + byte_length > len(self.data):
+                raise ParseException("s7comm", "truncated write payload")
+            payload = self.data[start : start + byte_length]
+            pos = start + byte_length + (byte_length % 2)  # skip alignment fill
+
+            ok = (
+                self._ai_available()
+                and item["area"] == AREA_DB
+                and item["db"] == S7_AI_DB
+                and item["byte"] < S7_AI_DB_SIZE
+            )
+            if ok:
+                if data_transport == TRANSPORT_BIT or item["transport"] == "BIT":
+                    mask = 1 << item["bit"]
+                    raw = bytes([payload[0] & mask])
+                else:
+                    raw = bytes(payload[: item["width"] * item["count"]])
+                try:
+                    s7_apply_db_write(item["byte"], raw)
+                except Exception as write_err:
+                    logger.error("AI S7 write failed: %s", write_err)
+                    ok = False
+            # 0xFF = success, 0x0A = object does not exist
+            resp_data += pack("!B", 0xFF if ok else 0x0A)
+        return pack("!BB", 0x05, len(items)), resp_data
 
     def pack(self):
         if self.pdu_type not in self.pdu_mapping:

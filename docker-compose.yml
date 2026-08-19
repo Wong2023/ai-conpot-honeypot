@@ -28,5 +28,7 @@ services:
       - ./conpot/protocols/modbus/ai_honeypot.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/ai_honeypot.py
       - ./conpot/protocols/modbus/slave.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/slave.py
       - ./conpot/protocols/modbus/slave_db.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/slave_db.py
+      - ./conpot/protocols/s7comm/s7.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/s7comm/s7.py
+      - ./conpot/protocols/s7comm/s7_server.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/s7comm/s7_server.py
       # Persistent plant state: ./data on the host is mounted to /data in the container
       - ./data:/data

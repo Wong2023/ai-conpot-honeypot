@@ -30,9 +30,22 @@ important is written down here. Update the "Session log" section after work.
   bits per spec; FC5 maps coil address N to pump N+1.
 - `conpot/protocols/modbus/slave_db.py` — routes Modbus unit ids 0–247 so
   template slaves stay reachable (pump write attack path).
-- `docker-compose.yml` mounts these 3 files over the installed package for
-  fast iteration and `./data` to `/data`; passes `OPENAI_API_KEY` and
-  `AI_MODEL` from `.env`; proxies are blanked in the container.
+- `conpot/protocols/s7comm/s7.py` — Siemens S7comm now implements Read Var
+  (0x04) and Write Var (0x05), wired to the SAME shared plant state as
+  Modbus. DB1 is the process image: DBD0/4/8 = temp/pressure/level REALs,
+  DBX12.0/12.1 = cooling/feed pump bits. Reads trigger the same 15 s AI
+  cooldown refresh as Modbus; pump/sensor writes log `[HACKER ACTION]` and
+  queue an AI reaction. Unknown DBs get a realistic S7 error (0x0A).
+- `conpot/protocols/s7comm/s7_server.py` — unpacks the new 4-tuple from
+  `S7.handle()` so Read/Write Var answer with pdu type 3 (Ack_Data) while
+  SZL/diagnostics keep pdu type 7 (userdata).
+- `docker-compose.yml` mounts these 5 files over the installed package for
+  fast iteration and `./data` to `/data`; reads `.env` via `env_file:`
+  (shell env can no longer override secrets); proxies are blanked.
+- `AI_BASE_URL` (optional, `.env`) — OpenAI-compatible endpoint override.
+  Empty = api.openai.com (unchanged default behaviour). Point it at Ollama
+  (`http://host.docker.internal:11434/v1`) or vLLM for a local model; key
+  can be any non-empty string then. See `OLLAMA.md`.
 
 ## Plant register map (Modbus, host port 5020, unit id 1)
 
@@ -40,6 +53,15 @@ important is written down here. Update the "Session log" section after work.
   (P = T * 0.04), 30003 water level %.
 - Coils: 1 = cooling pump (cools when ON), 2 = water feed pump.
 - Physics clamp: temp 25–95, level 0–100; evaporation above 60 degC.
+
+## Plant data-block map (S7comm, host port 102, DB1)
+
+- `DB1.DBD0` REAL temperature degC (= Modbus 30001)
+- `DB1.DBD4` REAL steam pressure bar (= Modbus 30002)
+- `DB1.DBD8` REAL water level % (= Modbus 30003)
+- `DB1.DBX12.0` BOOL cooling pump (= Modbus coil 1)
+- `DB1.DBX12.1` BOOL water feed pump (= Modbus coil 2)
+- DB1 is 24 bytes; bytes 13–23 reserved (read as 0, writes ignored).
 
 ## Tooling scripts (repo root)
 
@@ -59,10 +81,17 @@ important is written down here. Update the "Session log" section after work.
   coils back (FC1). Override target with `CONPOT_HOST` (use `conpot` inside
   the Docker network). Uses pymodbus 3.14 — kwarg is `device_id=`, not
   `slave=` (older pymodbus).
+- `test_s7.py` — end-to-end self-test of the S7 side via python-snap7:
+  reads DB1 (3 REALs + pump byte), forces cooling pump ON, forces a sensor
+  REAL, verifies a non-existent DB2 read is refused. `CONPOT_HOST` /
+  `CONPOT_S7_PORT` (default 102) override the target.
+- `OLLAMA.md` — how to run the honeypot on a local model via `AI_BASE_URL`
+  (Ollama/vLLM/llama.cpp), including GGUF import after Unsloth fine-tuning.
 
 ## Environment facts
 
 - Host Python 3.13.7 with `openai`, `httpx`, `pymodbus 3.14.0` installed.
+- Also installed on host: `python-snap7 3.1.2` (S7 client for test_s7.py).
 - Docker container: `conpot-conpot-1`, `restart: always`.
 - Ports: 5020 Modbus, 8080->9999 HMI dashboard, 102 S7, 161 SNMP,
   47808 BACnet, 623 IPMI, 21 FTP, 69 TFTP, 44818 EN/IP.
@@ -81,6 +110,69 @@ Raw HEX instead of the test script also works (standard Modbus/TCP on
 exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 
 ## Session log
+
+### 2026-08-19
+- Added Siemens S7comm to the AI simulation (was: SZL/diagnostics only,
+  read/write raised "not implemented"). `s7.py` now parses S7ANY address
+  items and serves Read Var / Write Var for DB1 from the shared plant
+  state; `s7_server.py` handles the new 4-tuple handle() return so
+  read/write answer with Ack_Data (pdu 3) instead of userdata (pdu 7).
+- Added `AI_BASE_URL` support in `ai_honeypot.py` (OpenAI-compatible
+  endpoint override; empty = unchanged OpenAI behaviour; placeholder key
+  "ollama" allowed when a base URL is set). Wizard untouched — local-model
+  setup is a manual `.env` edit documented in `OLLAMA.md`.
+- New helpers in `ai_honeypot.py`: `s7_get_sensor_floats()` (float
+  precision, same AI cooldown trigger as Modbus READ_ANALOG),
+  `s7_get_pump_bits()`, `s7_apply_db_write()` (pump byte -> coil path,
+  sensor REALs clamped + AI reaction queued).
+- New files: `test_s7.py` (python-snap7 e2e), `OLLAMA.md`. docker-compose
+  now also mounts `s7comm/s7.py` + `s7comm/s7_server.py`.
+- Verified end-to-end after recreate: test_modbus.py OK, test_s7.py OK
+  (REAL reads, pump bit write, sensor REAL write, DB2 refused), S7 pump
+  write visible as `[HACKER ACTION]` and cooling effect seen from Modbus
+  (cross-protocol consistency), `[AI FACTORY MONITOR]` comment present,
+  HMI dashboard 200.
+- Gotcha: python-snap7 `db_write` of a full pump BYTE rewrites both pump
+  bits — by design (byte 12 = both coils), logged as two HACKER ACTIONs.
+
+### 2026-08-18
+- Out-of-repo task: upgraded Jarvis voice assistant at
+  `C:\Users\arsen\OneDrive\Desktop\jarvis` (separate project, own venv,
+  Python 3.13.7). Replaced the unreliable double-clap trigger with the
+  openwakeword "hey_jarvis" wake word.
+- Why claps were flaky/slow: crest-factor check (CREST_MIN=3.0) on 20 ms
+  blocking reads quantized clap timing, Windows AGC distorted transients,
+  and every trigger paid 1-3 s network latency for the "Yes, sir?" TTS
+  before listening even started.
+- Changes in `jarvis.py`: new `listen_wake_word()` (openwakeword 0.5.1,
+  ONNX, 16 kHz int16, 1280-sample frames, WW_THRESHOLD=0.5, cooldown 1.5 s);
+  old clap loop kept as `main_clap()` behind `--clap` flag; "Yes, sir?" ack
+  synthesized once via edge-tts and cached to `cache/ack_yes_sir.wav`
+  (`speak_ack()`) - instant playback on every trigger; `requirements.txt`
+  gained openwakeword/edge-tts/miniaudio. GPT (gpt-4o-mini), ElevenLabs
+  voice and all local actions untouched.
+- Validated: synthesized "Hey Jarvis" scores 0.996 vs 0.000 for unrelated
+  phrases; full app smoke-tested to the listening state.
+- Windows gotcha learned: speaker-to-mic loopback tests get suppressed by
+  Realtek AEC (mic RMS collapses to ~0 when another process plays audio),
+  so synthetic end-to-end wake-word tests through speakers are unreliable -
+  validate with a real voice instead.
+- If tuning is needed: raise WW_THRESHOLD (jarvis.py) to 0.6-0.7 against
+  false activations, lower to 0.4 if the mic doesn't hear from afar.
+
+### 2026-08-17
+- Enabled multi-agent support in `C:\Users\arsen\.codex\config.toml`:
+  added `[features] multi_agent = true` and `[agents.explorer] /
+  [agents.reviewer] / [agents.docs-researcher]` pointing at the existing
+  role TOMLs in `C:\Users\arsen\.codex\agents\`. Nothing else in the
+  config was touched; backup saved as `config.toml.bak-pre-multiagent`
+  next to it. TOML validated with python tomllib. Takes effect after a
+  Codex CLI restart.
+- Confirmed working agreement: the agent picks up skills from
+  `C:\Users\arsen\.codex\skills` (75 ECC skills + 6 system ones in
+  `.system`) and invokes subagents autonomously when a task fits, without
+  asking for confirmation; external/destructive actions still require
+  explicit user approval.
 
 ### 2026-08-09 (session before, reconstructed from git)
 - Commit `ec404fa`: non-blocking AI refresh, HMI dashboard, Modbus FC fixes.
@@ -131,6 +223,9 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   AI comment appears, zero 401s.
 
 ## Possible next steps
-- Commit the wizard + AI_MODEL changes (ask user first).
-- `docker compose up -d` recreate to inject AI_MODEL explicitly.
-- Decide whether to keep `_wizard_input.txt` as a permanent test fixture.
+- Fine-tune `unsloth/Llama-3.2-3B-Instruct` on ICS/Modbus data (Unsloth
+  notebook, free Colab T4), export GGUF, import into Ollama, set
+  `AI_MODEL` + `AI_BASE_URL` in `.env` (see `OLLAMA.md`).
+- Optionally teach the wizard to offer a local-model endpoint
+  (currently a manual `.env` edit).
+- Long term: host honeypot + local model on a VPS so it is reachable 24/7.
