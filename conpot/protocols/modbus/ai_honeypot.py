@@ -190,7 +190,12 @@ def physics_simulation_loop():
             save_permanent_state(state)
 
 
-threading.Thread(target=physics_simulation_loop, daemon=True).start()
+if os.environ.get("CONPOT_DISABLE_PHYSICS_THREAD", "").strip().lower() not in {
+    "1",
+    "true",
+    "yes",
+}:
+    threading.Thread(target=physics_simulation_loop, daemon=True).start()
 
 
 # --- 2. Attacker action handler with AI reaction ---

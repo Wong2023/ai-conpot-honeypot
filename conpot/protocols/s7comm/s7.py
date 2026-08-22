@@ -24,10 +24,17 @@ if _modbus_dir not in sys.path:
     sys.path.insert(0, _modbus_dir)
 
 try:
-    from ai_honeypot import s7_get_sensor_floats, s7_get_pump_bits, s7_apply_db_write
-except Exception as _ai_import_err:
-    s7_get_sensor_floats = s7_get_pump_bits = s7_apply_db_write = None
-    logger.warning("AI honeypot unavailable for S7comm: %s", _ai_import_err)
+    from conpot.protocols.modbus.ai_honeypot import (
+        s7_get_sensor_floats,
+        s7_get_pump_bits,
+        s7_apply_db_write,
+    )
+except ImportError:
+    try:
+        from ai_honeypot import s7_get_sensor_floats, s7_get_pump_bits, s7_apply_db_write
+    except Exception as _ai_import_err:
+        s7_get_sensor_floats = s7_get_pump_bits = s7_apply_db_write = None
+        logger.warning("AI honeypot unavailable for S7comm: %s", _ai_import_err)
 
 try:
     from conpot.core.unified_logger import log_ics_request, get_plant_state_snapshot

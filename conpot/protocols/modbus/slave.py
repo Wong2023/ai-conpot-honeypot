@@ -104,13 +104,20 @@ from conpot.core.protocol_wrapper import conpot_protocol
 from conpot.protocols.modbus import slave_db
 import conpot.core as conpot_core
 
-# PATH INJECTOR (guarantees that Docker finds ai_honeypot.py next to this file)
-current_dir = os.path.dirname(os.path.abspath(__file__))
-if current_dir not in sys.path:
-    sys.path.insert(0, current_dir)
+# Prefer the package import so Modbus, S7comm, the HMI, and tests all share
+# one module instance (and therefore one lock and one state-file pointer).
+# Keep the path fallback for direct/standalone execution outside the package.
+try:
+    from . import ai_honeypot
+except ImportError:
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    if current_dir not in sys.path:
+        sys.path.insert(0, current_dir)
+    import ai_honeypot
 
-import ai_honeypot
-from ai_honeypot import process_hacker_action, STATE_FILE, load_permanent_state
+process_hacker_action = ai_honeypot.process_hacker_action
+STATE_FILE = ai_honeypot.STATE_FILE
+load_permanent_state = ai_honeypot.load_permanent_state
 
 try:
     from conpot.core.unified_logger import (
