@@ -142,10 +142,18 @@ class ModbusServer(modbus.Server):
                         break
                 query = modbus_tcp.TcpQuery()
 
+                session_context = {
+                    "session_id": str(session.id),
+                    "src_ip": address[0],
+                    "src_port": address[1],
+                    "dst_ip": sock.getsockname()[0],
+                    "dst_port": sock.getsockname()[1],
+                }
+
                 # logdata is a dictionary containing request, slave_id,
                 # function_code and response
                 response, logdata = self._databank.handle_request(
-                    query, request, self.mode
+                    query, request, self.mode, session_context=session_context
                 )
                 logdata["request"] = codecs.encode(request, "hex")
                 session.add_event(logdata)

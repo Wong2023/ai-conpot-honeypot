@@ -29,6 +29,16 @@ except Exception as _ai_import_err:
     s7_get_sensor_floats = s7_get_pump_bits = s7_apply_db_write = None
     logger.warning("AI honeypot unavailable for S7comm: %s", _ai_import_err)
 
+try:
+    from conpot.core.unified_logger import log_ics_request, get_plant_state_snapshot
+except ImportError:
+    _core_dir = os.path.normpath(
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "core")
+    )
+    if _core_dir not in sys.path:
+        sys.path.insert(0, _core_dir)
+    from unified_logger import log_ics_request, get_plant_state_snapshot
+
 # DB1 is the process image of the simulated boiler (see ai_honeypot.py).
 S7_AI_DB = 1
 S7_AI_DB_SIZE = 24  # bytes: 3 REALs at 0/4/8, pump byte at 12, rest reserved
@@ -111,18 +121,27 @@ class S7(object):
         else:
             return 10 + int(self.param_length) + int(self.data_length)
 
-    def handle(self, current_client=None):
+    def handle(self, current_client=None, session_context=None):
         if self.param in self.param_mapping:
-            if self.param == 0x29:
-                params, data = self.param_mapping[self.param][1](current_client)
-                return params, data, 0x07, 0
-            if self.param in (0x04, 0x05):
-                # Read Var / Write Var: Ack_Data response (pdu type 3, no error)
+            try:
+                if self.param == 0x29:
+                    params, data = self.param_mapping[self.param][1](current_client)
+                    return params, data, 0x07, 0
+                if self.param in (0x04, 0x05):
+                    # Read Var / Write Var: Ack_Data response (pdu type 3, no error)
+                    params, data = self.param_mapping[self.param][1](session_context=session_context)
+                    return params, data, 0x03, 0
+                # direct execution to the correct method based on the param
                 params, data = self.param_mapping[self.param][1]()
-                return params, data, 0x03, 0
-            # direct execution to the correct method based on the param
-            params, data = self.param_mapping[self.param][1]()
-            return params, data, 0x07, 0
+                return params, data, 0x07, 0
+            except ParseException:
+                raise
+            except Exception as e:
+                logger.error("S7 handling error for param 0x%02X: %s", self.param, e)
+                return b"", b"", 0x03, 0x8104
+        else:
+            logger.warning("Unsupported S7 parameter code: 0x%02X", self.param if self.param is not None else 0)
+            return b"", b"", 0x03, 0x8104
 
     def request_not_implemented(self):
         raise ParseException("s7comm", "request not implemented in honeypot yet.")
@@ -171,10 +190,10 @@ class S7(object):
         return items
 
     @staticmethod
-    def _build_db_image():
+    def _build_db_image(session_context=None):
         """DB1 as a byte array: 3 sensor REALs + pump bits byte + reserved."""
         image = bytearray(S7_AI_DB_SIZE)
-        temp, pressure, level = s7_get_sensor_floats()
+        temp, pressure, level = s7_get_sensor_floats(session_context=session_context)
         struct.pack_into(">f", image, 0, temp)
         struct.pack_into(">f", image, 4, pressure)
         struct.pack_into(">f", image, 8, level)
@@ -192,10 +211,16 @@ class S7(object):
             return TRANSPORT_REAL
         return TRANSPORT_BYTE_WORD_DWORD
 
-    def request_read_var(self):
+    def request_read_var(self, session_context=None):
         items = self._parse_var_items(self.parameters)
-        image = self._build_db_image() if self._ai_available() else None
+        image = self._build_db_image(session_context=session_context) if self._ai_available() else None
         resp_data = b""
+        src_ip = session_context.get("src_ip") if session_context else None
+        src_port = session_context.get("src_port") if session_context else None
+        dst_ip = session_context.get("dst_ip") if session_context else None
+        dst_port = session_context.get("dst_port") if session_context else None
+        session_id = session_context.get("session_id") if session_context else None
+
         for item in items:
             if (
                 image is None
@@ -204,27 +229,75 @@ class S7(object):
                 or item["byte"] >= S7_AI_DB_SIZE
             ):
                 # 0x0A = object does not exist (real S7 error for a bad DB read)
-                resp_data += pack("!BBH", 0x0A, 0x00, 0)
+                err_resp = pack("!BBH", 0x0A, 0x00, 0)
+                resp_data += err_resp
+                log_ics_request(
+                    session_id=session_id,
+                    src_ip=src_ip,
+                    src_port=src_port,
+                    dst_ip=dst_ip,
+                    dst_port=dst_port,
+                    protocol="s7comm",
+                    unit_id=1,
+                    function_code=4,
+                    function_name="READ_VAR",
+                    request_type="ERROR",
+                    s7_db=item.get("db"),
+                    s7_offset=item.get("byte"),
+                    s7_data_type=item.get("transport"),
+                    register_address=item.get("byte"),
+                    register_count=item.get("count"),
+                    raw_pdu_hex=self.parameters.hex() if isinstance(self.parameters, bytes) else str(self.parameters),
+                    response_pdu_hex=err_resp.hex(),
+                    extra={"error": "S7 read rejected (invalid address or DB)", "is_error": True, "s7_return_code": 0x0A},
+                )
                 continue
+
             size = item["width"] * item["count"]
             if item["transport"] == "BIT":
                 payload = bytes([(image[item["byte"]] >> item["bit"]) & 1])
             else:
                 end = min(item["byte"] + size, S7_AI_DB_SIZE)
                 payload = bytes(image[item["byte"] : end]).ljust(size, b"\x00")
-            resp_data += pack(
+            item_resp = pack(
                 "!BBH", 0xFF, self._read_response_transport(item), len(payload) * 8
-            )
-            resp_data += payload
+            ) + payload
+            resp_data += item_resp
             if len(payload) % 2:
                 resp_data += b"\x00"  # S7 data fields are word-aligned
+
+            log_ics_request(
+                session_id=session_id,
+                src_ip=src_ip,
+                src_port=src_port,
+                dst_ip=dst_ip,
+                dst_port=dst_port,
+                protocol="s7comm",
+                unit_id=1,
+                function_code=4,
+                function_name="READ_VAR",
+                request_type="READ",
+                s7_db=item.get("db"),
+                s7_offset=item.get("byte"),
+                s7_data_type=item.get("transport"),
+                register_address=item.get("byte"),
+                register_count=item.get("count"),
+                raw_pdu_hex=self.parameters.hex() if isinstance(self.parameters, bytes) else str(self.parameters),
+                response_pdu_hex=item_resp.hex(),
+            )
         return pack("!BB", 0x04, len(items)), resp_data
 
-    def request_write_var(self):
+    def request_write_var(self, session_context=None):
         items = self._parse_var_items(self.parameters)
         # Data section: per item -> return code, transport size, bit length, bytes
         pos = 0
         resp_data = b""
+        src_ip = session_context.get("src_ip") if session_context else None
+        src_port = session_context.get("src_port") if session_context else None
+        dst_ip = session_context.get("dst_ip") if session_context else None
+        dst_port = session_context.get("dst_port") if session_context else None
+        session_id = session_context.get("session_id") if session_context else None
+
         for item in items:
             if pos + 4 > len(self.data):
                 raise ParseException("s7comm", "truncated write data section")
@@ -237,25 +310,55 @@ class S7(object):
             payload = self.data[start : start + byte_length]
             pos = start + byte_length + (byte_length % 2)  # skip alignment fill
 
+            expected_len = 1 if (data_transport == TRANSPORT_BIT or item["transport"] == "BIT") else (item["width"] * item["count"])
             ok = (
                 self._ai_available()
                 and item["area"] == AREA_DB
                 and item["db"] == S7_AI_DB
                 and item["byte"] < S7_AI_DB_SIZE
+                and len(payload) >= expected_len
             )
             if ok:
                 if data_transport == TRANSPORT_BIT or item["transport"] == "BIT":
                     mask = 1 << item["bit"]
                     raw = bytes([payload[0] & mask])
                 else:
-                    raw = bytes(payload[: item["width"] * item["count"]])
+                    raw = bytes(payload[:expected_len])
                 try:
-                    s7_apply_db_write(item["byte"], raw)
+                    write_ok = s7_apply_db_write(item["byte"], raw, session_context=session_context)
+                    if write_ok is False:
+                        ok = False
                 except Exception as write_err:
                     logger.error("AI S7 write failed: %s", write_err)
                     ok = False
-            # 0xFF = success, 0x0A = object does not exist
-            resp_data += pack("!B", 0xFF if ok else 0x0A)
+            # 0xFF = success, 0x0A = object does not exist / invalid item length
+            item_ret = pack("!B", 0xFF if ok else 0x0A)
+            resp_data += item_ret
+
+            log_ics_request(
+                session_id=session_id,
+                src_ip=src_ip,
+                src_port=src_port,
+                dst_ip=dst_ip,
+                dst_port=dst_port,
+                protocol="s7comm",
+                unit_id=1,
+                function_code=5,
+                function_name="WRITE_VAR",
+                request_type="WRITE" if ok else "ERROR",
+                s7_db=item.get("db"),
+                s7_offset=item.get("byte"),
+                s7_data_type=item.get("transport"),
+                register_address=item.get("byte"),
+                register_count=item.get("count"),
+                raw_pdu_hex=(
+                    (self.parameters + self.data).hex()
+                    if isinstance(self.parameters, bytes) and isinstance(self.data, bytes)
+                    else None
+                ),
+                response_pdu_hex=item_ret.hex(),
+                extra=None if ok else {"error": "S7 write rejected (invalid address or truncated payload)", "is_error": True, "s7_return_code": 0x0A},
+            )
         return pack("!BB", 0x05, len(items)), resp_data
 
     def pack(self):
