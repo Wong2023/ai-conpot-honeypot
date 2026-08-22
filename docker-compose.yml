@@ -1,6 +1,7 @@
 services:
   conpot:
     build: ./
+    container_name: conpot-honeypot
     ports:
       - "8080:9999" # HMI dashboard, HTTP
       - "102:10201" # S7Comm
@@ -11,8 +12,6 @@ services:
       - "21:2121" # FTP
       - "69:6969/udp" # TFTP
       - "44818:44818" # EN/IP
-    # Read secrets straight from the .env FILE. With "environment: ${VAR}"
-    # a stray Windows environment variable would silently override .env.
     env_file:
       - .env
     environment:
@@ -24,11 +23,85 @@ services:
       - ALL_PROXY=""
     restart: always
     volumes:
-      # Mount the AI honeypot modules over the installed package for fast iteration:
       - ./conpot/protocols/modbus/ai_honeypot.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/ai_honeypot.py
       - ./conpot/protocols/modbus/slave.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/slave.py
       - ./conpot/protocols/modbus/slave_db.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/slave_db.py
+      - ./conpot/protocols/modbus/modbus_server.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/modbus_server.py
       - ./conpot/protocols/s7comm/s7.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/s7comm/s7.py
       - ./conpot/protocols/s7comm/s7_server.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/s7comm/s7_server.py
-      # Persistent plant state: ./data on the host is mounted to /data in the container
+      - ./conpot/core/unified_logger.py:/usr/local/lib/python3.12/site-packages/conpot/core/unified_logger.py
+      # Persistent plant state & event logs: ./data on the host is mounted to /data in the container
       - ./data:/data
+    networks:
+      - conpot-elk-net
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    container_name: conpot-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q status || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: always
+    networks:
+      - conpot-elk-net
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.17.0
+    container_name: conpot-logstash
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - "LS_JAVA_OPTS=-Xms256m -Xmx256m"
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./logstash/config:/usr/share/logstash/config:ro
+      - ./data:/usr/share/logstash/ingest:ro
+      - logstash_sincedb:/usr/share/logstash/data
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    restart: always
+    networks:
+      - conpot-elk-net
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    container_name: conpot-kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - SERVER_NAME=conpot-kibana
+      - SERVER_HOST=0.0.0.0
+      - XPACK_SECURITY_ENABLED=false
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -I http://localhost:5601/api/status | grep -q 'HTTP/1.1 200 OK' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    restart: always
+    networks:
+      - conpot-elk-net
+
+volumes:
+  es_data:
+  logstash_sincedb:
+
+networks:
+  conpot-elk-net:
+    driver: bridge
