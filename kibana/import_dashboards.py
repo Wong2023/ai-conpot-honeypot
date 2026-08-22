@@ -61,7 +61,7 @@ def import_saved_objects(kibana_url="http://localhost:5601", ndjson_path=None, o
 
     import_url = f"{kibana_url.rstrip('/')}/api/saved_objects/_import?overwrite={'true' if overwrite else 'false'}"
     boundary = f"----WebKitFormBoundary{int(time.time()*1000)}"
-    
+
     with open(ndjson_path, "rb") as f:
         file_bytes = f.read()
 
@@ -84,7 +84,7 @@ def import_saved_objects(kibana_url="http://localhost:5601", ndjson_path=None, o
     }
 
     req = urllib.request.Request(import_url, data=bytes(body), headers=headers, method="POST")
-    
+
     try:
         with urllib.request.urlopen(req, timeout=30) as response:
             res_body = response.read().decode("utf-8")
