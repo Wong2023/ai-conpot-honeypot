@@ -1,11 +1,32 @@
 import json
 import os
 import struct
+import sys
 import threading
 import time
 
 import httpx
 from openai import OpenAI
+
+try:
+    from conpot.core.unified_logger import (
+        log_hacker_action,
+        log_plant_state_change,
+        log_ai_telemetry,
+        get_plant_state_snapshot,
+    )
+except ImportError:
+    _core_dir = os.path.normpath(
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "core")
+    )
+    if _core_dir not in sys.path:
+        sys.path.insert(0, _core_dir)
+    from unified_logger import (
+        log_hacker_action,
+        log_plant_state_change,
+        log_ai_telemetry,
+        get_plant_state_snapshot,
+    )
 
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 # Optional OpenAI-compatible endpoint. Empty = api.openai.com (unchanged
@@ -48,14 +69,39 @@ DEFAULT_STATE = {
     "last_ai_update": 0
 }
 
+
+def _normalize_state(state):
+    """Merge a persisted state with the current schema defaults.
+
+    Older snapshots can legitimately contain only the register or coil that
+    was touched most recently.  Returning a complete schema here prevents the
+    always-on physics thread from failing when a newly introduced field is
+    absent from an existing ``factory_state.json`` file.
+    """
+    normalized = json.loads(json.dumps(DEFAULT_STATE))
+    if not isinstance(state, dict):
+        return normalized
+
+    for section in ("holding_registers", "analog_inputs", "coils"):
+        persisted_section = state.get(section)
+        if isinstance(persisted_section, dict):
+            normalized[section].update(persisted_section)
+
+    for field in ("last_update", "last_ai_update"):
+        if field in state:
+            normalized[field] = state[field]
+    return normalized
+
+
 def load_permanent_state():
     if os.path.exists(STATE_FILE):
         try:
             with open(STATE_FILE, "r") as f:
-                return json.load(f)
+                return _normalize_state(json.load(f))
         except Exception:
             pass
-    return json.loads(json.dumps(DEFAULT_STATE))
+    return _normalize_state(None)
+
 
 def save_permanent_state(state):
     state["last_update"] = time.time()
@@ -65,6 +111,7 @@ def save_permanent_state(state):
             json.dump(state, f, indent=2)
     except Exception:
         pass
+
 
 def generate_ai_physics_prompt(state, time_delta):
     return f"""
@@ -95,26 +142,32 @@ def generate_ai_physics_prompt(state, time_delta):
     }}
     """
 
-def fallback_if_ai_failed_or_throttled(state, time_delta):
-    t = float(state["analog_inputs"]["30001"])
-    p_pump = int(state["coils"]["1"])
-    w_pump = int(state["coils"]["2"])
-    w_level = float(state["analog_inputs"]["30003"])
+
+def _compute_baseline_math(snap, dt):
+    t = float(snap["analog_inputs"]["30001"])
+    p_pump = int(snap["coils"]["1"])
+    w_pump = int(snap["coils"]["2"])
+    w_level = float(snap["analog_inputs"]["30003"])
 
     if p_pump == 1:
-        t = max(25.0, t - (time_delta * 0.08))
+        t = max(25.0, t - (dt * 0.08))
     else:
-        t = min(95.0, t + (time_delta * 0.1))
+        t = min(95.0, t + (dt * 0.1))
 
     p = t * 0.04
     if t > 60.0:
-        w_level -= (time_delta * 0.01)
+        w_level -= (dt * 0.01)
     if w_pump == 1:
-        w_level += (time_delta * 0.15)
+        w_level += (dt * 0.15)
 
-    state["analog_inputs"]["30001"] = round(t, 1)
-    state["analog_inputs"]["30002"] = round(max(0.0, p), 2)
-    state["analog_inputs"]["30003"] = round(max(0.0, min(100.0, w_level)), 1)
+    return round(t, 1), round(max(0.0, p), 2), round(max(0.0, min(100.0, w_level)), 1)
+
+
+def fallback_if_ai_failed_or_throttled(state, time_delta):
+    t, p, w = _compute_baseline_math(state, time_delta)
+    state["analog_inputs"]["30001"] = t
+    state["analog_inputs"]["30002"] = p
+    state["analog_inputs"]["30003"] = w
 
 
 # --- 1. Background physics engine (runs every 2 s) ---
@@ -136,45 +189,106 @@ def physics_simulation_loop():
             fallback_if_ai_failed_or_throttled(state, dt)
             save_permanent_state(state)
 
-threading.Thread(target=physics_simulation_loop, daemon=True).start()
+
+if os.environ.get("CONPOT_DISABLE_PHYSICS_THREAD", "").strip().lower() not in {
+    "1",
+    "true",
+    "yes",
+}:
+    threading.Thread(target=physics_simulation_loop, daemon=True).start()
 
 
 # --- 2. Attacker action handler with AI reaction ---
-def _ai_refresh_worker(snapshot, time_delta):
+def _ai_refresh_worker(snapshot, time_delta, session_context=None):
     """Background thread: calls OpenAI, then merges the result into the state file.
     Never blocks the Modbus response path and never holds STATE_LOCK during the
     network call."""
     global AI_IN_FLIGHT
+    t_start = time.perf_counter()
+    src_ip = session_context.get("src_ip") if session_context else None
+    src_port = session_context.get("src_port") if session_context else None
+    session_id = session_context.get("session_id") if session_context else None
+
     try:
         prompt = generate_ai_physics_prompt(snapshot, time_delta)
         response = client.chat.completions.create(
             model=AI_MODEL,
             messages=[
-                {"role": "system", "content": "You are a SCADA physics engine. Respond strictly in JSON structure."},
-                {"role": "user", "content": prompt}
+                {
+                    "role": "system",
+                    "content": "You are a SCADA physics engine. Respond strictly in JSON structure.",
+                },
+                {"role": "user", "content": prompt},
             ],
-            response_format={"type": "json_object"}
+            response_format={"type": "json_object"},
         )
+        t_end = time.perf_counter()
+        latency_ms = (t_end - t_start) * 1000.0
+
         result = json.loads(response.choices[0].message.content)
+
+        usage = getattr(response, "usage", None)
+        p_tokens = getattr(usage, "prompt_tokens", 0) if usage else 0
+        c_tokens = getattr(usage, "completion_tokens", 0) if usage else 0
+        t_tokens = getattr(usage, "total_tokens", 0) if usage else 0
+
+        base_t, base_p, base_w = _compute_baseline_math(snapshot, time_delta)
+        new_t = round(max(20.0, min(95.0, float(result.get("30001", base_t)))), 1)
+        new_p = round(max(0.0, float(result.get("30002", base_p))), 2)
+        new_w = round(max(0.0, min(100.0, float(result.get("30003", base_w)))), 1)
+
+        jitter = {
+            "30001": round(new_t - base_t, 2),
+            "30002": round(new_p - base_p, 2),
+            "30003": round(new_w - base_w, 2),
+        }
 
         with STATE_LOCK:
             state = load_permanent_state()
-            state["analog_inputs"]["30001"] = round(max(20.0, min(95.0, float(result["30001"]))), 1)
-            state["analog_inputs"]["30002"] = round(max(0.0, float(result["30002"])), 2)
-            state["analog_inputs"]["30003"] = round(max(0.0, min(100.0, float(result["30003"]))), 1)
+            state["analog_inputs"]["30001"] = new_t
+            state["analog_inputs"]["30002"] = new_p
+            state["analog_inputs"]["30003"] = new_w
             save_permanent_state(state)
 
-        if "engineer_comment" in result:
-            print(f"\n[AI FACTORY MONITOR]: {result['engineer_comment']}\n", flush=True)
+        engineer_comment = result.get("engineer_comment", "")
+        if engineer_comment:
+            print(f"\n[AI FACTORY MONITOR]: {engineer_comment}\n", flush=True)
+
+        log_ai_telemetry(
+            session_id=session_id,
+            src_ip=src_ip,
+            src_port=src_port,
+            model=AI_MODEL,
+            base_url=AI_BASE_URL or "https://api.openai.com/v1",
+            latency_ms=round(latency_ms, 2),
+            prompt_tokens=p_tokens,
+            completion_tokens=c_tokens,
+            total_tokens=t_tokens,
+            engineer_comment=engineer_comment,
+            jitter_delta=jitter,
+            status="success",
+            plant_state=get_plant_state_snapshot(state),
+        )
     except Exception as e:
+        latency_ms = (time.perf_counter() - t_start) * 1000.0
         # The local physics thread keeps the plant alive; the next AI attempt
         # is allowed only after AI_COOLDOWN, so an outage cannot storm the API.
         print(f"[!] AI physics error: {e}", flush=True)
+        log_ai_telemetry(
+            session_id=session_id,
+            src_ip=src_ip,
+            src_port=src_port,
+            model=AI_MODEL,
+            base_url=AI_BASE_URL or "https://api.openai.com/v1",
+            latency_ms=round(latency_ms, 2),
+            status="error",
+            error_message=str(e),
+        )
     finally:
         AI_IN_FLIGHT = False
 
 
-def _trigger_ai_refresh(state, current_time):
+def _trigger_ai_refresh(state, current_time, session_context=None):
     """Fire-and-forget OpenAI refresh. Caller must hold STATE_LOCK."""
     global AI_IN_FLIGHT
     if client is None or AI_IN_FLIGHT:
@@ -185,24 +299,59 @@ def _trigger_ai_refresh(state, current_time):
     save_permanent_state(state)
     snapshot = json.loads(json.dumps(state))
     time_delta = max(0.0, current_time - state.get("last_update", current_time))
-    threading.Thread(target=_ai_refresh_worker, args=(snapshot, time_delta), daemon=True).start()
+    threading.Thread(
+        target=_ai_refresh_worker, args=(snapshot, time_delta, session_context), daemon=True
+    ).start()
 
 
-def process_hacker_action(action_type, register, value=None, slave_id=1):
+def process_hacker_action(action_type, register, value=None, slave_id=1, session_context=None):
     with STATE_LOCK:
         PLANT_STATE = load_permanent_state()
         current_time = time.time()
+        session_id = session_context.get("session_id") if session_context else None
+        src_ip = session_context.get("src_ip") if session_context else None
+        src_port = session_context.get("src_port") if session_context else None
+        dst_ip = session_context.get("dst_ip") if session_context else None
+        dst_port = session_context.get("dst_port") if session_context else None
 
         # 1. WRITE coils (attacker toggles a pump)
         if action_type == "WRITE" and slave_id == 1:
             if register in ["1", "2"]:
-                PLANT_STATE["coils"][register] = int(value)
+                old_val = int(PLANT_STATE["coils"].get(register, 0))
+                new_val = int(value)
+                PLANT_STATE["coils"][register] = new_val
                 # Zero the AI timestamp: the next read triggers a fresh AI
                 # reaction in the background, while this WRITE answers instantly.
                 PLANT_STATE["last_ai_update"] = 0
                 save_permanent_state(PLANT_STATE)
-                print(f" [HACKER ACTION] Pump coil {register} set to {value}. AI reaction queued.", flush=True)
-                return f"{int(value):02X}"
+
+                target_name = (
+                    "Cooling Pump (Coil 1)" if register == "1" else "Water Feed Pump (Coil 2)"
+                )
+                details = f"Pump coil {register} set to {value}. AI reaction queued."
+                print(f" [HACKER ACTION] {details}", flush=True)
+
+                log_hacker_action(
+                    session_id=session_id,
+                    src_ip=src_ip,
+                    src_port=src_port,
+                    dst_ip=dst_ip,
+                    dst_port=dst_port,
+                    protocol="modbus",
+                    target=target_name,
+                    old_value=old_val,
+                    new_value=new_val,
+                    details=details,
+                    plant_state=get_plant_state_snapshot(PLANT_STATE),
+                )
+                log_plant_state_change(
+                    session_id=session_id,
+                    plant_state=get_plant_state_snapshot(PLANT_STATE),
+                    details=f"{target_name} changed from {old_val} to {new_val}",
+                    source={"ip": src_ip, "port": src_port} if src_ip or src_port else None,
+                    network={"protocol": "modbus", "transport": "tcp"},
+                )
+                return f"{new_val:02X}"
 
         # 2. READ coils
         if action_type == "READ" and slave_id == 1:
@@ -213,7 +362,7 @@ def process_hacker_action(action_type, register, value=None, slave_id=1):
         if action_type == "READ_ANALOG":
             last_ai = PLANT_STATE.get("last_ai_update", 0)
             if current_time - last_ai >= AI_COOLDOWN:
-                _trigger_ai_refresh(PLANT_STATE, current_time)
+                _trigger_ai_refresh(PLANT_STATE, current_time, session_context=session_context)
             # Always answer from the cached state: the attacker never waits for
             # the AI, so response timing stays PLC-realistic (milliseconds).
             val = PLANT_STATE["analog_inputs"].get(register, 0.0)
@@ -233,14 +382,14 @@ S7_SENSOR_BY_OFFSET = {0: "30001", 4: "30002", 8: "30003"}
 S7_SENSOR_CLAMP = {"30001": (20.0, 95.0), "30002": (0.0, 10.0), "30003": (0.0, 100.0)}
 
 
-def s7_get_sensor_floats():
+def s7_get_sensor_floats(session_context=None):
     """Float sensor values for S7 REAL reads. Applies the same AI cooldown
     trigger as Modbus READ_ANALOG, but keeps full float precision."""
     with STATE_LOCK:
         state = load_permanent_state()
         current_time = time.time()
         if current_time - state.get("last_ai_update", 0) >= AI_COOLDOWN:
-            _trigger_ai_refresh(state, current_time)
+            _trigger_ai_refresh(state, current_time, session_context=session_context)
         # Answer from cache, exactly like the Modbus path: the attacker never
         # waits for the AI.
         return (
@@ -257,26 +406,73 @@ def s7_get_pump_bits():
         return (int(state["coils"]["1"]), int(state["coils"]["2"]))
 
 
-def s7_apply_db_write(offset, raw_bytes):
+def s7_apply_db_write(offset, raw_bytes, session_context=None):
     """Attacker wrote raw_bytes at DB1 byte offset. Pump bits go through the
     Modbus coil path; sensor REALs are clamped and force an AI reaction on the
     next read, exactly like a Modbus coil write does."""
+    session_id = session_context.get("session_id") if session_context else None
+    src_ip = session_context.get("src_ip") if session_context else None
+    src_port = session_context.get("src_port") if session_context else None
+    dst_ip = session_context.get("dst_ip") if session_context else None
+    dst_port = session_context.get("dst_port") if session_context else None
+
+    written = False
+
     for i, b in enumerate(raw_bytes):
         byte_off = offset + i
         if byte_off == 12:
-            process_hacker_action("WRITE", "1", value=(b >> 0) & 1, slave_id=1)
-            process_hacker_action("WRITE", "2", value=(b >> 1) & 1, slave_id=1)
+            process_hacker_action(
+                "WRITE", "1", value=(b >> 0) & 1, slave_id=1, session_context=session_context
+            )
+            process_hacker_action(
+                "WRITE", "2", value=(b >> 1) & 1, slave_id=1, session_context=session_context
+            )
+            written = True
+
     # Sensor REALs are 4-byte aligned at offsets 0/4/8; only rewrite a sensor
     # when all 4 of its bytes are covered by this write.
     for base, reg in S7_SENSOR_BY_OFFSET.items():
         start = max(offset, base)
         end = min(offset + len(raw_bytes), base + 4)
         if end - start == 4:
-            value = struct.unpack(">f", bytes(raw_bytes[start - offset:end - offset]))[0]
+            value = struct.unpack(">f", bytes(raw_bytes[start - offset : end - offset]))[0]
             with STATE_LOCK:
                 state = load_permanent_state()
                 lo, hi = S7_SENSOR_CLAMP[reg]
-                state["analog_inputs"][reg] = round(max(lo, min(hi, value)), 2)
+                old_val = float(state["analog_inputs"].get(reg, 0.0))
+                new_val = round(max(lo, min(hi, value)), 2)
+                state["analog_inputs"][reg] = new_val
                 state["last_ai_update"] = 0  # next read triggers a fresh AI reaction
                 save_permanent_state(state)
-            print(f" [HACKER ACTION] S7 write: sensor {reg} forced to {value:.2f}", flush=True)
+
+            target_name = f"Boiler Sensor {reg} (DB1.DBD{base})"
+            details = f"S7 write: sensor {reg} forced to {value:.2f}"
+            print(f" [HACKER ACTION] {details}", flush=True)
+
+            log_hacker_action(
+                session_id=session_id,
+                src_ip=src_ip,
+                src_port=src_port,
+                dst_ip=dst_ip,
+                dst_port=dst_port,
+                protocol="s7comm",
+                target=target_name,
+                old_value=old_val,
+                new_value=new_val,
+                details=details,
+                plant_state=get_plant_state_snapshot(state),
+            )
+            log_plant_state_change(
+                session_id=session_id,
+                plant_state=get_plant_state_snapshot(state),
+                details=f"{target_name} forced from {old_val} to {new_val}",
+                source={"ip": src_ip, "port": src_port} if src_ip or src_port else None,
+                network={"protocol": "s7comm", "transport": "tcp"},
+            )
+            written = True
+
+    # Reserved byte offsets (13-23) in DB1 are valid addresses but ignored
+    if 13 <= offset < 24:
+        return True
+
+    return written

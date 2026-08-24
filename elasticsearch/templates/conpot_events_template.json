@@ -1,0 +1,285 @@
+{
+  "index_patterns": [
+    "conpot-events-*"
+  ],
+  "template": {
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "refresh_interval": "2s"
+  },
+  "mappings": {
+    "properties": {
+      "@timestamp": {
+        "type": "date"
+      },
+      "timestamp": {
+        "type": "date"
+      },
+      "session_id": {
+        "type": "keyword"
+      },
+      "session": {
+        "properties": {
+          "id": {
+            "type": "keyword"
+          }
+        }
+      },
+      "event_type": {
+        "type": "keyword"
+      },
+      "event": {
+        "properties": {
+          "kind": {
+            "type": "keyword"
+          },
+          "category": {
+            "type": "keyword"
+          },
+          "action": {
+            "type": "keyword"
+          },
+          "outcome": {
+            "type": "keyword"
+          }
+        }
+      },
+      "network": {
+        "properties": {
+          "protocol": {
+            "type": "keyword"
+          },
+          "transport": {
+            "type": "keyword"
+          }
+        }
+      },
+      "source": {
+        "properties": {
+          "ip": {
+            "type": "ip"
+          },
+          "port": {
+            "type": "integer"
+          },
+          "geo": {
+            "properties": {
+              "location": {
+                "type": "geo_point"
+              },
+              "country_name": {
+                "type": "keyword"
+              },
+              "country_iso_code": {
+                "type": "keyword"
+              },
+              "city_name": {
+                "type": "keyword"
+              },
+              "region_name": {
+                "type": "keyword"
+              },
+              "continent_code": {
+                "type": "keyword"
+              }
+            }
+          }
+        }
+      },
+      "destination": {
+        "properties": {
+          "ip": {
+            "type": "ip"
+          },
+          "port": {
+            "type": "integer"
+          }
+        }
+      },
+      "observer": {
+        "properties": {
+          "name": {
+            "type": "keyword"
+          },
+          "type": {
+            "type": "keyword"
+          },
+          "vendor": {
+            "type": "keyword"
+          }
+        }
+      },
+      "sensorid": {
+        "type": "keyword"
+      },
+      "public_ip": {
+        "type": "ip"
+      },
+      "ics": {
+        "properties": {
+          "protocol": {
+            "type": "keyword"
+          },
+          "unit_id": {
+            "type": "integer"
+          },
+          "function_code": {
+            "type": "integer"
+          },
+          "function_name": {
+            "type": "keyword"
+          },
+          "register_address": {
+            "type": "integer"
+          },
+          "register_count": {
+            "type": "integer"
+          },
+          "register_values": {
+            "type": "integer"
+          },
+          "coil_address": {
+            "type": "integer"
+          },
+          "coil_value": {
+            "type": "boolean"
+          },
+          "s7_db": {
+            "type": "integer"
+          },
+          "s7_offset": {
+            "type": "integer"
+          },
+          "s7_data_type": {
+            "type": "keyword"
+          },
+          "action": {
+            "type": "keyword"
+          },
+          "raw_request": {
+            "type": "keyword",
+            "index": false
+          },
+          "raw_response": {
+            "type": "keyword",
+            "index": false
+          },
+          "plant_state_before": {
+            "properties": {
+              "temperature": {
+                "type": "float"
+              },
+              "pressure": {
+                "type": "float"
+              },
+              "water_level": {
+                "type": "float"
+              },
+              "cooling_pump": {
+                "type": "boolean"
+              },
+              "feed_pump": {
+                "type": "boolean"
+              },
+              "alarm_active": {
+                "type": "boolean"
+              }
+            }
+          },
+          "plant_state_after": {
+            "properties": {
+              "temperature": {
+                "type": "float"
+              },
+              "pressure": {
+                "type": "float"
+              },
+              "water_level": {
+                "type": "float"
+              },
+              "cooling_pump": {
+                "type": "boolean"
+              },
+              "feed_pump": {
+                "type": "boolean"
+              },
+              "alarm_active": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "plant_state": {
+        "properties": {
+          "temperature": {
+            "type": "float"
+          },
+          "pressure": {
+            "type": "float"
+          },
+          "water_level": {
+            "type": "float"
+          },
+          "cooling_pump": {
+            "type": "boolean"
+          },
+          "feed_pump": {
+            "type": "boolean"
+          },
+          "alarm_active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ai": {
+        "properties": {
+          "invoked": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "keyword"
+          },
+          "model": {
+            "type": "keyword"
+          },
+          "latency_ms": {
+            "type": "float"
+          },
+          "prompt_tokens": {
+            "type": "integer"
+          },
+          "completion_tokens": {
+            "type": "integer"
+          },
+          "total_tokens": {
+            "type": "integer"
+          },
+          "tokens_used": {
+            "type": "integer"
+          },
+          "engineer_comment": {
+            "type": "text",
+            "fields": {
+              "keyword": {
+                "type": "keyword",
+                "ignore_above": 512
+              }
+            }
+          },
+          "temperature_delta": {
+            "type": "float"
+          },
+          "pressure_delta": {
+            "type": "float"
+          },
+          "water_level_delta": {
+            "type": "float"
+          }
+        }
+      }
+    }
+  }
+  }
+}
