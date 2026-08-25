@@ -317,3 +317,35 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 - Long term: move the honeypot itself onto the same VPS (reachable 24/7);
   before exposing ELK there, bind 9200/5601 to localhost or enable xpack
   security.
+
+
+### 2026-08-25
+- User asked for a full explanation of the post-merge session: what was changed,
+  what was checked, and how to read/delete the new logs.
+- Verified current git state: post-merge fixes (Logstash scope, 127.0.0.1 binding
+  for ES/Kibana, test updates) were committed as 12b3dd4 and pushed to origin/main.
+- Tested attacker capabilities live:
+  - Modbus: sensor registers are READ-ONLY; attempted write to 30001 was rejected
+    (FC6 returned error). Only coils (pumps) are writable.
+  - S7comm: DB1 is fully writable; successfully spoofed temperature to 88.5 degC
+    via DB1.DBD0 write. Cross-protocol consistency confirmed: Modbus FC4 immediately
+    returned T=88 from the same shared state. Local physics loop then gradually
+    pulled it back down (~86 degC within seconds).
+- Confirmed 3-source logging integrity:
+  - File data/conpot_events.json (NDJSON, 97 events at the time of check)
+  - HMI /api/events (in-memory deque, maxlen=200, last 48 events shown)
+  - docker logs (stdout [HACKER ACTION] + [AI FACTORY MONITOR])
+  All three show identical event flow; nothing was lost on container restart
+  because the JSON file is host-mounted (./data).
+- Explained to user (simple terms):
+  - Kibana/ELK is NOT a global threat map for the whole world, it is only for THIS
+    honeypot. It exists for long-term storage, fast search, GeoIP dashboards and
+    thesis metrics, while HMI is just a live snapshot (last 200 events) and the
+    JSON file is raw history.
+  - AI is called at most once per 15 s (AI_COOLDOWN) and only when an attacker
+    actually polls/reads; otherwise physics runs on local math (zero tokens).
+  - Ports: 5020=Modbus/TCP, 102=S7comm/TCP, 8080=HMI HTTP. Other TCP ports
+    (21,623,44818 etc.) are other Conpot protocols (FTP, IPMI, EN/IP, BACnet).
+    Both Modbus and S7comm are TCP.
+  - Deleting logs: Clear-Content ./data/conpot_events.json (or delete the file
+    when container is stopped); the file persists across restarts by design.
