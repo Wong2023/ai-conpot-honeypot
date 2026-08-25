@@ -40,7 +40,7 @@ class TestDockerComposeConfiguration(unittest.TestCase):
         self.assertIn("xpack.security.enabled=false", self.content)
         self.assertIn("ES_JAVA_OPTS=-Xms512m -Xmx512m", self.content)
         self.assertIn("es_data:/usr/share/elasticsearch/data", self.content)
-        self.assertIn('"9200:9200"', self.content)
+        self.assertIn('"127.0.0.1:9200:9200"', self.content)
         self.assertIn("http://localhost:9200/_cluster/health", self.content)
 
     def test_logstash_configuration(self):
@@ -58,7 +58,7 @@ class TestDockerComposeConfiguration(unittest.TestCase):
         """Verify Kibana 8.17.0 port 5601, healthcheck, and ES connectivity."""
         self.assertIn("docker.elastic.co/kibana/kibana:8.17.0", self.content)
         self.assertIn("SERVER_NAME=conpot-kibana", self.content)
-        self.assertIn('"5601:5601"', self.content)
+        self.assertIn('"127.0.0.1:5601:5601"', self.content)
         self.assertIn("http://localhost:5601/api/status", self.content)
 
     def test_conpot_volumes_and_networks(self):
@@ -149,7 +149,7 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
     def test_logstash_conf_pipeline_sections(self):
         """Verify input, filter, and output blocks in logstash.conf."""
         self.assertIn("input {", self.conf)
-        self.assertIn("/usr/share/logstash/ingest/*.json", self.conf)
+        self.assertIn("/usr/share/logstash/ingest/conpot_events.json", self.conf)
         self.assertIn("/usr/share/logstash/data/.sincedb", self.conf)
         self.assertIn('codec => "json"', self.conf)
 

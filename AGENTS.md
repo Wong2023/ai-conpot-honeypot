@@ -92,14 +92,38 @@ important is written down here. Update the "Session log" section after work.
 
 - Host Python 3.13.7 with `openai`, `httpx`, `pymodbus 3.14.0` installed.
 - Also installed on host: `python-snap7 3.1.2` (S7 client for test_s7.py).
-- Docker container: `conpot-conpot-1`, `restart: always`.
+- Docker container: `conpot-honeypot` (renamed by PR #1, was
+  `conpot-conpot-1`), `restart: always`.
 - Ports: 5020 Modbus, 8080->9999 HMI dashboard, 102 S7, 161 SNMP,
   47808 BACnet, 623 IPMI, 21 FTP, 69 TFTP, 44818 EN/IP.
+
+## ELK stack & event journal (added by PR #1, merged 2026-08-24)
+
+- All events (Modbus/S7 requests, HACKER ACTIONs, plant state changes, AI
+  telemetry with latency/tokens) are appended as NDJSON to
+  `data/conpot_events.json` (`/data/conpot_events.json` in the container).
+  The journal PERSISTS across restarts/reboots (host-mounted `./data`).
+  Clear it with: `Clear-Content .\data\conpot_events.json` (or delete the
+  file when the container is stopped).
+- HMI on :8080 now has 4 tabs (Live SCADA, Threat Monitor, AI Telemetry,
+  Thesis Evaluation) backed by REST `/api/state|events|ai_metrics|thesis_eval`.
+  The Threat Monitor reads the in-memory buffer (last 200 events); the
+  on-disk NDJSON journal is the long-term record.
+- docker-compose.yml also defines elasticsearch/logstash/kibana 8.17.0.
+  They are OPTIONAL: run only the honeypot with `docker compose up -d conpot`.
+  ELK images total ~1.6 GB and eat ~1.5-2 GB RAM - don't leave them running
+  on the laptop. To fetch: `docker compose pull elasticsearch logstash kibana`
+  (retry on network timeouts), then `docker compose up -d`.
+- 2026-08-24 fixes applied on top of the merge: Logstash file input narrowed
+  to `conpot_events.json` only (was `*.json`, would have indexed the
+  factory_state.json churn); ES 9200 and Kibana 5601 bound to 127.0.0.1
+  (no auth in this config - never expose on a public VPS; view via
+  `ssh -N -L 5601:localhost:5601 ...` tunnel instead).
 
 ## How to run
 
     python setup_honeypot.py   # once: creates .env
-    docker compose up -d       # build + start (recreate to apply new .env)
+    docker compose up -d conpot  # honeypot only (add ELK later if needed)
     python test_modbus.py      # self-test; also triggers the AI path
     docker compose logs -f     # attacker activity + [AI FACTORY MONITOR]
     http://localhost:8080      # HMI dashboard
@@ -110,6 +134,62 @@ Raw HEX instead of the test script also works (standard Modbus/TCP on
 exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 
 ## Session log
+
+### 2026-08-24
+- Analysis-only session (user asked for read/answers, no code changes).
+- Current local-model status confirmed: transition NOT started. `.env` still
+  `AI_MODEL=gpt-4o` with no `AI_BASE_URL` (OpenAI path); Ollama is NOT
+  installed on the host. Code support (`AI_BASE_URL`) is committed and ready.
+- Decision: run the local model on a VPS (laptop RAM is insufficient),
+  keep the honeypot local, connect via SSH tunnel. Recommended plan:
+  VPS 2 vCPU / 4-8 GB RAM, Ubuntu 22.04/24.04; `ufw allow OpenSSH` only;
+  `curl -fsSL https://ollama.com/install.sh | sh` (Ollama binds 127.0.0.1:11434);
+  `ollama pull llama3.2:3b`. Tunnel from laptop (keep open while honeypot runs):
+  `ssh -N -L 11434:localhost:11434 root@VPS_IP`, verify with
+  `curl http://localhost:11434/api/tags`. `.env` then gets
+  `OPENAI_API_KEY=ollama`, `AI_MODEL=llama3.2:3b`,
+  `AI_BASE_URL=http://host.docker.internal:11434/v1`
+  (host.docker.internal on Docker Desktop reaches the laptop, so the
+  container sees the tunnel). Then `docker compose up -d --force-recreate`
+  (plain restart does NOT reload .env), wait ~30 s, `python test_modbus.py`,
+  watch logs for `[AI FACTORY MONITOR]`. Rollback = remove `AI_BASE_URL` +
+  force-recreate. If the tunnel drops, honeypot logs `[!] AI physics error`
+  and keeps running on local math (attacker never notices: replies come
+  from cache in ms).
+- PR #1 analysis (`codex/elk-observability-stack`, author eurusfox-24):
+  base = 8d346ba = current main HEAD, so it IS the latest version of our
+  code; `git merge-tree` shows a clean conflict-free merge (effectively
+  fast-forward). 4 commits, +6302/-330 across 22 files, no deletions, no
+  secrets in diff (scanned for sk-...). NOT merged yet.
+  - Adds `conpot/core/unified_logger.py`: NDJSON event log at
+    `/data/conpot_events.json` (ICS requests, hacker actions, plant state
+    changes, AI telemetry with latency/tokens), correlated by
+    session_id/src_ip; API keys auto-redacted.
+  - Adds ELK 8.17.0 to docker-compose (elasticsearch/logstash/kibana,
+    GeoIP enrichment, ECS normalization, index template, 17 Kibana
+    dashboards + `kibana/import_dashboards.py`), docs `ELK_GUIDE.md` +
+    `LOGGING_SCHEMA.md`.
+  - HMI dashboard grows to 4 tabs (Live SCADA, Threat Monitor, AI
+    Telemetry, Thesis Evaluation vs vanilla Conpot) + REST
+    `/api/state|events|ai_metrics|thesis_eval`.
+  - Session context (src_ip/port, session_id) threaded from
+    modbus_server/s7_server down to ai_honeypot; S7 handle() now catches
+    exceptions and answers S7 error 0x8104 instead of dropping the
+    connection; unknown slave ids get a proper Modbus exception; unified
+    package import of ai_honeypot (single instance/lock/state); new
+    `_normalize_state()` repairs old factory_state.json; import fallbacks
+    for gevent/lxml/modbus_tk so host-side tests can run.
+  - 58 new tests (logger 17, HMI 8, ELK 19, e2e 9, adversarial 5); all 13
+    py files pass ast syntax check. Could NOT run tests on host (no gevent
+    locally) - run them inside the container after merge.
+  - Post-merge caveats: (1) container_name changed conpot-conpot-1 ->
+    conpot-honeypot - FIXED in this file's docs; (2) ES 9200 / Kibana 5601
+    bound to 127.0.0.1 - FIXED in docker-compose.yml; (3) Logstash glob
+    narrowed to conpot_events.json - FIXED; (4) ELK eats ~1.5-2 GB RAM -
+    documented, start honeypot alone with `docker compose up -d conpot`.
+- Environment facts learned: `gh` CLI is NOT installed; the GitHub repo is
+  private (API returns 404 unauthenticated); PR refs are reachable via
+  `git fetch origin refs/pull/N/head` with stored credentials.
 
 ### 2026-08-19
 - Added Siemens S7comm to the AI simulation (was: SZL/diagnostics only,
@@ -223,9 +303,17 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   AI comment appears, zero 401s.
 
 ## Possible next steps
+- PR #1 merged (8685ae8) and post-merge fixes applied (see 2026-08-24 log).
+  Optional: pull ELK images when network allows and validate the pipeline
+  end-to-end (`python kibana/import_dashboards.py` after Kibana is up).
+- Set up the VPS + SSH-tunnel local-model path (full step-by-step in the
+  2026-08-24 session log): Ollama on VPS, `ssh -N -L 11434:...` tunnel,
+  `.env` -> `AI_BASE_URL=http://host.docker.internal:11434/v1`.
 - Fine-tune `unsloth/Llama-3.2-3B-Instruct` on ICS/Modbus data (Unsloth
-  notebook, free Colab T4), export GGUF, import into Ollama, set
-  `AI_MODEL` + `AI_BASE_URL` in `.env` (see `OLLAMA.md`).
+  notebook, free Colab T4), export GGUF, import into Ollama (on the VPS),
+  set `AI_MODEL` + `AI_BASE_URL` in `.env` (see `OLLAMA.md`).
 - Optionally teach the wizard to offer a local-model endpoint
   (currently a manual `.env` edit).
-- Long term: host honeypot + local model on a VPS so it is reachable 24/7.
+- Long term: move the honeypot itself onto the same VPS (reachable 24/7);
+  before exposing ELK there, bind 9200/5601 to localhost or enable xpack
+  security.
