@@ -252,7 +252,7 @@ def _ai_refresh_worker(snapshot, time_delta, session_context=None):
 
         engineer_comment = result.get("engineer_comment", "")
         if engineer_comment:
-            print(f"\n[AI FACTORY MONITOR]: {engineer_comment}\n", flush=True)
+            print(f" [AI FACTORY MONITOR]: {engineer_comment}", flush=True)
 
         log_ai_telemetry(
             session_id=session_id,
