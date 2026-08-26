@@ -349,3 +349,22 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
     Both Modbus and S7comm are TCP.
   - Deleting logs: Clear-Content ./data/conpot_events.json (or delete the file
     when container is stopped); the file persists across restarts by design.
+
+### 2026-08-26
+- Investigated the 9-vs-11 AI comment discrepancy properly (previous "double
+  print without newline" explanation was WRONG). Real cause: the 2 "missing"
+  comments belong to synthetic fixture session test-session-ai-1 (IP
+  203.0.113.50) written straight into the logger/file, never through print().
+  So logging is 100% correct: all 9 real AI calls print; 9 real + 2 fixtures
+  = 11 in file. No bug.
+- Cosmetic fix (committed 6d673a1, pushed): [AI FACTORY MONITOR] print in
+  ai_honeypot.py changed from f"\n...\n" (blank-line padded) to a single
+  clean line with a leading space, matching [HACKER ACTION] and
+  [PHYSICS ENGINE]. Container restarted (files are bind-mounted, so restart
+  reloads the module) and verified: clean single-line output in docker logs.
+- Verified log integrity programmatically (not by eye): all 49 HMI buffer
+  events exist in the file; HMI buffer == file tail; file strictly
+  chronological; 20 HACKER ACTION in both terminal and file; 13 sessions all
+  present. deque(maxlen=200) in unified_logger.py backs the HMI /api/events.
+- Explained VPS sizing for local Llama-3.2-3B, fine-tune size question, and
+  ELK-vs-HMI purpose (see this session answer).
