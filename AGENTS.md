@@ -368,3 +368,45 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   present. deque(maxlen=200) in unified_logger.py backs the HMI /api/events.
 - Explained VPS sizing for local Llama-3.2-3B, fine-tune size question, and
   ELK-vs-HMI purpose (see this session answer).
+
+### 2026-08-30
+- Session-summary + SOC-readiness discussion (ANALYSIS ONLY - user asked not to
+  change code yet, just record to memory and give an opinion).
+- Context: user forwarded requirements from a SOC-side collaborator, split into
+  two asks.
+- Ask 1: guarantee the required event types exist in /data/conpot_events.json so
+  Logstash can parse cleanly before Elasticsearch indexing / Kibana querying.
+  This maps EXACTLY to the gaps already found on 2026-08-30 compliance review:
+    (a) cache_telemetry event type - NOT implemented anywhere (no cache_hit/miss,
+        cache age ms, cooldown, AI availability, AI_IN_FLIGHT, refresh-triggered).
+    (b) explicit success/failure outcome field on every event (currently only
+        implied via request_type="ERROR").
+    (c) plant_state data types: cooling_pump/feed_pump are int 0/1 (spec wants
+        boolean), alarm_state is string NORMAL/ALARM (spec wants boolean;
+        compute_alarm_state already returns is_alarm but snapshot drops it).
+- Ask 2 (NEW feature idea): AI writes a short session summary for the SOC team
+  after a session closes, to differentiate the project from Beelzebub. Trigger
+  on session close (docker logs already show "Session timed out" /
+  "Modbus client disconnected"), and for unusually long sessions send periodic
+  AI updates to the SOC dashboard so blue team does not have to read raw logs.
+  Proposed as a new event type e.g. session_summary.
+- My assessment (told user): both asks are solid and fit the current architecture
+  without a rewrite. Ask 1 is mandatory (spec compliance, the same ~15-20% gap).
+  Ask 2 is the standout differentiator and token-cheap (one AI call per session
+  close, not per poll). Risks to handle when implemented: new session_summary
+  type must be added to Logstash parser + Elasticsearch template; need a
+  long-session timer threshold; throttle/queue so many simultaneous session
+  closes do not storm the API; run summary prompt through existing secret
+  redaction.
+- Current compliance snapshot (verified from code this day, nothing changed):
+  DONE ~80-85%: NDJSON append-only /data/conpot_events.json, thread-safe writes
+  (_log_lock), try/except non-crashing logging, secret redaction (key + sk- regex),
+  4/5 event types (ics_request, hacker_action, plant_state_change, ai_telemetry),
+  common fields (UTC ts, event_type, session_id, source/destination, network),
+  Modbus + S7 field coverage incl. error events, AI telemetry full, shared plant
+  state, /data mount, restart survival, factory_state.json separated, tests exist.
+  TODO ~15-20%: cache_telemetry, explicit outcome field, boolean pump/alarm types,
+  plus (new) session_summary feature and its Logstash/ES mapping + tests.
+- NEXT ACTION when user approves: implement (1) cache_telemetry, (2) outcome
+  field, (3) boolean pump/alarm snapshot types, (4) session_summary AI feature;
+  then add Logstash/ES mappings and tests, run tests, push.
