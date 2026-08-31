@@ -410,3 +410,48 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 - NEXT ACTION when user approves: implement (1) cache_telemetry, (2) outcome
   field, (3) boolean pump/alarm snapshot types, (4) session_summary AI feature;
   then add Logstash/ES mappings and tests, run tests, push.
+
+### 2026-08-31
+- Implemented BOTH SOC-readiness asks (user approved: build, audit, push).
+- Milestone-3 changes (all committed + pushed):
+  1. Boolean plant_state types: get_plant_state_snapshot() now emits
+     cooling_pump/feed_pump as JSON booleans and adds alarm_active (bool),
+     alongside the human-readable alarm_state string kept for the HMI.
+  2. Explicit outcome field (success/failure) on EVERY event type
+     (ics_request derives it from request_type==ERROR; hacker_action and
+     plant_state_change are success; ai_telemetry/session_summary mirror status).
+  3. cache_telemetry event: logged on every attacker read (Modbus READ_ANALOG
+     and S7 s7_get_sensor_floats). Fields: result hit/miss, cache_age_ms,
+     cooldown_ms, ai_available, ai_in_flight, refresh_triggered. Proves the
+     dual-tier design (protocol never waits for AI).
+     Bug found+fixed in live test: when last_ai_update==0 (just reset by a
+     write) cache_age_ms was epoch-since-1970; now reported as the cooldown
+     window instead.
+  4. session_summary event: AI writes a short plain-English recap for the SOC
+     when a session closes. New trigger_session_summary() in ai_honeypot.py
+     (fire-and-forget, deduped per session via _SUMMARY_IN_FLIGHT, one AI call
+     per session, deterministic fallback text if AI unavailable so the SOC
+     always gets a record). Hooked into session close in modbus_server.py
+     (THE LIVE PATH - slave.py handle() is a secondary/unused variant but was
+     also hooked harmlessly) and s7_server.py finally-blocks.
+- Logstash/ES updated: logstash.conf casts new cache/summary/alarm_active
+  fields and mirrors outcome into event.outcome; both ES templates
+  (elasticsearch/templates + logstash/pipeline) gained top-level outcome,
+  cache{} and summary{} mappings. plant_state already had alarm_active +
+  boolean pumps in the templates (SOC side had pre-declared them).
+- Docs: LOGGING_SCHEMA.md event table now lists 6 event types + outcome note.
+- Testing: added TestSOCReadinessEvents (5 tests) to test_unified_logger.py.
+  Ran full suites INSIDE the container (host lacks gevent): 22 logger tests OK,
+  8 HMI tests OK, 19 ELK tests OK (3 schema-alignment ones need gevent+repo
+  layout, ran them in-container OK; other 16 run on host). Live e2e verified
+  on the running container: cache_telemetry hit/miss with sane cache_age_ms,
+  session_summary for BOTH modbus and s7comm with correct read/write/action
+  counts, boolean pump types, outcome on every post-restart event. Full-file
+  audit: 159 lines all valid JSON, 0 broken, 0 raw sk- keys leaked.
+- How to run the tests again (they need gevent from the image): docker cp the
+  test file into the container tests dir as root (-u 0) and
+  python -m unittest conpot.tests.<name>. Clean up the copied file after.
+- Compliance now ~100%: all 5 required event types exist (added
+  cache_telemetry + session_summary), outcome on every event, correct JSON
+  types. session_summary is the Beelzebub-differentiator feature the SOC
+  collaborator asked for.

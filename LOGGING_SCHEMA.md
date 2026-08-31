@@ -10,7 +10,7 @@ Log records are written to `/data/conpot_events.json` (shared volume), ingested 
 
 ## 2. Event Types & Taxonomy
 
-All events belong to one of four core taxonomies defined by the `event_type` field:
+All events belong to one of six core taxonomies defined by the `event_type` field. Every event also carries a top-level `outcome` field (`success` / `failure`).
 
 | `event_type` | Description | Emitted By |
 | :--- | :--- | :--- |
@@ -18,6 +18,8 @@ All events belong to one of four core taxonomies defined by the `event_type` fie
 | **`hacker_action`** | Attacker state tampering event (pump override, sensor spoofing, coil modification). | `ai_honeypot.py` |
 | **`plant_state_change`**| Physical thermodynamic plant state transition (delta-time math or AI adjustment). | `ai_honeypot.py` |
 | **`ai_telemetry`** | LLM inference metrics, response latency, token consumption, and engineer comments. | `ai_honeypot.py` |
+| **`cache_telemetry`** | Cache hit/miss on the attacker read path: cache age, cooldown, AI availability, in-flight status, whether a refresh was triggered. Proves protocol responses never wait for the AI. | `ai_honeypot.py` |
+| **`session_summary`** | AI-authored plain-English recap of an attacker session for the SOC/blue team, emitted once on session close (deterministic fallback if the AI is unavailable). | `ai_honeypot.py`, `slave.py`, `s7_server.py` |
 
 ---
 

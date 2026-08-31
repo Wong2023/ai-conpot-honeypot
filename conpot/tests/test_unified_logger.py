@@ -23,6 +23,8 @@ from conpot.core.unified_logger import (
     log_hacker_action,
     log_ics_request,
     log_plant_state_change,
+    log_cache_telemetry,
+    log_session_summary,
     sanitize_data,
     unified_logger,
 )
@@ -504,6 +506,94 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
         s7_fn_names = [r["ics"]["function_name"] for r in s7_requests]
         self.assertIn("READ_VAR", s7_fn_names)
         self.assertIn("WRITE_VAR", s7_fn_names)
+
+
+class TestSOCReadinessEvents(unittest.TestCase):
+    """Milestone 3: cache_telemetry, session_summary, outcome field, boolean types."""
+
+    def setUp(self):
+        self.test_dir = tempfile.mkdtemp()
+        self.log_file = os.path.join(self.test_dir, "test_soc.json")
+        self.orig_env = os.environ.get("CONPOT_EVENTS_LOG_PATH")
+        os.environ["CONPOT_EVENTS_LOG_PATH"] = self.log_file
+        unified_logger._target_path = self.log_file
+
+    def tearDown(self):
+        if self.orig_env is not None:
+            os.environ["CONPOT_EVENTS_LOG_PATH"] = self.orig_env
+        else:
+            os.environ.pop("CONPOT_EVENTS_LOG_PATH", None)
+        unified_logger._target_path = None
+        shutil.rmtree(self.test_dir, ignore_errors=True)
+
+    def _read_events(self):
+        with open(self.log_file, "r", encoding="utf-8") as f:
+            return [json.loads(line) for line in f if line.strip()]
+
+    def test_snapshot_boolean_types(self):
+        snap = get_plant_state_snapshot(
+            {"analog_inputs": {"30001": 90.0, "30002": 3.6, "30003": 5.0},
+             "coils": {"1": 1, "2": 0}}
+        )
+        self.assertIsInstance(snap["cooling_pump"], bool)
+        self.assertIsInstance(snap["feed_pump"], bool)
+        self.assertIsInstance(snap["alarm_active"], bool)
+        self.assertTrue(snap["cooling_pump"])
+        self.assertFalse(snap["feed_pump"])
+        self.assertTrue(snap["alarm_active"])  # temp>=85 and pressure>=3.5 and level<=10
+
+    def test_ics_request_outcome_success_and_failure(self):
+        log_ics_request(session_id="s-ok", src_ip="1.2.3.4", src_port=5000,
+                        function_code=4, function_name="READ_INPUT_REGISTERS",
+                        request_type="READ")
+        log_ics_request(session_id="s-err", src_ip="1.2.3.4", src_port=5001,
+                        function_code=4, function_name="READ_INPUT_REGISTERS",
+                        request_type="ERROR")
+        events = self._read_events()
+        self.assertEqual(events[0]["outcome"], "success")
+        self.assertEqual(events[1]["outcome"], "failure")
+
+    def test_cache_telemetry_hit_and_miss(self):
+        log_cache_telemetry(session_id="c-1", src_ip="9.9.9.9", src_port=6000,
+                            protocol="modbus", outcome="hit", cache_age_ms=1200.0,
+                            cooldown_ms=15000.0, ai_available=True,
+                            ai_in_flight=False, refresh_triggered=False)
+        log_cache_telemetry(session_id="c-2", src_ip="9.9.9.9", src_port=6001,
+                            protocol="s7comm", outcome="miss", cache_age_ms=16000.0,
+                            cooldown_ms=15000.0, ai_available=True,
+                            ai_in_flight=True, refresh_triggered=True)
+        events = self._read_events()
+        hit = next(e for e in events if e["session_id"] == "c-1")
+        miss = next(e for e in events if e["session_id"] == "c-2")
+        self.assertEqual(hit["event_type"], "cache_telemetry")
+        self.assertEqual(hit["cache"]["result"], "hit")
+        self.assertFalse(hit["cache"]["refresh_triggered"])
+        self.assertEqual(miss["cache"]["result"], "miss")
+        self.assertTrue(miss["cache"]["refresh_triggered"])
+        self.assertIsInstance(miss["cache"]["ai_in_flight"], bool)
+
+    def test_session_summary_event(self):
+        log_session_summary(session_id="sum-1", src_ip="45.11.22.33", src_port=7000,
+                            dst_ip="10.0.0.2", dst_port=5020, protocol="s7comm",
+                            summary_text="Attacker spoofed boiler temperature and disabled cooling.",
+                            reason="session_closed", duration_sec=142.0,
+                            action_count=3, read_count=5, write_count=2,
+                            protocols=["s7comm", "modbus"], model="gpt-4o-mini",
+                            status="success")
+        e = self._read_events()[0]
+        self.assertEqual(e["event_type"], "session_summary")
+        self.assertEqual(e["outcome"], "success")
+        self.assertIn("spoofed", e["summary"]["text"])
+        self.assertEqual(e["summary"]["write_count"], 2)
+        self.assertEqual(e["summary"]["protocols"], ["s7comm", "modbus"])
+
+    def test_all_new_lines_parse_independently(self):
+        log_cache_telemetry(session_id="p-1", outcome="hit")
+        log_session_summary(session_id="p-1", summary_text="recap", protocols=["modbus"])
+        with open(self.log_file, "r", encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    json.loads(line)  # must not raise
 
 
 if __name__ == "__main__":

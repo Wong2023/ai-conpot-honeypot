@@ -13,6 +13,8 @@ try:
         log_hacker_action,
         log_plant_state_change,
         log_ai_telemetry,
+        log_cache_telemetry,
+        log_session_summary,
         get_plant_state_snapshot,
     )
 except ImportError:
@@ -25,6 +27,8 @@ except ImportError:
         log_hacker_action,
         log_plant_state_change,
         log_ai_telemetry,
+        log_cache_telemetry,
+        log_session_summary,
         get_plant_state_snapshot,
     )
 
@@ -361,10 +365,35 @@ def process_hacker_action(action_type, register, value=None, slave_id=1, session
         # 3. READ analog inputs (temperature, pressure, water level)
         if action_type == "READ_ANALOG":
             last_ai = PLANT_STATE.get("last_ai_update", 0)
-            if current_time - last_ai >= AI_COOLDOWN:
+            # last_ai == 0 means "never refreshed / just invalidated by a write";
+            # report age as the cooldown window rather than epoch-since-1970.
+            cache_age_ms = (
+                round(max(0.0, current_time - last_ai) * 1000.0, 2)
+                if last_ai
+                else round(AI_COOLDOWN * 1000.0, 2)
+            )
+            cooldown_elapsed = (not last_ai) or (current_time - last_ai >= AI_COOLDOWN)
+            refresh_triggered = False
+            if cooldown_elapsed:
                 _trigger_ai_refresh(PLANT_STATE, current_time, session_context=session_context)
+                # _trigger_ai_refresh only starts a thread if the client exists
+                # and no request is already in flight.
+                refresh_triggered = bool(client is not None and AI_IN_FLIGHT)
             # Always answer from the cached state: the attacker never waits for
             # the AI, so response timing stays PLC-realistic (milliseconds).
+            log_cache_telemetry(
+                session_id=session_id,
+                src_ip=src_ip,
+                src_port=src_port,
+                protocol="modbus",
+                outcome="miss" if refresh_triggered else "hit",
+                cache_age_ms=cache_age_ms,
+                cooldown_ms=round(AI_COOLDOWN * 1000.0, 2),
+                ai_available=client is not None,
+                ai_in_flight=AI_IN_FLIGHT,
+                refresh_triggered=refresh_triggered,
+                plant_state=get_plant_state_snapshot(PLANT_STATE),
+            )
             val = PLANT_STATE["analog_inputs"].get(register, 0.0)
             return f"{int(round(float(val))):04X}"
 
@@ -388,10 +417,34 @@ def s7_get_sensor_floats(session_context=None):
     with STATE_LOCK:
         state = load_permanent_state()
         current_time = time.time()
-        if current_time - state.get("last_ai_update", 0) >= AI_COOLDOWN:
+        last_ai = state.get("last_ai_update", 0)
+        cache_age_ms = (
+            round(max(0.0, current_time - last_ai) * 1000.0, 2)
+            if last_ai
+            else round(AI_COOLDOWN * 1000.0, 2)
+        )
+        refresh_triggered = False
+        if (not last_ai) or (current_time - last_ai >= AI_COOLDOWN):
             _trigger_ai_refresh(state, current_time, session_context=session_context)
+            refresh_triggered = bool(client is not None and AI_IN_FLIGHT)
         # Answer from cache, exactly like the Modbus path: the attacker never
         # waits for the AI.
+        sid = session_context.get("session_id") if session_context else None
+        s_ip = session_context.get("src_ip") if session_context else None
+        s_port = session_context.get("src_port") if session_context else None
+        log_cache_telemetry(
+            session_id=sid,
+            src_ip=s_ip,
+            src_port=s_port,
+            protocol="s7comm",
+            outcome="miss" if refresh_triggered else "hit",
+            cache_age_ms=cache_age_ms,
+            cooldown_ms=round(AI_COOLDOWN * 1000.0, 2),
+            ai_available=client is not None,
+            ai_in_flight=AI_IN_FLIGHT,
+            refresh_triggered=refresh_triggered,
+            plant_state=get_plant_state_snapshot(state),
+        )
         return (
             float(state["analog_inputs"]["30001"]),
             float(state["analog_inputs"]["30002"]),
@@ -476,3 +529,159 @@ def s7_apply_db_write(offset, raw_bytes, session_context=None):
         return True
 
     return written
+
+
+# --- 4. Session summary: AI recaps an attacker session for the SOC/blue team ---
+# Fires once when a session closes (or periodically for unusually long sessions).
+# One AI call per session, in a background thread, so it never blocks protocol
+# handling. If the AI is unavailable, a deterministic local summary is logged
+# instead, so the SOC always gets a record.
+SESSION_SUMMARY_MIN_EVENTS = int(os.environ.get("SESSION_SUMMARY_MIN_EVENTS", "1"))
+_SUMMARY_IN_FLIGHT = set()
+_SUMMARY_LOCK = threading.Lock()
+
+
+def _collect_session_events(session_id):
+    """Pull this session's events from the in-memory buffer (newest kept)."""
+    try:
+        from conpot.core.unified_logger import unified_logger as _ul
+    except ImportError:
+        from unified_logger import unified_logger as _ul
+    events = _ul.get_recent_events(limit=200)
+    return [e for e in events if e.get("session_id") == str(session_id)]
+
+
+def _summarize_session_stats(events):
+    reads = writes = actions = 0
+    protocols = set()
+    for e in events:
+        et = e.get("event_type")
+        proto = (e.get("network") or {}).get("protocol")
+        if proto and proto != "ai_engine":
+            protocols.add(proto)
+        if et == "hacker_action":
+            actions += 1
+        elif et == "ics_request":
+            rt = str((e.get("ics") or {}).get("request_type", "")).upper()
+            if rt == "WRITE":
+                writes += 1
+            elif rt == "READ":
+                reads += 1
+    return reads, writes, actions, sorted(protocols)
+
+
+def _build_session_summary_prompt(session_id, events, duration_sec):
+    reads, writes, actions, protocols = _summarize_session_stats(events)
+    lines = []
+    for e in events:
+        et = e.get("event_type")
+        if et == "hacker_action":
+            a = e.get("action") or {}
+            lines.append(f"- ATTACK: {a.get('target')} {a.get('old_value')}->{a.get('new_value')} ({a.get('details')})")
+        elif et == "ics_request":
+            ics = e.get("ics") or {}
+            lines.append(f"- {ics.get('request_type')} {ics.get('function_name')} on {(e.get('network') or {}).get('protocol')}")
+    joined = chr(10).join(lines[:40]) or "- (no protocol activity recorded)"
+    return f"""You are a SCADA security analyst writing a short incident note for the SOC blue team.
+Summarize this honeypot attacker session in 2-3 plain-English sentences.
+Be concrete about what the attacker touched and whether it looked like sabotage, reconnaissance, or scanning.
+
+Session id: {session_id}
+Duration: {duration_sec:.0f} seconds
+Protocols: {', '.join(protocols) or 'none'}
+Reads: {reads}  Writes: {writes}  Pump/sensor overrides: {actions}
+
+Event log:
+{joined}
+
+Return only the summary text, no preamble."""
+
+
+def _session_summary_worker(session_context, reason, duration_sec):
+    session_id = session_context.get("session_id") if session_context else None
+    try:
+        events = _collect_session_events(session_id)
+        if len(events) < SESSION_SUMMARY_MIN_EVENTS:
+            return
+        reads, writes, actions, protocols = _summarize_session_stats(events)
+        summary_text = None
+        status = "success"
+        error_message = None
+        if client is not None:
+            try:
+                prompt = _build_session_summary_prompt(session_id, events, duration_sec or 0.0)
+                resp = client.chat.completions.create(
+                    model=AI_MODEL,
+                    messages=[
+                        {"role": "system", "content": "You are a concise SCADA SOC analyst."},
+                        {"role": "user", "content": prompt},
+                    ],
+                )
+                summary_text = (resp.choices[0].message.content or "").strip()
+            except Exception as ai_err:
+                status = "error"
+                error_message = str(ai_err)
+        else:
+            status = "error"
+            error_message = "AI client unavailable"
+
+        if not summary_text:
+            # Deterministic fallback so the SOC always gets a record.
+            verb = "attempted sabotage" if actions or writes else "performed reconnaissance/scanning"
+            summary_text = (
+                f"Attacker session over {', '.join(protocols) or 'no'} {verb}: "
+                f"{reads} reads, {writes} writes, {actions} pump/sensor overrides "
+                f"in {duration_sec:.0f}s."
+            )
+            if status == "success":
+                status = "success"
+
+        if summary_text:
+            print(f" [AI SESSION SUMMARY] {summary_text}", flush=True)
+
+        log_session_summary(
+            session_id=session_id,
+            src_ip=session_context.get("src_ip") if session_context else None,
+            src_port=session_context.get("src_port") if session_context else None,
+            dst_ip=session_context.get("dst_ip") if session_context else None,
+            dst_port=session_context.get("dst_port") if session_context else None,
+            protocol=(protocols[0] if protocols else "modbus"),
+            summary_text=summary_text,
+            reason=reason,
+            duration_sec=round(duration_sec, 1) if duration_sec else None,
+            action_count=actions,
+            read_count=reads,
+            write_count=writes,
+            protocols=protocols,
+            model=AI_MODEL if client is not None else None,
+            status=status,
+            error_message=error_message,
+        )
+    except Exception as e:
+        print(f"[!] Session summary error: {e}", flush=True)
+    finally:
+        with _SUMMARY_LOCK:
+            _SUMMARY_IN_FLIGHT.discard(str(session_id))
+
+
+def trigger_session_summary(session_context, reason="session_closed", duration_sec=0.0):
+    """Fire-and-forget: generate an AI session summary in a background thread.
+
+    Deduplicated per session so a close plus a long-session tick cannot double up.
+    Safe to call from protocol servers; never raises, never blocks.
+    """
+    try:
+        session_id = session_context.get("session_id") if session_context else None
+        if not session_id:
+            return
+        with _SUMMARY_LOCK:
+            if str(session_id) in _SUMMARY_IN_FLIGHT:
+                return
+            _SUMMARY_IN_FLIGHT.add(str(session_id))
+        threading.Thread(
+            target=_session_summary_worker,
+            args=(session_context, reason, duration_sec),
+            daemon=True,
+        ).start()
+    except Exception as e:
+        print(f"[!] trigger_session_summary error: {e}", flush=True)
