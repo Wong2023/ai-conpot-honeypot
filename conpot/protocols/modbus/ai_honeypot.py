@@ -13,6 +13,8 @@ try:
         log_hacker_action,
         log_plant_state_change,
         log_ai_telemetry,
+        log_cache_telemetry,
+        log_plant_observation,
         get_plant_state_snapshot,
     )
 except ImportError:
@@ -25,6 +27,8 @@ except ImportError:
         log_hacker_action,
         log_plant_state_change,
         log_ai_telemetry,
+        log_cache_telemetry,
+        log_plant_observation,
         get_plant_state_snapshot,
     )
 
@@ -51,8 +55,15 @@ STATE_FILE = os.environ.get("STATE_FILE_PATH", "/data/factory_state.json")
 # Model is configurable via the setup wizard / .env; empty string falls back.
 AI_MODEL = os.environ.get("AI_MODEL") or "gpt-4o-mini"
 AI_COOLDOWN = 15.0  # Seconds between OpenAI calls; reads in between are served from cache
+try:
+    PLANT_TELEMETRY_INTERVAL = max(
+        0.0, float(os.environ.get("CONPOT_PLANT_TELEMETRY_INTERVAL", "30"))
+    )
+except ValueError:
+    PLANT_TELEMETRY_INTERVAL = 30.0
 STATE_LOCK = threading.Lock()
 AI_IN_FLIGHT = False  # True while a background OpenAI request is running
+LAST_ATTACK_CONTEXT = None
 
 DEFAULT_STATE = {
     "holding_registers": {"40001": 0},
@@ -170,13 +181,32 @@ def fallback_if_ai_failed_or_throttled(state, time_delta):
     state["analog_inputs"]["30003"] = w
 
 
+def _record_attack_context(event, session_id, protocol, target):
+    """Remember the latest accepted write for later plant-impact observations."""
+    global LAST_ATTACK_CONTEXT
+    event_id = None
+    if isinstance(event, dict):
+        event_id = event.get("event", {}).get("id")
+    LAST_ATTACK_CONTEXT = {
+        "event_id": event_id,
+        "session_id": str(session_id) if session_id else None,
+        "protocol": protocol,
+        "target": target,
+        "timestamp": time.time(),
+    }
+
+
 # --- 1. Background physics engine (runs every 2 s) ---
 # Advances the simulation using local math only, so it never spends OpenAI
 # tokens and keeps the plant alive even when nobody is attacking.
 def physics_simulation_loop():
     print(" [PHYSICS ENGINE] Delta-time simulation loop started", flush=True)
+    last_observation_at = 0.0
+    last_alarm_state = None
+    observation_sequence = 0
     while True:
         time.sleep(2.0)
+        observation = None
         with STATE_LOCK:
             state = load_permanent_state()
             now = time.time()
@@ -188,6 +218,46 @@ def physics_simulation_loop():
 
             fallback_if_ai_failed_or_throttled(state, dt)
             save_permanent_state(state)
+            snapshot = get_plant_state_snapshot(state)
+            alarm_state = snapshot["alarm_state"]
+            reason = None
+            if last_alarm_state is None:
+                reason = "startup"
+            elif alarm_state != last_alarm_state:
+                reason = "alarm_transition"
+            elif (
+                PLANT_TELEMETRY_INTERVAL > 0
+                and now - last_observation_at >= PLANT_TELEMETRY_INTERVAL
+            ):
+                reason = "interval"
+
+            last_alarm_state = alarm_state
+            if reason:
+                observation_sequence += 1
+                last_action = None
+                if LAST_ATTACK_CONTEXT:
+                    last_action = dict(LAST_ATTACK_CONTEXT)
+                    last_action["age_ms"] = round(
+                        max(0.0, now - LAST_ATTACK_CONTEXT["timestamp"]) * 1000.0,
+                        2,
+                    )
+                observation = (
+                    snapshot,
+                    reason,
+                    observation_sequence,
+                    last_action,
+                )
+                last_observation_at = now
+
+        if observation:
+            snapshot, reason, sequence, last_action = observation
+            log_plant_observation(
+                plant_state=snapshot,
+                reason=reason,
+                sequence=sequence,
+                interval_seconds=PLANT_TELEMETRY_INTERVAL,
+                last_action=last_action,
+            )
 
 
 if os.environ.get("CONPOT_DISABLE_PHYSICS_THREAD", "").strip().lower() not in {
@@ -292,7 +362,7 @@ def _trigger_ai_refresh(state, current_time, session_context=None):
     """Fire-and-forget OpenAI refresh. Caller must hold STATE_LOCK."""
     global AI_IN_FLIGHT
     if client is None or AI_IN_FLIGHT:
-        return
+        return False
     AI_IN_FLIGHT = True
     # Mark the attempt now: if the API is down we retry only after AI_COOLDOWN.
     state["last_ai_update"] = current_time
@@ -302,9 +372,37 @@ def _trigger_ai_refresh(state, current_time, session_context=None):
     threading.Thread(
         target=_ai_refresh_worker, args=(snapshot, time_delta, session_context), daemon=True
     ).start()
+    return True
 
 
-def process_hacker_action(action_type, register, value=None, slave_id=1, session_context=None):
+def _log_cache_access(
+    state, current_time, last_ai_update, cache_stale, refresh_triggered, session_context, protocol
+):
+    """Emit one cache decision without changing the response path."""
+    context = session_context or {}
+    age_ms = None
+    if last_ai_update > 0:
+        age_ms = round(max(0.0, current_time - last_ai_update) * 1000.0, 2)
+    log_cache_telemetry(
+        session_id=context.get("session_id"),
+        src_ip=context.get("src_ip"),
+        src_port=context.get("src_port"),
+        dst_ip=context.get("dst_ip"),
+        dst_port=context.get("dst_port"),
+        protocol=protocol,
+        outcome="miss" if cache_stale else "hit",
+        age_ms=age_ms,
+        cooldown_ms=round(AI_COOLDOWN * 1000.0, 2),
+        refresh_triggered=refresh_triggered,
+        ai_available=client is not None,
+        ai_in_flight=AI_IN_FLIGHT,
+        plant_state=get_plant_state_snapshot(state),
+    )
+
+
+def process_hacker_action(
+    action_type, register, value=None, slave_id=1, session_context=None, record_cache=True
+):
     with STATE_LOCK:
         PLANT_STATE = load_permanent_state()
         current_time = time.time()
@@ -331,7 +429,7 @@ def process_hacker_action(action_type, register, value=None, slave_id=1, session
                 details = f"Pump coil {register} set to {value}. AI reaction queued."
                 print(f" [HACKER ACTION] {details}", flush=True)
 
-                log_hacker_action(
+                action_event = log_hacker_action(
                     session_id=session_id,
                     src_ip=src_ip,
                     src_port=src_port,
@@ -343,6 +441,9 @@ def process_hacker_action(action_type, register, value=None, slave_id=1, session
                     new_value=new_val,
                     details=details,
                     plant_state=get_plant_state_snapshot(PLANT_STATE),
+                )
+                _record_attack_context(
+                    action_event, session_id, "modbus", target_name
                 )
                 log_plant_state_change(
                     session_id=session_id,
@@ -360,9 +461,23 @@ def process_hacker_action(action_type, register, value=None, slave_id=1, session
 
         # 3. READ analog inputs (temperature, pressure, water level)
         if action_type == "READ_ANALOG":
-            last_ai = PLANT_STATE.get("last_ai_update", 0)
-            if current_time - last_ai >= AI_COOLDOWN:
-                _trigger_ai_refresh(PLANT_STATE, current_time, session_context=session_context)
+            last_ai = float(PLANT_STATE.get("last_ai_update", 0) or 0)
+            cache_stale = current_time - last_ai >= AI_COOLDOWN
+            refresh_triggered = False
+            if cache_stale:
+                refresh_triggered = _trigger_ai_refresh(
+                    PLANT_STATE, current_time, session_context=session_context
+                )
+            if record_cache:
+                _log_cache_access(
+                    PLANT_STATE,
+                    current_time,
+                    last_ai,
+                    cache_stale,
+                    refresh_triggered,
+                    session_context,
+                    "modbus",
+                )
             # Always answer from the cached state: the attacker never waits for
             # the AI, so response timing stays PLC-realistic (milliseconds).
             val = PLANT_STATE["analog_inputs"].get(register, 0.0)
@@ -388,8 +503,22 @@ def s7_get_sensor_floats(session_context=None):
     with STATE_LOCK:
         state = load_permanent_state()
         current_time = time.time()
-        if current_time - state.get("last_ai_update", 0) >= AI_COOLDOWN:
-            _trigger_ai_refresh(state, current_time, session_context=session_context)
+        last_ai = float(state.get("last_ai_update", 0) or 0)
+        cache_stale = current_time - last_ai >= AI_COOLDOWN
+        refresh_triggered = False
+        if cache_stale:
+            refresh_triggered = _trigger_ai_refresh(
+                state, current_time, session_context=session_context
+            )
+        _log_cache_access(
+            state,
+            current_time,
+            last_ai,
+            cache_stale,
+            refresh_triggered,
+            session_context,
+            "s7comm",
+        )
         # Answer from cache, exactly like the Modbus path: the attacker never
         # waits for the AI.
         return (
@@ -449,7 +578,7 @@ def s7_apply_db_write(offset, raw_bytes, session_context=None):
             details = f"S7 write: sensor {reg} forced to {value:.2f}"
             print(f" [HACKER ACTION] {details}", flush=True)
 
-            log_hacker_action(
+            action_event = log_hacker_action(
                 session_id=session_id,
                 src_ip=src_ip,
                 src_port=src_port,
@@ -462,6 +591,7 @@ def s7_apply_db_write(offset, raw_bytes, session_context=None):
                 details=details,
                 plant_state=get_plant_state_snapshot(state),
             )
+            _record_attack_context(action_event, session_id, "s7comm", target_name)
             log_plant_state_change(
                 session_id=session_id,
                 plant_state=get_plant_state_snapshot(state),

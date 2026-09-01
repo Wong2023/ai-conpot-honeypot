@@ -1,0 +1,79 @@
+{
+  "index_patterns": ["conpot-benchmarks-samples-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "refresh_interval": "5s"
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp": {"type": "date"},
+        "event_type": {"type": "keyword"},
+        "ecs": {
+          "properties": {
+            "version": {"type": "keyword"}
+          }
+        },
+        "event": {
+          "properties": {
+            "id": {"type": "keyword"},
+            "created": {"type": "date"},
+            "ingested": {"type": "date"},
+            "kind": {"type": "keyword"},
+            "category": {"type": "keyword"},
+            "type": {"type": "keyword"},
+            "action": {"type": "keyword"},
+            "outcome": {"type": "keyword"},
+            "dataset": {"type": "keyword"},
+            "module": {"type": "keyword"},
+            "ingest_delay_ms": {"type": "float"}
+          }
+        },
+        "experiment": {
+          "properties": {
+            "id": {"type": "keyword"},
+            "name": {"type": "keyword"}
+          }
+        },
+        "deployment": {
+          "properties": {
+            "variant": {"type": "keyword"}
+          }
+        },
+        "service": {
+          "properties": {
+            "name": {"type": "keyword"}
+          }
+        },
+        "benchmark_sample": {
+          "properties": {
+            "round": {"type": "integer"},
+            "execution_order": {"type": "integer"},
+            "protocol": {"type": "keyword"},
+            "operation": {"type": "keyword"},
+            "workload": {"type": "keyword"},
+            "concurrency": {"type": "integer"},
+            "transaction_id": {"type": "long"},
+            "status": {"type": "keyword"},
+            "latency_ms": {"type": "float"},
+            "synthetic": {"type": "boolean"}
+          }
+        },
+        "provenance": {
+          "properties": {
+            "runner_version": {"type": "keyword"},
+            "git_commit": {"type": "keyword"},
+            "git_dirty": {"type": "boolean"},
+            "container_name": {"type": "keyword"},
+            "container_id": {"type": "keyword"},
+            "image_reference": {"type": "keyword"},
+            "image_digest": {"type": "keyword"},
+            "ai_mode": {"type": "keyword"},
+            "ai_model": {"type": "keyword"}
+          }
+        }
+      }
+    }
+  }
+}

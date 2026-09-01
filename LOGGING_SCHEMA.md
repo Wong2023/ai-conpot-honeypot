@@ -1,23 +1,38 @@
-﻿# AiConpot Unified Logging Schema Specification
+﻿# Conpot Suite Security Logging Schema
 
 ## 1. Overview
 
-AiConpot generates structured, correlated JSON event records formatted as Newline Delimited JSON (NDJSON). The logging engine (`conpot/core/unified_logger.py`) correlates the full attack chain across network connection, ICS protocol request, PLC register/coil tampering, thermodynamic plant state evolution, and AI simulation telemetry.
+The suite ingests two newline-delimited JSON security streams. AiConpot's
+`unified_logger.py` correlates network connections, ICS requests, PLC
+tampering, physical process changes, and AI/cache telemetry. Stock Conpot's
+native JSON logger records sessions, protocols, lifecycle events, and raw
+request/response evidence without changing its upstream protocol code.
 
-Log records are written to `/data/conpot_events.json` (shared volume), ingested by Logstash, and mapped to the Elastic Common Schema (ECS) in Elasticsearch (`conpot-events-*`).
+AiConpot writes `/data/conpot_events.json`; the baseline writes
+`/data/original_conpot.json`. Logstash normalizes both into the ECS-oriented
+`logs-conpot.security-default` data stream and identifies them with
+`deployment.variant = ai | original`. Controlled thesis summaries use the
+separate `metrics-conpot.benchmark-default` summary and `metrics-conpot.benchmark_samples-default` request-sample contracts documented in `BENCHMARKING.md`. Legacy index patterns remain readable in Kibana during migration.
 
 ---
 
 ## 2. Event Types & Taxonomy
 
-All events belong to one of four core taxonomies defined by the `event_type` field:
+AiConpot events belong to six core taxonomies defined by `event_type`:
 
 | `event_type` | Description | Emitted By |
 | :--- | :--- | :--- |
 | **`ics_request`** | Inbound ICS protocol request/response (Modbus FC1/4/5 or Siemens S7comm Read/Write Var). | `slave.py`, `s7.py`, `unified_logger.py` |
 | **`hacker_action`** | Attacker state tampering event (pump override, sensor spoofing, coil modification). | `ai_honeypot.py` |
-| **`plant_state_change`**| Physical thermodynamic plant state transition (delta-time math or AI adjustment). | `ai_honeypot.py` |
+| **`plant_state_change`**| Physical plant transition associated with an attacker pump/sensor write. The idle two-second physics loop does not emit one event per tick. | `ai_honeypot.py` |
 | **`ai_telemetry`** | LLM inference metrics, response latency, token consumption, and engineer comments. | `ai_honeypot.py` |
+| **`cache_telemetry`** | Cached plant-state read classified as a fresh hit or stale miss, including refresh status. | `ai_honeypot.py` |
+| **`plant_observation`** | Low-rate 30-second process snapshot plus startup/alarm-transition observations. | `ai_honeypot.py` |
+
+Original Conpot retains native names such as `NEW_CONNECTION`,
+`CONNECTION_LOST`, and protocol-specific SNMP actions. Logstash assigns
+`protocol_interaction` when a stock record contains request data without a
+native event type, and `session_event` for any remaining untyped record.
 
 ---
 
@@ -29,6 +44,16 @@ All events belong to one of four core taxonomies defined by the `event_type` fie
 | `@timestamp` | `date` (ISO8601) | UTC timestamp with millisecond/microsecond precision ending in `Z`. | `"2026-08-21T18:30:15.123456Z"` |
 | `session_id` | `keyword` | Unique correlation identifier for the attacker connection/session. | `"modbus-sess-9f8a2b"` |
 | `event_type` | `keyword` | Taxonomy type of the event record (`ics_request`, `hacker_action`, etc.). | `"hacker_action"` |
+| `event.id` | `keyword` | UUID assigned at emission for idempotent security writes and cross-event correlation. | `"9e1d..."` |
+| `event.kind` / `event.dataset` | `keyword` | ECS classification and routed evidence family (`event`/`metric`, `aiconpot.ics`, `aiconpot.telemetry`). | `"aiconpot.ics"` |
+| `event.outcome` | `keyword` | Normalized `success`, `failure`, or `unknown` protocol/operation result. | `"failure"` |
+| `event.ingested` / `event.ingest_delay_ms` | `date` / `float` | Logstash arrival time and non-negative ingestion freshness delay. | `84.1` |
+| `ecs.version` | `keyword` | ECS compatibility version emitted by the application. | `"8.17.0"` |
+| `deployment.variant` | `keyword` | Stream identity: `ai` or `original`. | `"original"` |
+| `service.name` | `keyword` | Compose/service identity. | `"conpot-original"` |
+| `observer.name` | `keyword` | Sensor name used by SOC filters. | `"aiconpot"` |
+| `observer.product` | `keyword` | `AiConpot` or upstream `Conpot`. | `"Conpot"` |
+| `event.start` | `date` | Original Conpot session-start time; its `@timestamp` remains ingestion time. | `"2026-08-30T12:00:00Z"` |
 
 ### 3.2 Network & ECS Fields (`source.*`, `destination.*`, `network.*`)
 | Field Name | Type | Description | Example |
@@ -37,6 +62,8 @@ All events belong to one of four core taxonomies defined by the `event_type` fie
 | `source.port` | `integer` | Remote attacker TCP/UDP source port. | `49812` |
 | `source.geo.location` | `geo_point` | Latitude and longitude enriched by Logstash GeoIP. | `{"lat": 37.751, "lon": -122.42}` |
 | `source.geo.country_name`| `keyword` | Country name enriched by Logstash GeoIP. | `"United States"` |
+| `source.as.number` | `long` | Autonomous-system number from public-IP ASN enrichment. | `13335` |
+| `source.as.organization.name` | `keyword` | ASN organization name; absent for private/reserved source addresses. | `"Cloudflare, Inc."` |
 | `destination.ip` | `ip` | Honeypot internal / interface IP address. | `"172.20.0.5"` |
 | `destination.port` | `integer` | Target decoy service port (`5020`, `102`, `161`, etc.). | `5020` |
 | `network.protocol` | `keyword` | Application-layer protocol (`modbus`, `s7comm`, `ai_engine`, `snmp`). | `"modbus"` |
@@ -57,13 +84,19 @@ All events belong to one of four core taxonomies defined by the `event_type` fie
 | `ics.s7_db` | `integer` | Siemens S7 Data Block number (e.g. `1` for DB1). | `1` |
 | `ics.s7_offset` | `integer` | Byte offset within the S7 Data Block (`0`, `4`, `8`, `12`). | `12` |
 | `ics.s7_data_type` | `keyword` | S7 data type (`REAL`, `BOOL`, `BYTE`, `REAL_ARRAY`). | `"BOOL"` |
+| `ics.exception_code` / `ics.return_code` | `integer` | Modbus exception or S7 item return code when a request is rejected. | `2` |
+| `ics.address_valid` | `boolean` | Whether the addressed PLC/register target was accepted as valid. | `false` |
+| `ics.write_accepted` | `boolean` | Whether a protocol write was accepted by the honeypot. | `true` |
+| `ics.target_type` / `ics.target_name` | `keyword` | Normalized target classification and name for Modbus/S7 drill-down. | `"data_block"` |
 
 ### 3.4 Action Details (`action.*`)
 | Field Name | Type | Description | Example |
 | :--- | :--- | :--- | :--- |
 | `action.target` | `keyword` | Human-readable name of manipulated target component. | `"Cooling Pump (Coil 1)"` |
-| `action.old_value` | `keyword` / `float` | Previous state value before modification. | `0` |
-| `action.new_value` | `keyword` / `float` | New state value after attacker modification. | `1` |
+| `action.old_value` | `keyword` | Previous state serialized for stable mixed-value indexing. | `"0"` |
+| `action.new_value` | `keyword` | New state serialized for stable mixed-value indexing. | `"1"` |
+| `action.old_value_number` / `action.new_value_number` | `float` | Numeric mirror values when the action is measurable. | `1.0` |
+| `action.delta` | `float` | New minus old numeric value, when both values are numeric. | `-0.5` |
 | `action.details` | `text` | Detailed contextual description of the action. | `"Pump coil 1 set to 1. AI reaction queued."` |
 
 ### 3.5 Plant State Snapshot Fields (`plant_state.*`)
@@ -76,11 +109,24 @@ All events belong to one of four core taxonomies defined by the `event_type` fie
 | `plant_state.feed_pump` | `integer` / `boolean`| Status of water feed pump (1=ON, 0=OFF). | `0` |
 | `plant_state.alarm_state` | `keyword` | Overall alarm status (`NORMAL`, `ALARM`). | `"NORMAL"` |
 | `plant_state.active_alarms`| `keyword[]` | List of active threshold alarms. | `["HIGH BOILER TEMPERATURE"]` |
+| `plant_state.alarm_active` | `boolean` | Machine-friendly copy of alarm status. | `true` |
+| `plant_state.physics_residual` | `float` | `pressure - temperature × 0.04` in bar; values outside ±0.35 flag coherence drift. | `0.0` |
 
-### 3.6 AI Engine Telemetry Fields (`ai.*`)
+### 3.6 Plant Observation Fields (`plant_observation.*`)
+
+`plant_observation` is low-volume: it is emitted at startup, at alarm transitions, and every 30 seconds by default. Set `CONPOT_PLANT_TELEMETRY_INTERVAL=0` to disable only the periodic observations.
+
+| Field Name | Type | Description |
+| :--- | :--- | :--- |
+| `plant_observation.reason` | `keyword` | `startup`, `interval`, or `alarm_transition`. |
+| `plant_observation.sequence` | `long` | Monotonic observation count for the running process. |
+| `plant_observation.interval_seconds` | `float` | Configured periodic interval. |
+| `plant_observation.last_action.*` | `object` | Most recent accepted action plus correlation/session/age fields, when known. |
+
+### 3.7 AI Engine Telemetry Fields (`ai.*`)
 | Field Name | Type | Description | Example |
 | :--- | :--- | :--- | :--- |
-| `ai.invoked` | `boolean` | Flag indicating if LLM inference was executed. | `true` |
+| `ai.invoked` | `boolean` | Reserved/mapped compatibility field; current `ai_telemetry` records indicate invocation through their event type and status. | `true` |
 | `ai.status` | `keyword` | Inference execution status (`success`, `error`, `throttled`). | `"success"` |
 | `ai.model` | `keyword` | Model identifier used for simulation. | `"gpt-4o-mini"` |
 | `ai.base_url` | `keyword` | API endpoint used (sanitized; excludes sensitive paths). | `"https://api.openai.com/v1"` |
@@ -91,6 +137,28 @@ All events belong to one of four core taxonomies defined by the `event_type` fie
 | `ai.engineer_comment` | `text` | Natural language explanation generated by AI plant engineer. | `"Cooling pump engaged. Temp decreasing."` |
 | `ai.jitter_delta` | `object` | Subtle physical noise added to analog readings. | `{"30001": -0.1, "30002": -0.01}` |
 | `ai.error_message` | `text` | Error details if inference failed. | `null` |
+
+### 3.8 Cache Telemetry Fields (`cache.*`)
+| Field Name | Type | Description | Example |
+| :--- | :--- | :--- | :--- |
+| `cache.name` | `keyword` | Cache being measured. | `"plant_state"` |
+| `cache.outcome` | `keyword` | `hit` when cached state is within the AI cooldown; `miss` when it is stale and needs refresh. | `"hit"` |
+| `cache.age_ms` | `float` | Age of the last AI-refreshed state at read time; null before the first refresh. | `4200.5` |
+| `cache.cooldown_ms` | `float` | Freshness window used for cache classification. | `15000.0` |
+| `cache.refresh_triggered` | `boolean` | Whether this miss started a background AI refresh. | `true` |
+| `cache.ai_available` | `boolean` | Whether an AI client was configured when the read occurred. | `true` |
+| `cache.ai_in_flight` | `boolean` | Whether a background AI request was active after the decision. | `false` |
+
+### 3.9 Original Conpot Payload Fields (`conpot.*`)
+
+Stock handlers emit request/response values as strings, byte
+representations, or small objects. Logstash JSON-serializes all shapes before
+indexing to prevent scalar/object mapping conflicts.
+
+| Field Name | Type | Description |
+| :--- | :--- | :--- |
+| `conpot.request_raw` | `wildcard` | Searchable serialized stock request evidence. |
+| `conpot.response_raw` | `wildcard` | Searchable serialized stock response evidence. |
 
 ---
 

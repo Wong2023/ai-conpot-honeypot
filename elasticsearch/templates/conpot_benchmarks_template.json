@@ -1,0 +1,127 @@
+{
+  "index_patterns": ["conpot-benchmarks-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "refresh_interval": "2s"
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp": {"type": "date"},
+        "event_type": {"type": "keyword"},
+        "ecs": {
+          "properties": {
+            "version": {"type": "keyword"}
+          }
+        },
+        "event": {
+          "properties": {
+            "id": {"type": "keyword"},
+            "created": {"type": "date"},
+            "ingested": {"type": "date"},
+            "kind": {"type": "keyword"},
+            "category": {"type": "keyword"},
+            "type": {"type": "keyword"},
+            "action": {"type": "keyword"},
+            "outcome": {"type": "keyword"},
+            "dataset": {"type": "keyword"},
+            "module": {"type": "keyword"},
+            "ingest_delay_ms": {"type": "float"}
+          }
+        },
+        "experiment": {
+          "properties": {
+            "id": {"type": "keyword"},
+            "name": {"type": "keyword"}
+          }
+        },
+        "deployment": {
+          "properties": {
+            "variant": {"type": "keyword"}
+          }
+        },
+        "service": {
+          "properties": {
+            "name": {"type": "keyword"}
+          }
+        },
+        "provenance": {
+          "properties": {
+            "runner_version": {"type": "keyword"},
+            "git_commit": {"type": "keyword"},
+            "git_dirty": {"type": "boolean"},
+            "host_os": {"type": "keyword"},
+            "host_release": {"type": "keyword"},
+            "host_architecture": {"type": "keyword"},
+            "python_version": {"type": "keyword"},
+            "container_name": {"type": "keyword"},
+            "container_id": {"type": "keyword"},
+            "image_reference": {"type": "keyword"},
+            "image_id": {"type": "keyword"},
+            "image_digest": {"type": "keyword"},
+            "upstream_ref": {"type": "keyword"},
+            "ai_mode": {"type": "keyword"},
+            "ai_model": {"type": "keyword"}
+          }
+        },
+        "comparison": {
+          "properties": {
+            "baseline_variant": {"type": "keyword"},
+            "pair_complete": {"type": "boolean"},
+            "latency_p50_overhead_percent": {"type": "float"},
+            "latency_p95_overhead_percent": {"type": "float"},
+            "latency_p99_overhead_percent": {"type": "float"},
+            "latency_mean_overhead_percent": {"type": "float"},
+            "latency_cohens_d": {"type": "float"},
+            "throughput_change_percent": {"type": "float"},
+            "cpu_overhead_percent": {"type": "float"},
+            "memory_overhead_percent": {"type": "float"}
+          }
+        },
+        "benchmark": {
+          "properties": {
+            "round": {"type": "integer"},
+            "execution_order": {"type": "integer"},
+            "protocol": {"type": "keyword"},
+            "operation": {"type": "keyword"},
+            "workload": {"type": "keyword"},
+            "concurrency": {"type": "integer"},
+            "request_count": {"type": "integer"},
+            "successful_request_count": {"type": "integer"},
+            "warmup_count": {"type": "integer"},
+            "timeout_seconds": {"type": "float"},
+            "success_threshold": {"type": "float"},
+            "duration_seconds": {"type": "float"},
+            "latency_p50_ms": {"type": "float"},
+            "latency_p95_ms": {"type": "float"},
+            "latency_p99_ms": {"type": "float"},
+            "latency_max_ms": {"type": "float"},
+            "latency_sample_count": {"type": "integer"},
+            "latency_mean_ms": {"type": "float"},
+            "latency_stddev_ms": {"type": "float"},
+            "latency_mad_ms": {"type": "float"},
+            "latency_ci95_low_ms": {"type": "float"},
+            "latency_ci95_high_ms": {"type": "float"},
+            "throughput_rps": {"type": "float"},
+            "successful_throughput_rps": {"type": "float"},
+            "success_rate": {"type": "float"},
+            "failure_rate": {"type": "float"},
+            "error_count": {"type": "integer"},
+            "timeout_count": {"type": "integer"},
+            "protocol_error_count": {"type": "integer"},
+            "cpu_percent": {"type": "float"},
+            "memory_mb": {"type": "float"},
+            "resource_sample_count": {"type": "integer"},
+            "consistency_passed": {"type": "boolean"},
+            "physics_coherence_passed": {"type": "boolean"},
+            "validation_status": {"type": "keyword"},
+            "physics_status": {"type": "keyword"},
+            "synthetic": {"type": "boolean"},
+            "notes": {"type": "text"}
+          }
+        }
+      }
+    }
+  }
+}

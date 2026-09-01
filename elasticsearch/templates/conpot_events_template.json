@@ -16,6 +16,18 @@
       "timestamp": {
         "type": "date"
       },
+      "ecs": {
+        "properties": {
+          "version": {"type": "keyword"}
+        }
+      },
+      "data_stream": {
+        "properties": {
+          "type": {"type": "constant_keyword"},
+          "dataset": {"type": "constant_keyword"},
+          "namespace": {"type": "constant_keyword"}
+        }
+      },
       "session_id": {
         "type": "keyword"
       },
@@ -31,12 +43,26 @@
       },
       "event": {
         "properties": {
+          "id": {"type": "keyword"},
+          "created": {"type": "date"},
+          "ingested": {"type": "date"},
+          "start": {
+            "type": "date"
+          },
           "kind": {
             "type": "keyword"
           },
           "category": {
             "type": "keyword"
           },
+          "type": {"type": "keyword"},
+          "dataset": {"type": "keyword"},
+          "module": {"type": "keyword"},
+          "code": {"type": "keyword"},
+          "duration": {"type": "long"},
+          "severity": {"type": "integer"},
+          "risk_score": {"type": "float"},
+          "ingest_delay_ms": {"type": "float"},
           "action": {
             "type": "keyword"
           },
@@ -62,6 +88,16 @@
           },
           "port": {
             "type": "integer"
+          },
+          "as": {
+            "properties": {
+              "number": {"type": "long"},
+              "organization": {
+                "properties": {
+                  "name": {"type": "keyword"}
+                }
+              }
+            }
           },
           "geo": {
             "properties": {
@@ -107,6 +143,40 @@
           },
           "vendor": {
             "type": "keyword"
+          },
+          "product": {
+            "type": "keyword"
+          },
+          "version": {"type": "keyword"}
+        }
+      },
+      "deployment": {
+        "properties": {
+          "variant": {
+            "type": "keyword"
+          }
+        }
+      },
+      "service": {
+        "properties": {
+          "name": {
+            "type": "keyword"
+          }
+        }
+      },
+      "conpot": {
+        "properties": {
+          "request_raw": {
+            "type": "wildcard"
+          },
+          "response_raw": {
+            "type": "wildcard"
+          },
+          "time": {
+            "properties": {
+              "hour_of_day": {"type": "byte"},
+              "day_of_week": {"type": "keyword"}
+            }
           }
         }
       },
@@ -130,6 +200,15 @@
           "function_name": {
             "type": "keyword"
           },
+          "request_type": {
+            "type": "keyword"
+          },
+          "exception_code": {"type": "integer"},
+          "return_code": {"type": "integer"},
+          "address_valid": {"type": "boolean"},
+          "write_accepted": {"type": "boolean"},
+          "target_type": {"type": "keyword"},
+          "target_name": {"type": "keyword"},
           "register_address": {
             "type": "integer"
           },
@@ -162,6 +241,14 @@
             "index": false
           },
           "raw_response": {
+            "type": "keyword",
+            "index": false
+          },
+          "raw_pdu_hex": {
+            "type": "keyword",
+            "index": false
+          },
+          "response_pdu_hex": {
             "type": "keyword",
             "index": false
           },
@@ -211,6 +298,25 @@
           }
         }
       },
+      "action": {
+        "properties": {
+          "target": {
+            "type": "keyword"
+          },
+          "old_value": {
+            "type": "keyword"
+          },
+          "new_value": {
+            "type": "keyword"
+          },
+          "old_value_number": {"type": "double"},
+          "new_value_number": {"type": "double"},
+          "delta": {"type": "double"},
+          "details": {
+            "type": "text"
+          }
+        }
+      },
       "plant_state": {
         "properties": {
           "temperature": {
@@ -230,6 +336,55 @@
           },
           "alarm_active": {
             "type": "boolean"
+          },
+          "alarm_state": {
+            "type": "keyword"
+          },
+          "active_alarms": {
+            "type": "keyword"
+          },
+          "physics_residual": {"type": "float"}
+        }
+      },
+      "plant_observation": {
+        "properties": {
+          "reason": {"type": "keyword"},
+          "sequence": {"type": "long"},
+          "interval_seconds": {"type": "float"},
+          "last_action": {
+            "properties": {
+              "event_id": {"type": "keyword"},
+              "session_id": {"type": "keyword"},
+              "protocol": {"type": "keyword"},
+              "target": {"type": "keyword"},
+              "timestamp": {"type": "date", "format": "epoch_second||strict_date_optional_time"},
+              "age_ms": {"type": "float"}
+            }
+          }
+        }
+      },
+      "cache": {
+        "properties": {
+          "name": {
+            "type": "keyword"
+          },
+          "outcome": {
+            "type": "keyword"
+          },
+          "age_ms": {
+            "type": "float"
+          },
+          "cooldown_ms": {
+            "type": "float"
+          },
+          "refresh_triggered": {
+            "type": "boolean"
+          },
+          "ai_available": {
+            "type": "boolean"
+          },
+          "ai_in_flight": {
+            "type": "boolean"
           }
         }
       },
@@ -242,6 +397,9 @@
             "type": "keyword"
           },
           "model": {
+            "type": "keyword"
+          },
+          "base_url": {
             "type": "keyword"
           },
           "latency_ms": {
@@ -276,6 +434,38 @@
           },
           "water_level_delta": {
             "type": "float"
+          },
+          "error_message": {
+            "type": "text"
+          }
+        }
+      },
+      "related": {
+        "properties": {
+          "ip": {"type": "ip"}
+        }
+      },
+      "error": {
+        "properties": {
+          "message": {"type": "text"},
+          "code": {"type": "keyword"},
+          "type": {"type": "keyword"}
+        }
+      },
+      "threat": {
+        "properties": {
+          "framework": {"type": "keyword"},
+          "tactic": {
+            "properties": {
+              "id": {"type": "keyword"},
+              "name": {"type": "keyword"}
+            }
+          },
+          "technique": {
+            "properties": {
+              "id": {"type": "keyword"},
+              "name": {"type": "keyword"}
+            }
           }
         }
       }

@@ -1,0 +1,12 @@
+FROM python:3.12-alpine
+
+WORKDIR /opt/aiconpot-dashboard-importer
+COPY kibana/import_dashboards.py ./import_dashboards.py
+COPY kibana/dashboards/*.ndjson ./dashboards/
+COPY kibana/detection_rules/*.json ./detection_rules/
+COPY elasticsearch/setup_resources.py ./elasticsearch/setup_resources.py
+COPY elasticsearch/templates/*.json ./elasticsearch/templates/
+
+ENV KIBANA_URL=http://kibana:5601
+ENTRYPOINT ["python", "/opt/aiconpot-dashboard-importer/import_dashboards.py"]
+CMD ["--url", "http://kibana:5601"]

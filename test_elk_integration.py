@@ -7,16 +7,137 @@ Logstash ingestion pipeline, Kibana dashboards NDJSON, and the automated import 
 import os
 import sys
 import json
+import glob
+import re
 import unittest
 from unittest.mock import patch, MagicMock
 import io
 import urllib.error
+from datetime import datetime, timezone
 
 # Project root path
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
 
-from kibana.import_dashboards import check_kibana_health, import_saved_objects, wait_for_kibana
+from kibana.import_dashboards import (
+    LEGACY_SAVED_OBJECTS,
+    check_kibana_health,
+    cleanup_legacy_saved_objects,
+    import_saved_objects,
+    install_detection_rules,
+    wait_for_kibana,
+)
+from kibana.seed_mock_data import (
+    BENCHMARK_INDEX,
+    BENCHMARK_SAMPLE_INDEX,
+    EVENT_INDEX,
+    SESSION_INDEX,
+    SOURCE_INDEX,
+    build_benchmark_documents,
+    build_benchmark_sample_documents,
+    build_documents,
+    build_entity_summary_documents,
+    validate_mock_target,
+)
+
+
+class TestMockDashboardData(unittest.TestCase):
+    """Verify the deterministic mock suite can populate all three dashboards."""
+
+    def setUp(self):
+        self.now = datetime(2026, 8, 31, 12, 0, tzinfo=timezone.utc)
+
+    def test_event_documents_cover_original_ai_and_action_panels(self):
+        documents = build_documents(self.now)
+        ids = [document_id for document_id, _ in documents]
+        payloads = [document for _, document in documents]
+
+        self.assertEqual(len(documents), 248)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(
+            {document["deployment"]["variant"] for document in payloads},
+            {"original", "ai"},
+        )
+        self.assertEqual(
+            sum(
+                document["deployment"]["variant"] == "original" for document in payloads
+            ),
+            96,
+        )
+        self.assertEqual(
+            sum(document["event_type"] == "hacker_action" for document in payloads),
+            24,
+        )
+        self.assertEqual(
+            sum(document["event_type"] == "plant_observation" for document in payloads),
+            24,
+        )
+        self.assertTrue(all("id" in document["event"] for document in payloads))
+        self.assertTrue(
+            all(document["@timestamp"].endswith("Z") for document in payloads)
+        )
+
+    def test_benchmark_documents_cover_both_variants_and_required_metrics(self):
+        documents = build_benchmark_documents(self.now)
+        payloads = [document for _, document in documents]
+
+        self.assertEqual(len(documents), 24)
+        self.assertEqual(
+            {document["deployment"]["variant"] for document in payloads},
+            {"original", "ai"},
+        )
+        self.assertEqual(
+            {document["benchmark"]["protocol"] for document in payloads},
+            {"modbus", "s7comm"},
+        )
+        self.assertEqual(
+            sum("comparison" in document for document in payloads),
+            12,
+        )
+        self.assertGreater(
+            sum(document["benchmark"]["error_count"] for document in payloads),
+            0,
+        )
+        for document in payloads:
+            benchmark = document["benchmark"]
+            self.assertGreater(benchmark["request_count"], 0)
+            self.assertGreater(benchmark["latency_p95_ms"], 0)
+            self.assertGreater(benchmark["latency_sample_count"], 0)
+            self.assertGreater(benchmark["latency_mean_ms"], 0)
+            self.assertGreater(benchmark["throughput_rps"], 0)
+            self.assertTrue(benchmark["synthetic"])
+            self.assertIn(benchmark["validation_status"], {"pass", "fail"})
+            self.assertIn("runner_version", document["provenance"])
+            self.assertIn("Synthetic", benchmark["notes"])
+
+    def test_mock_request_samples_and_entity_summaries_are_available(self):
+        event_documents = build_documents(self.now)
+        sample_documents = build_benchmark_sample_documents(self.now)
+        session_documents, source_documents = build_entity_summary_documents(
+            event_documents
+        )
+
+        self.assertEqual(len(sample_documents), 24 * 16)
+        self.assertTrue(
+            all(
+                document["event_type"] == "benchmark_sample"
+                and document["benchmark_sample"]["synthetic"]
+                for _, document in sample_documents
+            )
+        )
+        self.assertGreater(len(session_documents), 0)
+        self.assertGreater(len(source_documents), 0)
+        self.assertIn("write_count", session_documents[0][1])
+        self.assertIn("session_count", source_documents[0][1])
+
+    def test_seeder_rejects_non_mock_index_names(self):
+        validate_mock_target(EVENT_INDEX, "conpot-events-")
+        validate_mock_target(BENCHMARK_INDEX, "conpot-benchmarks-")
+        validate_mock_target(BENCHMARK_SAMPLE_INDEX, "conpot-benchmarks-samples-")
+        validate_mock_target(SESSION_INDEX, "conpot-sessions-")
+        validate_mock_target(SOURCE_INDEX, "conpot-sources-")
+        with self.assertRaises(ValueError):
+            validate_mock_target("conpot-events-2026.08.31", "conpot-events-")
 
 
 class TestDockerComposeConfiguration(unittest.TestCase):
@@ -24,58 +145,218 @@ class TestDockerComposeConfiguration(unittest.TestCase):
 
     def setUp(self):
         self.compose_path = os.path.join(PROJECT_ROOT, "docker-compose.yml")
-        self.assertTrue(os.path.exists(self.compose_path), "docker-compose.yml must exist")
+        self.deploy_compose_path = os.path.join(
+            PROJECT_ROOT, "docker-compose.deploy.yml"
+        )
+        self.assertTrue(
+            os.path.exists(self.compose_path), "docker-compose.yml must exist"
+        )
+        self.assertTrue(
+            os.path.exists(self.deploy_compose_path),
+            "docker-compose.deploy.yml must exist",
+        )
         with open(self.compose_path, "r", encoding="utf-8") as f:
             self.content = f.read()
 
     def test_required_services_present(self):
-        """Verify all 4 core services are declared."""
-        for service in ["conpot:", "elasticsearch:", "logstash:", "kibana:"]:
-            self.assertIn(service, self.content, f"Service '{service}' missing from docker-compose.yml")
+        """Verify both honeypots, analytics, and dashboard bootstrap exist."""
+        for service in [
+            "aiconpot:",
+            "conpot-original:",
+            "elasticsearch:",
+            "elastic-bootstrap:",
+            "logstash:",
+            "kibana:",
+            "dashboard-importer:",
+        ]:
+            self.assertIn(
+                service,
+                self.content,
+                f"Service '{service}' missing from docker-compose.yml",
+            )
+
+    def test_default_compose_is_complete_all_in_one_suite(self):
+        """Plain Compose must deploy both honeypots and the analytics tier."""
+        self.assertIn("name: aihoneypot", self.content)
+        self.assertNotIn("profiles:", self.content)
+        for service in (
+            "aiconpot",
+            "conpot-original",
+            "elasticsearch",
+            "logstash",
+            "kibana",
+        ):
+            match = re.search(
+                rf"(?ms)^  {service}:\n.*?(?=^  [a-zA-Z0-9_-]+:|\Z)",
+                self.content,
+            )
+            self.assertIsNotNone(match)
+            block = match.group(0)
+            self.assertIn("restart: unless-stopped", block)
+
+    def test_deployment_overlay_enables_tpot_restart_policy(self):
+        """Dedicated deployments may opt into T-Pot's always-on policy."""
+        with open(self.deploy_compose_path, "r", encoding="utf-8") as f:
+            deploy_content = f.read()
+        for service in (
+            "aiconpot",
+            "conpot-original",
+            "elasticsearch",
+            "logstash",
+            "kibana",
+        ):
+            self.assertRegex(
+                deploy_content,
+                rf"(?ms)^  {service}:\n    restart: always$",
+            )
+
+    def test_project_images_and_original_baseline(self):
+        """Project services must support GHCR pulls and reproducible local builds."""
+        self.assertIn("ghcr.io/wong2023/aiconpot-honeypot:latest", self.content)
+        self.assertIn("ghcr.io/wong2023/conpot-original:latest", self.content)
+        self.assertIn(
+            "ghcr.io/wong2023/aiconpot-dashboard-importer:latest", self.content
+        )
+        self.assertIn("dockerfile: Dockerfile.original", self.content)
+        self.assertIn("32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044", self.content)
+        self.assertIn("./data/original:/data", self.content)
+
+        original_config = os.path.join(PROJECT_ROOT, "original-conpot", "conpot.cfg")
+        original_dockerfile = os.path.join(PROJECT_ROOT, "Dockerfile.original")
+        with open(original_config, "r", encoding="utf-8") as handle:
+            config = handle.read()
+        with open(original_dockerfile, "r", encoding="utf-8") as handle:
+            dockerfile = handle.read()
+        self.assertIn("enabled = True", config)
+        self.assertIn("filename = /data/original_conpot.json", config)
+        self.assertIn("enabled = False\nurls = []", config)
+        self.assertIn("https://github.com/mushorg/conpot.git", dockerfile)
+        self.assertIn('"setuptools<81"', dockerfile)
+
+        with open(os.path.join(PROJECT_ROOT, "Dockerfile"), encoding="utf-8") as handle:
+            self.assertIn('"setuptools<81"', handle.read())
+        with open(
+            os.path.join(PROJECT_ROOT, ".dockerignore"), encoding="utf-8"
+        ) as handle:
+            dockerignore = handle.read().splitlines()
+        self.assertIn(".env", dockerignore)
+        self.assertNotIn("socket.create_connection", self.content)
 
     def test_elasticsearch_configuration(self):
         """Verify Elasticsearch 8.17.0 single-node, healthcheck, and memory limits."""
-        self.assertIn("docker.elastic.co/elasticsearch/elasticsearch:8.17.0", self.content)
-        self.assertIn("discovery.type=single-node", self.content)
-        self.assertIn("xpack.security.enabled=false", self.content)
-        self.assertIn("ES_JAVA_OPTS=-Xms512m -Xmx512m", self.content)
+        self.assertIn(
+            "docker.elastic.co/elasticsearch/elasticsearch:8.17.0", self.content
+        )
+        self.assertIn("discovery.type: single-node", self.content)
+        self.assertIn('xpack.security.enabled: "false"', self.content)
+        self.assertIn("ES_JAVA_OPTS: -Xms512m -Xmx512m", self.content)
         self.assertIn("es_data:/usr/share/elasticsearch/data", self.content)
-        self.assertIn('"127.0.0.1:9200:9200"', self.content)
+        self.assertIn('"127.0.0.1:${ELASTICSEARCH_PORT:-9200}:9200"', self.content)
         self.assertIn("http://localhost:9200/_cluster/health", self.content)
 
     def test_logstash_configuration(self):
-        """Verify Logstash 8.17.0 volume mounts, dependency on healthy ES, and memory."""
+        """Verify Logstash starts after the additive Elastic resource bootstrap."""
         self.assertIn("docker.elastic.co/logstash/logstash:8.17.0", self.content)
-        self.assertIn("ELASTICSEARCH_HOSTS=http://elasticsearch:9200", self.content)
-        self.assertIn("LS_JAVA_OPTS=-Xms256m -Xmx256m", self.content)
-        self.assertIn("./logstash/pipeline:/usr/share/logstash/pipeline:ro", self.content)
+        self.assertIn("ELASTICSEARCH_HOSTS: http://elasticsearch:9200", self.content)
+        self.assertIn("LS_JAVA_OPTS: -Xms256m -Xmx256m", self.content)
+        self.assertIn(
+            "./logstash/pipeline:/usr/share/logstash/pipeline:ro", self.content
+        )
         self.assertIn("./logstash/config:/usr/share/logstash/config:ro", self.content)
         self.assertIn("./data:/usr/share/logstash/ingest:ro", self.content)
         self.assertIn("logstash_sincedb:/usr/share/logstash/data", self.content)
-        self.assertIn("condition: service_healthy", self.content)
+        self.assertIn("condition: service_completed_successfully", self.content)
 
     def test_kibana_configuration(self):
         """Verify Kibana 8.17.0 port 5601, healthcheck, and ES connectivity."""
         self.assertIn("docker.elastic.co/kibana/kibana:8.17.0", self.content)
-        self.assertIn("SERVER_NAME=conpot-kibana", self.content)
-        self.assertIn('"127.0.0.1:5601:5601"', self.content)
+        self.assertIn("SERVER_NAME: conpot-kibana", self.content)
+        self.assertIn('"127.0.0.1:${KIBANA_PORT:-5601}:5601"', self.content)
         self.assertIn("http://localhost:5601/api/status", self.content)
+        self.assertIn("XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY", self.content)
 
-    def test_conpot_volumes_and_networks(self):
-        """Verify conpot service maintains unified_logger and data mounts."""
-        self.assertIn("./conpot/core/unified_logger.py", self.content)
+    def test_production_images_are_self_contained_and_development_mounts_are_separate(
+        self,
+    ):
+        """The default image must not require local Python source bind mounts."""
+        self.assertNotIn("./conpot/core/unified_logger.py", self.content)
         self.assertIn("./data:/data", self.content)
+        self.assertIn("aiconpot-net", self.content)
+        self.assertIn("original-conpot-net", self.content)
         self.assertIn("conpot-elk-net", self.content)
+        dev_overlay = os.path.join(PROJECT_ROOT, "docker-compose.dev.yml")
+        with open(dev_overlay, "r", encoding="utf-8") as handle:
+            dev_content = handle.read()
+        self.assertIn("./conpot/core/unified_logger.py", dev_content)
+
+    def test_image_publish_workflow_covers_all_project_images(self):
+        workflow = os.path.join(
+            PROJECT_ROOT, ".github", "workflows", "container-images.yml"
+        )
+        with open(workflow, "r", encoding="utf-8") as handle:
+            content = handle.read()
+        for image in (
+            "aiconpot-honeypot",
+            "conpot-original",
+            "aiconpot-dashboard-importer",
+        ):
+            self.assertIn(f"image: {image}", content)
+        self.assertIn("docker/build-push-action@v6", content)
+
+    def test_quality_workflows_run_for_pull_requests(self):
+        for filename in ("python.yml", "xmllint.yml"):
+            workflow = os.path.join(PROJECT_ROOT, ".github", "workflows", filename)
+            with open(workflow, "r", encoding="utf-8") as handle:
+                content = handle.read()
+            self.assertRegex(content, r"(?m)^on:.*pull_request")
 
 
 class TestElasticsearchIndexTemplate(unittest.TestCase):
     """Verifies Elasticsearch index template mappings and types."""
 
     def setUp(self):
-        self.template_path = os.path.join(PROJECT_ROOT, "elasticsearch", "templates", "conpot_events_template.json")
-        self.pipeline_template_path = os.path.join(PROJECT_ROOT, "logstash", "pipeline", "conpot_events_template.json")
-        self.assertTrue(os.path.exists(self.template_path), "ES index template must exist")
-        self.assertTrue(os.path.exists(self.pipeline_template_path), "Logstash pipeline ES template copy must exist")
+        self.template_path = os.path.join(
+            PROJECT_ROOT, "elasticsearch", "templates", "conpot_events_template.json"
+        )
+        self.pipeline_template_path = os.path.join(
+            PROJECT_ROOT, "logstash", "pipeline", "conpot_events_template.json"
+        )
+        self.benchmark_template_path = os.path.join(
+            PROJECT_ROOT,
+            "elasticsearch",
+            "templates",
+            "conpot_benchmarks_template.json",
+        )
+        self.pipeline_benchmark_template_path = os.path.join(
+            PROJECT_ROOT, "logstash", "pipeline", "conpot_benchmarks_template.json"
+        )
+        self.assertTrue(
+            os.path.exists(self.template_path), "ES index template must exist"
+        )
+        self.assertTrue(
+            os.path.exists(self.pipeline_template_path),
+            "Logstash pipeline ES template copy must exist",
+        )
+        self.assertTrue(
+            os.path.exists(self.benchmark_template_path),
+            "Benchmark template must exist",
+        )
+        self.assertTrue(
+            os.path.exists(self.pipeline_benchmark_template_path),
+            "Logstash benchmark template copy must exist",
+        )
+        self.benchmark_sample_template_path = os.path.join(
+            PROJECT_ROOT,
+            "elasticsearch",
+            "templates",
+            "conpot_benchmark_samples_template.json",
+        )
+        self.pipeline_benchmark_sample_template_path = os.path.join(
+            PROJECT_ROOT,
+            "logstash",
+            "pipeline",
+            "conpot_benchmark_samples_template.json",
+        )
 
         with open(self.template_path, "r", encoding="utf-8") as f:
             self.template = json.load(f)
@@ -83,19 +364,48 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
     def test_index_patterns(self):
         """Verify template matches conpot-events-* pattern."""
         self.assertIn("conpot-events-*", self.template.get("index_patterns", []))
+        with open(self.benchmark_template_path, "r", encoding="utf-8") as handle:
+            benchmark_template = json.load(handle)
+        self.assertIn(
+            "conpot-benchmarks-*", benchmark_template.get("index_patterns", [])
+        )
+
+    def test_runtime_and_canonical_templates_are_identical(self):
+        with (
+            open(self.template_path, "rb") as canonical,
+            open(self.pipeline_template_path, "rb") as runtime,
+        ):
+            self.assertEqual(canonical.read(), runtime.read())
+        with (
+            open(self.benchmark_template_path, "rb") as canonical,
+            open(self.pipeline_benchmark_template_path, "rb") as runtime,
+        ):
+            self.assertEqual(canonical.read(), runtime.read())
 
     def test_strict_field_mappings(self):
         """Verify field mappings for ECS, GeoIP, ICS, and AI metrics."""
         # Elasticsearch 8 composable index templates keep mappings below the
         # top-level ``template`` object (PUT /_index_template/<name>).
         props = (
-            self.template.get("template", {})
-            .get("mappings", {})
-            .get("properties", {})
+            self.template.get("template", {}).get("mappings", {}).get("properties", {})
         )
         self.assertEqual(props.get("@timestamp", {}).get("type"), "date")
         self.assertEqual(props.get("session_id", {}).get("type"), "keyword")
         self.assertEqual(props.get("event_type", {}).get("type"), "keyword")
+        self.assertEqual(
+            props.get("deployment", {})
+            .get("properties", {})
+            .get("variant", {})
+            .get("type"),
+            "keyword",
+        )
+        self.assertEqual(
+            props.get("conpot", {})
+            .get("properties", {})
+            .get("request_raw", {})
+            .get("type"),
+            "wildcard",
+        )
 
         # Source GeoIP mappings
         source_props = props.get("source", {}).get("properties", {})
@@ -111,6 +421,7 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
         self.assertEqual(ics_props.get("function_code", {}).get("type"), "integer")
         self.assertEqual(ics_props.get("register_address", {}).get("type"), "integer")
         self.assertEqual(ics_props.get("coil_value", {}).get("type"), "boolean")
+        self.assertEqual(ics_props.get("raw_pdu_hex", {}).get("type"), "keyword")
 
         # Plant state telemetry mappings
         plant_props = props.get("plant_state", {}).get("properties", {})
@@ -119,6 +430,16 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
         self.assertEqual(plant_props.get("water_level", {}).get("type"), "float")
         self.assertEqual(plant_props.get("cooling_pump", {}).get("type"), "boolean")
         self.assertEqual(plant_props.get("feed_pump", {}).get("type"), "boolean")
+        self.assertEqual(plant_props.get("alarm_state", {}).get("type"), "keyword")
+        self.assertEqual(plant_props.get("active_alarms", {}).get("type"), "keyword")
+
+        # Shared plant-state cache telemetry mappings
+        cache_props = props.get("cache", {}).get("properties", {})
+        self.assertEqual(cache_props.get("outcome", {}).get("type"), "keyword")
+        self.assertEqual(cache_props.get("age_ms", {}).get("type"), "float")
+        self.assertEqual(
+            cache_props.get("refresh_triggered", {}).get("type"), "boolean"
+        )
 
         # AI telemetry mappings
         ai_props = props.get("ai", {}).get("properties", {})
@@ -131,12 +452,44 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
         self.assertEqual(ai_props.get("total_tokens", {}).get("type"), "integer")
         self.assertEqual(ai_props.get("engineer_comment", {}).get("type"), "text")
 
+    def test_benchmark_field_mappings(self):
+        with open(self.benchmark_template_path, "r", encoding="utf-8") as handle:
+            template = json.load(handle)
+        props = template["template"]["mappings"]["properties"]
+        benchmark = props["benchmark"]["properties"]
+        self.assertEqual(props["experiment"]["properties"]["id"]["type"], "keyword")
+        self.assertEqual(
+            props["deployment"]["properties"]["variant"]["type"], "keyword"
+        )
+        self.assertEqual(props["service"]["properties"]["name"]["type"], "keyword")
+        self.assertEqual(benchmark["round"]["type"], "integer")
+        self.assertEqual(benchmark["execution_order"]["type"], "integer")
+        self.assertEqual(benchmark["latency_p95_ms"]["type"], "float")
+        self.assertEqual(benchmark["request_count"]["type"], "integer")
+        self.assertEqual(benchmark["consistency_passed"]["type"], "boolean")
+        self.assertEqual(benchmark["failure_rate"]["type"], "float")
+        self.assertEqual(benchmark["validation_status"]["type"], "keyword")
+        self.assertEqual(benchmark["synthetic"]["type"], "boolean")
+        self.assertEqual(
+            props["provenance"]["properties"]["git_commit"]["type"], "keyword"
+        )
+        self.assertEqual(
+            props["comparison"]["properties"]["pair_complete"]["type"],
+            "boolean",
+        )
+        self.assertEqual(
+            props["comparison"]["properties"]["latency_p95_overhead_percent"]["type"],
+            "float",
+        )
+
 
 class TestLogstashPipelineConfiguration(unittest.TestCase):
     """Verifies Logstash configuration files."""
 
     def setUp(self):
-        self.conf_path = os.path.join(PROJECT_ROOT, "logstash", "pipeline", "logstash.conf")
+        self.conf_path = os.path.join(
+            PROJECT_ROOT, "logstash", "pipeline", "logstash.conf"
+        )
         self.yml_path = os.path.join(PROJECT_ROOT, "logstash", "config", "logstash.yml")
         self.assertTrue(os.path.exists(self.conf_path), "logstash.conf must exist")
         self.assertTrue(os.path.exists(self.yml_path), "logstash.yml must exist")
@@ -150,30 +503,62 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
         """Verify input, filter, and output blocks in logstash.conf."""
         self.assertIn("input {", self.conf)
         self.assertIn("/usr/share/logstash/ingest/conpot_events.json", self.conf)
+        self.assertIn(
+            "/usr/share/logstash/ingest/original/original_conpot.json", self.conf
+        )
+        self.assertIn(
+            "/usr/share/logstash/ingest/benchmark/benchmark_results.json", self.conf
+        )
         self.assertIn("/usr/share/logstash/data/.sincedb", self.conf)
+        self.assertIn("/usr/share/logstash/data/.sincedb-original", self.conf)
+        self.assertIn("/usr/share/logstash/data/.sincedb-benchmark", self.conf)
         self.assertIn('codec => "json"', self.conf)
 
         # Filter assertions
         self.assertIn("filter {", self.conf)
         self.assertIn("date {", self.conf)
         self.assertIn('target => "@timestamp"', self.conf)
+        self.assertIn('target => "[event][start]"', self.conf)
         self.assertIn("geoip {", self.conf)
         self.assertIn('target => "[source][geo]"', self.conf)
+        self.assertIn('"[deployment][variant]" => "original"', self.conf)
+        self.assertIn('"[deployment][variant]" => "ai"', self.conf)
+        self.assertIn('event.set("[conpot][request_raw]"', self.conf)
 
         # ECS & type coercion
         self.assertIn('rename => { "src_ip" => "[source][ip]" }', self.conf)
         self.assertIn('"[ai][latency_ms]" => "float"', self.conf)
         self.assertIn('"[ai][total_tokens]" => "integer"', self.conf)
         self.assertIn('"[plant_state][temperature]" => "float"', self.conf)
+        self.assertIn('"[cache][age_ms]" => "float"', self.conf)
+        self.assertIn('"[cache][refresh_triggered]" => "boolean"', self.conf)
+        self.assertIn('"[benchmark][round]" => "integer"', self.conf)
+        self.assertIn('"[benchmark][latency_p95_ms]" => "float"', self.conf)
+        self.assertIn('"[benchmark][consistency_passed]" => "boolean"', self.conf)
+        self.assertIn('"[benchmark][failure_rate]" => "float"', self.conf)
+        self.assertIn('"[benchmark][synthetic]" => "boolean"', self.conf)
+        self.assertIn('"[comparison][pair_complete]" => "boolean"', self.conf)
+        self.assertIn(
+            '"[comparison][latency_p95_overhead_percent]" => "float"', self.conf
+        )
+        self.assertIn('"[provenance][git_dirty]" => "boolean"', self.conf)
 
         # Sensitive field sanitization
         self.assertIn('remove_field => [ "OPENAI_API_KEY"', self.conf)
 
         # Output assertions
         self.assertIn("output {", self.conf)
-        self.assertIn('hosts => ["${ELASTICSEARCH_HOSTS:http://elasticsearch:9200}"]', self.conf)
-        self.assertIn('index => "conpot-events-%{+YYYY.MM.dd}"', self.conf)
-        self.assertIn('template_name => "conpot-events"', self.conf)
+        self.assertIn(
+            'hosts => ["${ELASTICSEARCH_HOSTS:http://elasticsearch:9200}"]', self.conf
+        )
+        self.assertNotIn('index => "conpot-events-%{+YYYY.MM.dd}"', self.conf)
+        self.assertIn("data_stream => true", self.conf)
+        self.assertIn('data_stream_dataset => "conpot.security"', self.conf)
+        self.assertIn('data_stream_dataset => "aiconpot.telemetry"', self.conf)
+        self.assertIn('data_stream_dataset => "conpot.benchmark"', self.conf)
+        self.assertIn('data_stream_dataset => "conpot.benchmark_samples"', self.conf)
+        self.assertIn('ecs_compatibility => "v8"', self.conf)
+        self.assertIn("manage_template => false", self.conf)
 
     def test_logstash_yml_settings(self):
         """Verify pipeline settings in logstash.yml."""
@@ -185,68 +570,189 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
     """Verifies Kibana dashboards and visualizations in conpot_dashboards.ndjson."""
 
     def setUp(self):
-        self.ndjson_path = os.path.join(PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson")
-        self.assertTrue(os.path.exists(self.ndjson_path), "conpot_dashboards.ndjson must exist")
+        self.ndjson_path = os.path.join(
+            PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson"
+        )
+        self.ndjson_paths = sorted(
+            glob.glob(os.path.join(PROJECT_ROOT, "kibana", "dashboards", "*.ndjson"))
+        )
+        self.assertTrue(
+            os.path.exists(self.ndjson_path), "conpot_dashboards.ndjson must exist"
+        )
+        self.assertEqual(len(self.ndjson_paths), 3)
 
         self.objects = []
-        with open(self.ndjson_path, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    self.objects.append(json.loads(line))
+        for ndjson_path in self.ndjson_paths:
+            with open(ndjson_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line:
+                        self.objects.append(json.loads(line))
 
     def test_ndjson_valid_json_lines(self):
         """Verify all lines in ndjson are valid JSON objects."""
-        self.assertGreater(len(self.objects), 5, "NDJSON must contain multiple saved objects")
+        self.assertGreater(
+            len(self.objects), 5, "NDJSON must contain multiple saved objects"
+        )
 
     def test_index_pattern_present(self):
-        """Verify Data View / Index Pattern object."""
-        index_patterns = [o for o in self.objects if o.get("type") == "index-pattern"]
-        self.assertTrue(len(index_patterns) >= 1)
-        ip = index_patterns[0]
-        self.assertEqual(ip.get("id"), "conpot-events-view")
-        self.assertEqual(ip.get("attributes", {}).get("title"), "conpot-events-*")
-        self.assertEqual(ip.get("attributes", {}).get("timeFieldName"), "@timestamp")
+        """Verify migration-safe Data Views for streams, legacy, and entities."""
+        index_patterns = {
+            o.get("id"): o for o in self.objects if o.get("type") == "index-pattern"
+        }
+        self.assertEqual(
+            set(index_patterns),
+            {
+                "conpot-events-view",
+                "aiconpot-telemetry-view",
+                "conpot-sessions-view",
+                "conpot-sources-view",
+                "conpot-benchmarks-view",
+                "conpot-benchmark-samples-view",
+            },
+        )
+        self.assertEqual(
+            index_patterns["conpot-events-view"]["attributes"]["title"],
+            "logs-conpot.security-*,conpot-events-*",
+        )
+        self.assertEqual(
+            index_patterns["conpot-benchmarks-view"]["attributes"]["title"],
+            "metrics-conpot.benchmark-*,conpot-benchmarks-*",
+        )
+        self.assertEqual(
+            index_patterns["aiconpot-telemetry-view"]["attributes"]["title"],
+            "metrics-aiconpot.telemetry-*,conpot-events-*",
+        )
+        self.assertEqual(
+            index_patterns["conpot-events-view"]["attributes"]["timeFieldName"],
+            "@timestamp",
+        )
 
-    def test_three_core_dashboards_present(self):
-        """Verify all 3 required analytical dashboards exist with correct metadata."""
-        dashboards = {o.get("id"): o for o in self.objects if o.get("type") == "dashboard"}
-
-        # Dashboard 1
-        self.assertIn("conpot-dashboard-threat-intel", dashboards)
-        d1 = dashboards["conpot-dashboard-threat-intel"]
-        self.assertIn("Threat Intelligence", d1.get("attributes", {}).get("title", ""))
-
-        # Dashboard 2
-        self.assertIn("conpot-dashboard-ics-analytics", dashboards)
-        d2 = dashboards["conpot-dashboard-ics-analytics"]
-        self.assertIn("ICS Protocol & Attack Analytics", d2.get("attributes", {}).get("title", ""))
-
-        # Dashboard 3
-        self.assertIn("conpot-dashboard-ai-telemetry", dashboards)
-        d3 = dashboards["conpot-dashboard-ai-telemetry"]
-        self.assertIn("AI Physics Simulation & SCADA Telemetry", d3.get("attributes", {}).get("title", ""))
+    def test_exactly_three_dashboards_present(self):
+        """Verify the two professional SOC views and one research dashboard."""
+        dashboards = {
+            o.get("id"): o for o in self.objects if o.get("type") == "dashboard"
+        }
+        self.assertEqual(
+            set(dashboards),
+            {
+                "conpot-dashboard-original-soc",
+                "conpot-dashboard-aiconpot-soc",
+                "conpot-dashboard-comparative-benchmark",
+            },
+        )
+        expected = {
+            "conpot-dashboard-original-soc": ("Original Conpot - SOC Operations", 18),
+            "conpot-dashboard-aiconpot-soc": ("AiConpot - SOC Operations", 28),
+            "conpot-dashboard-comparative-benchmark": (
+                "Original Conpot vs AiConpot - Benchmark",
+                28,
+            ),
+        }
+        for object_id, (title, panel_count) in expected.items():
+            dashboard_object = dashboards[object_id]
+            self.assertEqual(dashboard_object["attributes"]["title"], title)
+            self.assertTrue(dashboard_object["attributes"]["timeRestore"])
+            self.assertEqual(dashboard_object["attributes"]["timeFrom"], "now-7d")
+            self.assertEqual(dashboard_object["attributes"]["timeTo"], "now")
+            self.assertEqual(
+                len(json.loads(dashboard_object["attributes"]["panelsJSON"])),
+                panel_count,
+            )
 
     def test_visualizations_and_searches_integrity(self):
-        """Verify referenced panels and visualizations exist."""
-        vis_ids = {o.get("id") for o in self.objects if o.get("type") in ("visualization", "search")}
-        expected_visualizations = {
-            "vis-threat-geo-map",
-            "vis-top-attackers",
-            "vis-protocol-dist",
-            "vis-attack-timeline",
-            "vis-session-table",
-            "vis-modbus-fc-dist",
-            "vis-register-access-heatmap",
-            "vis-hacker-actions-timeline",
-            "vis-s7-modbus-ratio",
-            "vis-boiler-physics-timeseries",
-            "vis-ai-latency-histogram",
-            "vis-llm-token-metrics",
-            "vis-ai-engineer-feed",
+        """Every dashboard panel and saved-object data view reference resolves."""
+        vis_ids = {
+            o.get("id")
+            for o in self.objects
+            if o.get("type") in ("visualization", "search")
         }
-        for v_id in expected_visualizations:
-            self.assertIn(v_id, vis_ids, f"Required visualization '{v_id}' not found in saved objects")
+        data_view_ids = {
+            o.get("id") for o in self.objects if o.get("type") == "index-pattern"
+        }
+        for item in self.objects:
+            if item.get("type") == "dashboard":
+                for reference in item.get("references", []):
+                    self.assertIn(reference["id"], vis_ids)
+            elif item.get("type") in ("visualization", "search"):
+                self.assertEqual(len(item.get("references", [])), 1)
+                self.assertIn(item["references"][0]["id"], data_view_ids)
+
+    def test_dashboard_queries_keep_soc_variants_separate(self):
+        original_objects = []
+        ai_objects = []
+        benchmark_objects = []
+        for path in self.ndjson_paths:
+            with open(path, "r", encoding="utf-8") as handle:
+                content = handle.read()
+            if path.endswith("conpot_dashboards.ndjson"):
+                original_objects.append(content)
+            elif path.endswith("unified_operations.ndjson"):
+                ai_objects.append(content)
+            elif path.endswith("comparative_benchmark.ndjson"):
+                benchmark_objects.append(content)
+        self.assertIn("deployment.variant: original", original_objects[0])
+        self.assertIn("orig-request-outcomes", original_objects[0])
+        self.assertIn("deployment.variant: ai", ai_objects[0])
+        self.assertIn("ICS_TAMPER_ATTACK", ai_objects[0])
+        self.assertIn("ICS_WRITE_ATTACK", ai_objects[0])
+        for object_id in (
+            "ai-alarm-events",
+            "ai-p95-latency",
+            "ai-ai-errors",
+            "ai-total-tokens",
+        ):
+            self.assertIn(object_id, ai_objects[0])
+        self.assertIn("conpot-benchmarks-view", benchmark_objects[0])
+        self.assertIn("experiment.id", benchmark_objects[0])
+        self.assertIn(
+            "Synthetic demo records are not thesis evidence", benchmark_objects[0]
+        )
+        self.assertIn("comparison.latency_p95_overhead_percent", benchmark_objects[0])
+        self.assertIn("provenance.git_commit", benchmark_objects[0])
+
+    def test_ai_latency_panel_uses_a_real_percentile_aggregation(self):
+        visualization = next(
+            item for item in self.objects if item.get("id") == "ai-p95-latency"
+        )
+        state = json.loads(visualization["attributes"]["visState"])
+        self.assertEqual(state["type"], "table")
+        self.assertEqual(state["aggs"][0]["type"], "percentiles")
+        self.assertEqual(state["aggs"][0]["params"]["percents"], [95])
+        self.assertEqual(state["aggs"][0]["params"]["field"], "ai.latency_ms")
+
+    def test_benchmark_dashboard_has_research_controls(self):
+        dashboard_object = next(
+            item
+            for item in self.objects
+            if item.get("id") == "conpot-dashboard-comparative-benchmark"
+        )
+        controls = json.loads(
+            dashboard_object["attributes"]["controlGroupInput"]["panelsJSON"]
+        )
+        self.assertEqual(
+            {control["explicitInput"]["fieldName"] for control in controls.values()},
+            {
+                "experiment.id",
+                "benchmark.synthetic",
+                "deployment.variant",
+                "benchmark.protocol",
+                "benchmark.operation",
+                "benchmark.workload",
+                "benchmark.concurrency",
+            },
+        )
+        self.assertTrue(
+            all(
+                control["explicitInput"]["dataViewId"] == "conpot-benchmarks-view"
+                for control in controls.values()
+            )
+        )
+
+    def test_legacy_cleanup_ids_do_not_overlap_current_bundle(self):
+        current = {(item["type"], item["id"]) for item in self.objects}
+        self.assertEqual(len(LEGACY_SAVED_OBJECTS), 24)
+        self.assertFalse(current.intersection(LEGACY_SAVED_OBJECTS))
 
 
 class TestKibanaImportScript(unittest.TestCase):
@@ -257,7 +763,9 @@ class TestKibanaImportScript(unittest.TestCase):
         """Test healthy status response parsing."""
         mock_resp = MagicMock()
         mock_resp.status = 200
-        mock_resp.read.return_value = json.dumps({"status": {"overall": {"level": "available"}}}).encode("utf-8")
+        mock_resp.read.return_value = json.dumps(
+            {"status": {"overall": {"level": "available"}}}
+        ).encode("utf-8")
         mock_urlopen.return_value.__enter__.return_value = mock_resp
 
         healthy, msg = check_kibana_health("http://localhost:5601")
@@ -278,13 +786,31 @@ class TestKibanaImportScript(unittest.TestCase):
         """Test multipart import execution and response validation."""
         mock_resp = MagicMock()
         mock_resp.status = 200
-        mock_resp.read.return_value = json.dumps({"success": True, "successCount": 17, "errors": []}).encode("utf-8")
+        mock_resp.read.return_value = json.dumps(
+            {"success": True, "successCount": 17, "errors": []}
+        ).encode("utf-8")
         mock_urlopen.return_value.__enter__.return_value = mock_resp
 
-        ndjson_path = os.path.join(PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson")
+        ndjson_path = os.path.join(
+            PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson"
+        )
         res = import_saved_objects("http://localhost:5601", ndjson_path)
         self.assertTrue(res.get("success"))
         self.assertEqual(res.get("successCount"), 17)
+
+    @patch("urllib.request.urlopen")
+    def test_cleanup_legacy_saved_objects_deletes_only_explicit_ids(self, mock_urlopen):
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = b"{}"
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        deleted = cleanup_legacy_saved_objects("http://localhost:5601")
+
+        self.assertEqual(deleted, len(LEGACY_SAVED_OBJECTS))
+        self.assertEqual(mock_urlopen.call_count, len(LEGACY_SAVED_OBJECTS))
+        for call in mock_urlopen.call_args_list:
+            request = call.args[0]
+            self.assertEqual(request.get_method(), "DELETE")
 
 
 class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
@@ -296,20 +822,27 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
             log_hacker_action,
             log_plant_state_change,
             log_ai_telemetry,
+            log_cache_telemetry,
             get_plant_state_snapshot,
             unified_logger,
         )
+
         self.log_ics_request = log_ics_request
         self.log_hacker_action = log_hacker_action
         self.log_plant_state_change = log_plant_state_change
         self.log_ai_telemetry = log_ai_telemetry
+        self.log_cache_telemetry = log_cache_telemetry
         self.get_plant_state_snapshot = get_plant_state_snapshot
         self.unified_logger = unified_logger
 
-        template_path = os.path.join(PROJECT_ROOT, "elasticsearch", "templates", "conpot_events_template.json")
+        template_path = os.path.join(
+            PROJECT_ROOT, "elasticsearch", "templates", "conpot_events_template.json"
+        )
         with open(template_path, "r", encoding="utf-8") as f:
             self.template = json.load(f)
-        self.props = self.template.get("mappings", {}).get("properties", {})
+        self.props = (
+            self.template.get("template", {}).get("mappings", {}).get("properties", {})
+        )
 
     def test_modbus_event_schema_alignment(self):
         """Verify Modbus write attack event keys align with template properties."""
@@ -328,7 +861,13 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
             register_count=1,
             raw_pdu_hex="01050000ff00",
             response_pdu_hex="01050000ff00",
-            plant_state={"temperature": 75.0, "pressure": 3.0, "water_level": 50.0, "cooling_pump": 1, "feed_pump": 0},
+            plant_state={
+                "temperature": 75.0,
+                "pressure": 3.0,
+                "water_level": 50.0,
+                "cooling_pump": 1,
+                "feed_pump": 0,
+            },
         )
         recent = self.unified_logger.get_recent_events(1)
         self.assertTrue(len(recent) > 0)
@@ -354,7 +893,13 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
             s7_db=1,
             s7_offset=0,
             s7_data_type="REAL_ARRAY",
-            plant_state={"temperature": 82.5, "pressure": 3.3, "water_level": 48.0, "cooling_pump": 1, "feed_pump": 0},
+            plant_state={
+                "temperature": 82.5,
+                "pressure": 3.3,
+                "water_level": 48.0,
+                "cooling_pump": 1,
+                "feed_pump": 0,
+            },
         )
         recent = self.unified_logger.get_recent_events(1)
         self.assertTrue(len(recent) > 0)
@@ -384,7 +929,31 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
         self.assertEqual(event["ai"]["model"], "gpt-4o-mini")
         self.assertEqual(event["ai"]["latency_ms"], 750.2)
         self.assertEqual(event["ai"]["total_tokens"], 180)
-        self.assertEqual(event["ai"]["engineer_comment"], "Cooling pump engaged. Temp decreasing.")
+        self.assertEqual(
+            event["ai"]["engineer_comment"], "Cooling pump engaged. Temp decreasing."
+        )
+
+    def test_cache_telemetry_schema_alignment(self):
+        """Verify cache hit/miss telemetry aligns with template properties."""
+        self.log_cache_telemetry(
+            session_id="test-session-cache-1",
+            src_ip="203.0.113.50",
+            src_port=49152,
+            dst_ip="172.20.0.5",
+            dst_port=5020,
+            protocol="modbus",
+            outcome="miss",
+            age_ms=17250.0,
+            cooldown_ms=15000.0,
+            refresh_triggered=True,
+            ai_available=True,
+            ai_in_flight=True,
+        )
+        event = self.unified_logger.get_recent_events(1)[-1]
+        self.assertEqual(event["event_type"], "cache_telemetry")
+        self.assertEqual(event["cache"]["outcome"], "miss")
+        self.assertEqual(event["cache"]["age_ms"], 17250.0)
+        self.assertTrue(event["cache"]["refresh_triggered"])
 
 
 if __name__ == "__main__":

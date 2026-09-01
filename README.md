@@ -1,45 +1,169 @@
-# Conpot
+# AiConpot Security Analytics Suite
 
-![Test Status](https://github.com/mushorg/conpot/workflows/Code%20tests/badge.svg)
-[![Docs](https://readthedocs.org/projects/conpot/badge/?version=latest)](https://conpot.readthedocs.io/en/latest/)
-[![Coverage Status](https://coveralls.io/repos/github/mushorg/conpot/badge.svg?branch=main)](https://coveralls.io/github/mushorg/conpot?branch=main)
-[![Docker Build Status](https://img.shields.io/docker/build/honeynet/conpot.svg)](https://hub.docker.com/r/honeynet/conpot)
+AiConpot is a cyber-physical industrial boiler honeypot based on
+[MushMush Foundation Conpot](https://github.com/mushorg/conpot). This repository
+packages a reproducible stock Conpot baseline, the AI-augmented fork, and a
+shared Elastic/Kibana analytics tier as one Docker Compose application.
 
-## About
+The default installation creates exactly three Kibana dashboards:
 
-Conpot is an ICS honeypot with the goal to collect intelligence about the motives and methods of adversaries targeting industrial control systems.
+1. **Original Conpot - SOC Operations** — conventional attacker, session,
+   protocol, service, lifecycle, GeoIP, and raw request/response evidence.
+2. **AiConpot - SOC Operations** — the same SOC foundation plus ICS writes,
+   register/coil and S7 targets, process impact, alarms, AI availability, and
+   cache health.
+3. **Original Conpot vs AiConpot - Benchmark** — controlled thesis metrics
+   written by the bundled paired benchmark runner.
 
-## Documentation
+## One-command deployment
 
-The documentation can be found [here](https://conpot.readthedocs.io/). If you are just checking out conpot, we suggest that you go for [quick install](https://conpot.readthedocs.io/en/latest/installation/quick_install.html). 
+Docker Compose 2.24 or newer is required for the optional `.env` file syntax.
 
-If you want to tinker around and write your own template, change ports etc., use a [host install](https://conpot.readthedocs.io/en/latest/installation/install.html). From a git checkout, dependencies are managed with [uv](https://docs.astral.sh/uv/) (`uv sync --group dev`); details are in that guide.
+```bash
+git clone https://github.com/Wong2023/ai-conpot-honeypot.git
+cd ai-conpot-honeypot
+docker compose pull
+docker compose up -d
+```
 
-The FAQ is [here](https://conpot.readthedocs.io/en/latest/faq.html).
+If published GHCR packages are unavailable or private, build the same images
+from the checkout:
 
-## AI-Driven Industrial Physics (this fork)
+```bash
+docker compose up -d --build
+```
 
-### Quickstart
+The dashboard importer waits for Kibana, installs all three saved-object
+bundles, and removes only the explicitly known objects from the superseded
+four-dashboard layout. Unrelated Kibana content is left untouched. AI
+credentials are optional: without `.env`, AiConpot runs deterministic local
+physics and serves cached protocol responses normally. Run
+`python setup_honeypot.py` before Compose only when model enrichment is wanted.
 
-    python setup_honeypot.py    # wizard: asks for your OpenAI API key and model
-    docker compose up -d        # builds and starts the honeypot
-    python test_modbus.py       # optional: end-to-end Modbus self-test
+Open:
 
-Then open http://localhost:8080 for the HMI dashboard and watch
-`docker compose logs -f` for attacker activity and AI comments.
+- Kibana: <http://localhost:5601>
+- AiConpot HMI: <http://localhost:8080>
+- Original Conpot HTTP decoy: <http://localhost:8081>
+- Elasticsearch health: <http://localhost:9200/_cluster/health>
 
-This fork extends the Modbus honeypot with an AI-driven physical process
-simulation of an industrial boiler (temperature, steam pressure, water level
-and two pumps).
+Elasticsearch and Kibana bind only to loopback because authentication and TLS
+are disabled. Do not expose ports 5601 or 9200 publicly.
 
-- `conpot/protocols/modbus/ai_honeypot.py` — simulation engine. A background
-  thread advances the physics every 2 seconds using local math (no tokens).
-  OpenAI (`gpt-4o-mini`) is called at most once every 15 seconds, only while an
-  attacker is actively polling, and always in the background — Modbus responses
-  are served from the cached state in milliseconds, keeping timing realistic.
-- Plant state is persisted to `/data/factory_state.json` (override with the
-  `STATE_FILE_PATH` environment variable).
-- An HMI-style live dashboard is served on container port `9999`
-  (mapped to `http://localhost:8080` by `docker-compose.yml`).
-- `OPENAI_API_KEY` must be set (via the wizard or a hand-written `.env` file,
-  which is gitignored). `AI_MODEL` is optional and defaults to `gpt-4o-mini`.
+## Default protocol endpoints
+
+| Protocol | AiConpot | Original Conpot |
+| --- | ---: | ---: |
+| Modbus TCP | `5020/tcp` | `5021/tcp` |
+| Siemens S7comm | `102/tcp` | `1102/tcp` |
+| HTTP/HMI | `8080/tcp` | `8081/tcp` |
+| SNMP | `161/udp` | `1161/udp` |
+| BACnet | `47808/udp` | `47809/udp` |
+| IPMI | `623/udp` | `1623/udp` |
+| FTP | `21/tcp` | `2121/tcp` |
+| TFTP | `69/udp` | `6969/udp` |
+| EtherNet/IP | `44818/tcp` | `44819/tcp` |
+
+Every host port and bind address can be overridden through Compose environment
+variables. On a server with two public IP addresses, bind each honeypot to its
+own address and use standard protocol ports for both. On one IP, the alternate
+baseline ports prevent collisions.
+
+## Images and deployment modes
+
+The repository publishes or builds three project images:
+
+- `ghcr.io/wong2023/aiconpot-honeypot:latest`
+- `ghcr.io/wong2023/conpot-original:latest`
+- `ghcr.io/wong2023/aiconpot-dashboard-importer:latest`
+
+The stock baseline is built from pinned upstream Conpot commit
+`32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044`. Pinning prevents upstream changes
+from silently altering thesis results.
+
+The default Compose file uses immutable image contents. Developers who need
+hot-reloaded source mounts can run:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+```
+
+A dedicated host can additionally apply T-Pot-style `restart: always` policy:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d
+```
+
+## Run a paired comparison
+
+After both honeypots are ready, populate the research dashboard with a
+controlled paired experiment:
+
+```bash
+python benchmark_conpot.py --requests 1000 --concurrency 10 --rounds 3
+```
+
+The runner measures the same validated Modbus FC4 and S7comm connection/PDU
+negotiation workloads against each variant, alternates execution order between
+rounds, excludes warm-up traffic, performs AiConpot cross-protocol/physics
+preflight checks, and appends paired summaries, per-request latency samples,
+and provenance for Logstash. It requires 100% successful validated responses
+by default.
+
+## Preview all dashboards with mock data
+
+For dashboard design or screenshots without generating live attacks or thesis
+measurements, seed the deterministic mock-only suite:
+
+```bash
+python kibana/seed_mock_data.py --url http://localhost:9200
+python kibana/import_dashboards.py --url http://localhost:5601
+```
+
+This upserts 248 SOC events spanning Original Conpot and AiConpot, 24 paired
+benchmark summaries, 384 request samples, and derived session/source summaries.
+It writes only versioned indices containing `-mock-` in their names and leaves
+real telemetry untouched. All three dashboards open with a saved seven-day
+range so the demo is visible immediately. Mock benchmark values are for
+visualization only and must never be cited as thesis evidence.
+The benchmark dashboard includes a visible warning plus Experiment, Synthetic,
+Variant, Protocol, Operation, Workload, and Concurrency controls to keep
+research comparisons aligned.
+
+## Telemetry
+
+- AiConpot NDJSON: `data/conpot_events.json`
+- Original Conpot NDJSON: `data/original/original_conpot.json`
+- Paired benchmark results: `data/benchmark/benchmark_results.json`
+- Paired benchmark request samples: `data/benchmark/benchmark_samples.json`
+- Elasticsearch security data stream: `logs-conpot.security-default`
+- Elasticsearch AiConpot telemetry stream: `metrics-aiconpot.telemetry-default`
+- Elasticsearch thesis streams: `metrics-conpot.benchmark-default` and
+  `metrics-conpot.benchmark_samples-default`
+
+An idempotent startup bootstrap installs ILM retention (90 days for security,
+60 days for operational telemetry, 10 years for benchmark summaries, and 30
+days for raw request samples), mappings, and continuous session/source
+transforms. Legacy `conpot-events-*` and `conpot-benchmarks-*` remain readable
+in the dashboards during migration.
+
+See [ELK_GUIDE.md](ELK_GUIDE.md) for operation and dashboard details,
+[LOGGING_SCHEMA.md](LOGGING_SCHEMA.md) for normalized security fields, and
+[BENCHMARKING.md](BENCHMARKING.md) for the controlled-result contract and
+`benchmark_conpot.py` command.
+
+## Safety
+
+This stack intentionally exposes honeypot services. Deploy it only on an
+isolated host or network segment with appropriate firewalling. Keep management
+interfaces behind loopback, a VPN, or an authenticated reverse proxy. Configure
+retention, backups, monitoring, and disk limits before continuous Internet use.
+
+## AI agent project context
+
+Before changing this fork, coding agents must read [AGENTS.md](AGENTS.md)
+completely and update its durable project context after material changes.
+
+## License
+
+GPL-2.0-only, matching upstream Conpot.

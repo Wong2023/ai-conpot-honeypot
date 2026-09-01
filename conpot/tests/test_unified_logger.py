@@ -19,9 +19,11 @@ from conpot.core.unified_logger import (
     format_timestamp,
     get_plant_state_snapshot,
     log_ai_telemetry,
+    log_cache_telemetry,
     log_event,
     log_hacker_action,
     log_ics_request,
+    log_plant_observation,
     log_plant_state_change,
     sanitize_data,
     unified_logger,
@@ -71,7 +73,7 @@ class TestUnifiedLoggerBasics(unittest.TestCase):
             "network": {"protocol": "modbus", "transport": "tcp"},
             "message": "Custom event test",
         }
-        log_event(test_payload)
+        returned = log_event(test_payload)
 
         self.assertTrue(os.path.exists(self.log_file))
         with open(self.log_file, "r", encoding="utf-8") as f:
@@ -83,6 +85,12 @@ class TestUnifiedLoggerBasics(unittest.TestCase):
         self.assertEqual(logged_data["event_type"], "ics_request")
         self.assertEqual(logged_data["source"]["ip"], "192.168.1.100")
         self.assertIn("@timestamp", logged_data)
+        self.assertIn("event", logged_data)
+        self.assertIn("id", logged_data["event"])
+        self.assertEqual(logged_data["event"]["created"], logged_data["@timestamp"])
+        self.assertEqual(logged_data["ecs"]["version"], "8.17.0")
+        self.assertEqual(logged_data["session"]["id"], "test-uuid-1234")
+        self.assertEqual(returned["event"]["id"], logged_data["event"]["id"])
 
     def test_recent_events_buffer(self):
         for i in range(10):
@@ -202,6 +210,10 @@ class TestUnifiedLoggerEventTypes(unittest.TestCase):
         self.assertIn("temperature", event["plant_state"])
         self.assertIn("pressure", event["plant_state"])
         self.assertIn("water_level", event["plant_state"])
+        self.assertEqual(event["event"]["outcome"], "success")
+        self.assertEqual(event["event"]["dataset"], "aiconpot.ics")
+        self.assertEqual(event["ics"]["target_type"], "register")
+        self.assertTrue(event["ics"]["address_valid"])
 
     def test_log_ics_request_s7comm(self):
         log_ics_request(
@@ -255,6 +267,8 @@ class TestUnifiedLoggerEventTypes(unittest.TestCase):
         self.assertEqual(event["action"]["old_value"], 0)
         self.assertEqual(event["action"]["new_value"], 1)
         self.assertEqual(event["action"]["details"], "Pump coil 1 set to 1. AI reaction queued.")
+        self.assertEqual(event["action"]["delta"], 1.0)
+        self.assertEqual(event["event"]["action"], "ics_write")
 
     def test_log_plant_state_change(self):
         state_snap = {
@@ -306,6 +320,57 @@ class TestUnifiedLoggerEventTypes(unittest.TestCase):
         self.assertEqual(event["ai"]["total_tokens"], 305)
         self.assertEqual(event["ai"]["engineer_comment"], "Cooling pump engaged. Temperature stabilizing.")
         self.assertEqual(event["ai"]["jitter_delta"]["30001"], -0.15)
+
+    def test_log_cache_telemetry(self):
+        log_cache_telemetry(
+            session_id="sess-cache-1",
+            src_ip="192.168.1.50",
+            src_port=52000,
+            dst_ip="192.168.1.10",
+            dst_port=5020,
+            protocol="modbus",
+            outcome="hit",
+            age_ms=1250.5,
+            cooldown_ms=15000.0,
+            refresh_triggered=False,
+            ai_available=True,
+            ai_in_flight=False,
+        )
+
+        with open(self.log_file, "r", encoding="utf-8") as f:
+            event = json.loads(f.readline())
+
+        self.assertEqual(event["event_type"], "cache_telemetry")
+        self.assertEqual(event["network"]["protocol"], "modbus")
+        self.assertEqual(event["cache"]["outcome"], "hit")
+        self.assertEqual(event["cache"]["age_ms"], 1250.5)
+        self.assertFalse(event["cache"]["refresh_triggered"])
+        self.assertTrue(event["cache"]["ai_available"])
+
+    def test_log_plant_observation(self):
+        log_plant_observation(
+            plant_state={
+                "temperature": 90.0,
+                "pressure": 3.6,
+                "water_level": 9.0,
+                "cooling_pump": 0,
+                "feed_pump": 0,
+            },
+            reason="alarm_transition",
+            sequence=3,
+            interval_seconds=30.0,
+            last_action={"event_id": "event-1", "session_id": "session-1", "age_ms": 10.0},
+        )
+
+        with open(self.log_file, "r", encoding="utf-8") as f:
+            event = json.loads(f.readline())
+
+        self.assertEqual(event["event_type"], "plant_observation")
+        self.assertEqual(event["event"]["kind"], "metric")
+        self.assertEqual(event["event"]["dataset"], "aiconpot.telemetry")
+        self.assertEqual(event["plant_observation"]["reason"], "alarm_transition")
+        self.assertTrue(event["plant_state"]["alarm_active"])
+        self.assertAlmostEqual(event["plant_state"]["physics_residual"], 0.0)
 
 
 class TestUnifiedLoggerConcurrency(unittest.TestCase):
@@ -468,6 +533,34 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
         self.assertIn("READ_INPUT_REGISTERS", fc_names)
         self.assertIn("WRITE_SINGLE_COIL", fc_names)
         self.assertIn("READ_COILS", fc_names)
+
+        cache_events = [r for r in records if r.get("event_type") == "cache_telemetry"]
+        self.assertEqual(len(cache_events), 1)
+        self.assertEqual(cache_events[0]["cache"]["outcome"], "hit")
+
+    def test_modbus_cache_telemetry_when_read_starts_before_first_sensor(self):
+        slave = MBSlave(1, None)
+        session_ctx = {
+            "session_id": "mb-zero-based-sess-1",
+            "src_ip": "10.10.10.20",
+            "src_port": 54322,
+            "dst_ip": "10.10.10.1",
+            "dst_port": 5020,
+        }
+
+        # Some clients address 30001 as offset 30000. The first valid sensor
+        # in this range must still record the request's single cache decision.
+        req_fc4 = struct.pack(">BHH", 4, 30000, 3)
+        resp_fc4 = slave.handle_request(req_fc4, session_context=session_ctx)
+        self.assertEqual(resp_fc4[:2], struct.pack(">BB", 4, 6))
+
+        with open(self.log_file, "r", encoding="utf-8") as f:
+            records = [json.loads(line) for line in f if line.strip()]
+
+        cache_events = [r for r in records if r.get("event_type") == "cache_telemetry"]
+        self.assertEqual(len(cache_events), 1)
+        self.assertEqual(cache_events[0]["session_id"], "mb-zero-based-sess-1")
+        self.assertEqual(cache_events[0]["cache"]["outcome"], "hit")
 
     def test_s7_handle_request_pdu_logging(self):
         session_ctx = {

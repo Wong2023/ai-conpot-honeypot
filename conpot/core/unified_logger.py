@@ -11,6 +11,7 @@ import time
 import threading
 import logging
 import re
+import uuid
 from datetime import datetime, timezone
 from collections import deque
 
@@ -137,16 +138,25 @@ def get_plant_state_snapshot(raw_state=None):
         except Exception:
             raw_state = {}
 
-    analog = raw_state.get("analog_inputs", {})
-    coils = raw_state.get("coils", {})
-
-    temp = float(analog.get("30001", 24.5))
-    pressure = float(analog.get("30002", 1.0))
-    water_level = float(analog.get("30003", 75.0))
-    cooling_pump = int(coils.get("1", 0))
-    feed_pump = int(coils.get("2", 0))
+    if "temperature" in raw_state:
+        # Callers that already captured a process snapshot should not lose its
+        # values by treating it as the persisted register-shaped state.
+        temp = float(raw_state.get("temperature", 24.5))
+        pressure = float(raw_state.get("pressure", 1.0))
+        water_level = float(raw_state.get("water_level", 75.0))
+        cooling_pump = int(raw_state.get("cooling_pump", 0))
+        feed_pump = int(raw_state.get("feed_pump", 0))
+    else:
+        analog = raw_state.get("analog_inputs", {})
+        coils = raw_state.get("coils", {})
+        temp = float(analog.get("30001", 24.5))
+        pressure = float(analog.get("30002", 1.0))
+        water_level = float(analog.get("30003", 75.0))
+        cooling_pump = int(coils.get("1", 0))
+        feed_pump = int(coils.get("2", 0))
 
     alarm_info = compute_alarm_state(temp, pressure, water_level)
+    physics_residual = round(pressure - (temp * 0.04), 4)
 
     return {
         "temperature": temp,
@@ -155,7 +165,9 @@ def get_plant_state_snapshot(raw_state=None):
         "cooling_pump": cooling_pump,
         "feed_pump": feed_pump,
         "alarm_state": alarm_info["status"],
+        "alarm_active": alarm_info["is_alarm"],
         "active_alarms": alarm_info["active_alarms"],
+        "physics_residual": physics_residual,
     }
 
 
@@ -173,6 +185,22 @@ class UnifiedLogger:
         try:
             if "@timestamp" not in event_dict:
                 event_dict["@timestamp"] = format_timestamp()
+
+            plant_state = event_dict.get("plant_state")
+            if isinstance(plant_state, dict):
+                event_dict["plant_state"] = get_plant_state_snapshot(plant_state)
+
+            event = event_dict.get("event")
+            if not isinstance(event, dict):
+                event = {}
+                event_dict["event"] = event
+            event.setdefault("id", str(uuid.uuid4()))
+            event.setdefault("created", event_dict["@timestamp"])
+            event_dict.setdefault("ecs", {"version": "8.17.0"})
+
+            session_id = event_dict.get("session_id")
+            if session_id and not event_dict.get("session"):
+                event_dict["session"] = {"id": str(session_id)}
 
             clean_event = sanitize_data(event_dict)
             line = json.dumps(clean_event, ensure_ascii=False)
@@ -193,8 +221,10 @@ class UnifiedLogger:
                             f.write(line + "\n")
                     else:
                         logger.error("UnifiedLogger write failed: %s", write_err)
+            return clean_event
         except Exception as e:
             logger.error("UnifiedLogger error in write_event: %s", e)
+            return None
 
     def get_recent_events(self, limit=50):
         with _log_lock:
@@ -208,7 +238,7 @@ unified_logger = UnifiedLogger()
 
 def log_event(event_dict):
     """Public API to log an arbitrary structured event."""
-    unified_logger.write_event(event_dict)
+    return unified_logger.write_event(event_dict)
 
 
 def log_ics_request(
@@ -229,6 +259,12 @@ def log_ics_request(
     s7_db=None,
     s7_offset=None,
     s7_data_type=None,
+    outcome=None,
+    exception_code=None,
+    address_valid=None,
+    write_accepted=None,
+    target_type=None,
+    target_name=None,
     plant_state=None,
     extra=None,
 ):
@@ -242,10 +278,48 @@ def log_ics_request(
         if dst_ip is not None or dst_port is not None:
             destination = {"ip": dst_ip, "port": dst_port}
 
+        is_error = request_type == "ERROR" or bool(
+            isinstance(extra, dict) and extra.get("is_error")
+        )
+        normalized_outcome = outcome or ("failure" if is_error else "success")
+        normalized_type = (
+            "error"
+            if is_error
+            else "change" if request_type == "WRITE" else "access"
+        )
+        if exception_code is None and isinstance(extra, dict):
+            exception_code = extra.get("exception_code", extra.get("s7_return_code"))
+        if address_valid is None:
+            address_valid = not is_error
+        if write_accepted is None and request_type in {"WRITE", "ERROR"}:
+            write_accepted = request_type == "WRITE" and not is_error
+        if target_type is None:
+            if protocol == "s7comm":
+                target_type = "data_block"
+            elif function_code in {1, 5, 15}:
+                target_type = "coil"
+            elif register_address is not None:
+                target_type = "register"
+        if target_name is None and register_address is not None:
+            target_name = (
+                f"DB{s7_db}.offset.{s7_offset}"
+                if protocol == "s7comm" and s7_db is not None
+                else str(register_address)
+            )
+
         event = {
             "@timestamp": format_timestamp(),
             "session_id": str(session_id) if session_id else None,
             "event_type": "ics_request",
+            "event": {
+                "kind": "event",
+                "category": ["network"],
+                "type": [normalized_type],
+                "action": (function_name or request_type or "ics_request").lower(),
+                "outcome": normalized_outcome,
+                "dataset": "aiconpot.ics",
+                "module": "conpot",
+            },
             "source": source,
             "destination": destination,
             "network": {"protocol": protocol, "transport": "tcp"},
@@ -258,6 +332,11 @@ def log_ics_request(
                 "register_count": register_count,
                 "raw_pdu_hex": raw_pdu_hex,
                 "response_pdu_hex": response_pdu_hex,
+                "exception_code": exception_code,
+                "address_valid": bool(address_valid),
+                "write_accepted": write_accepted,
+                "target_type": target_type,
+                "target_name": target_name,
             },
             "plant_state": plant_state or get_plant_state_snapshot(),
         }
@@ -269,7 +348,7 @@ def log_ics_request(
         if extra and isinstance(extra, dict):
             event.update(extra)
 
-        unified_logger.write_event(event)
+        return unified_logger.write_event(event)
     except Exception as e:
         logger.error("Failed to log ics_request: %s", e)
 
@@ -298,10 +377,25 @@ def log_hacker_action(
         if dst_ip is not None or dst_port is not None:
             destination = {"ip": dst_ip, "port": dst_port}
 
+        numeric_delta = None
+        try:
+            numeric_delta = round(float(new_value) - float(old_value), 6)
+        except (TypeError, ValueError):
+            pass
+
         event = {
             "@timestamp": format_timestamp(),
             "session_id": str(session_id) if session_id else None,
             "event_type": "hacker_action",
+            "event": {
+                "kind": "event",
+                "category": ["network", "process"],
+                "type": ["change"],
+                "action": "ics_write",
+                "outcome": "success",
+                "dataset": "aiconpot.ics",
+                "module": "conpot",
+            },
             "source": source,
             "destination": destination,
             "network": {"protocol": protocol, "transport": "tcp"},
@@ -309,6 +403,9 @@ def log_hacker_action(
                 "target": target,
                 "old_value": old_value,
                 "new_value": new_value,
+                "old_value_number": old_value if isinstance(old_value, (int, float)) else None,
+                "new_value_number": new_value if isinstance(new_value, (int, float)) else None,
+                "delta": numeric_delta,
                 "details": details,
             },
             "plant_state": plant_state or get_plant_state_snapshot(),
@@ -316,7 +413,7 @@ def log_hacker_action(
         if extra and isinstance(extra, dict):
             event.update(extra)
 
-        unified_logger.write_event(event)
+        return unified_logger.write_event(event)
     except Exception as e:
         logger.error("Failed to log hacker_action: %s", e)
 
@@ -336,6 +433,15 @@ def log_plant_state_change(
             "@timestamp": format_timestamp(),
             "session_id": str(session_id) if session_id else None,
             "event_type": "plant_state_change",
+            "event": {
+                "kind": "event",
+                "category": ["process"],
+                "type": ["change"],
+                "action": "plant_state_change",
+                "outcome": "success",
+                "dataset": "aiconpot.ics",
+                "module": "conpot",
+            },
             "plant_state": plant_state or get_plant_state_snapshot(),
             "action": action or {"details": details or "Plant state updated"},
         }
@@ -346,7 +452,7 @@ def log_plant_state_change(
         if extra and isinstance(extra, dict):
             event.update(extra)
 
-        unified_logger.write_event(event)
+        return unified_logger.write_event(event)
     except Exception as e:
         logger.error("Failed to log plant_state_change: %s", e)
 
@@ -378,6 +484,15 @@ def log_ai_telemetry(
             "@timestamp": format_timestamp(),
             "session_id": str(session_id) if session_id else None,
             "event_type": "ai_telemetry",
+            "event": {
+                "kind": "metric",
+                "category": ["configuration"],
+                "type": ["info" if status == "success" else "error"],
+                "action": "ai_refresh",
+                "outcome": "success" if status == "success" else "failure",
+                "dataset": "aiconpot.telemetry",
+                "module": "conpot",
+            },
             "source": source,
             "network": {"protocol": "ai_engine"},
             "ai": {
@@ -398,6 +513,105 @@ def log_ai_telemetry(
         if extra and isinstance(extra, dict):
             event.update(extra)
 
-        unified_logger.write_event(event)
+        return unified_logger.write_event(event)
     except Exception as e:
         logger.error("Failed to log ai_telemetry: %s", e)
+
+
+def log_cache_telemetry(
+    session_id=None,
+    src_ip=None,
+    src_port=None,
+    dst_ip=None,
+    dst_port=None,
+    protocol="modbus",
+    outcome="hit",
+    age_ms=None,
+    cooldown_ms=None,
+    refresh_triggered=False,
+    ai_available=False,
+    ai_in_flight=False,
+    plant_state=None,
+    extra=None,
+):
+    """Log one cached plant-state read and its refresh decision."""
+    try:
+        source = None
+        if src_ip is not None or src_port is not None:
+            source = {"ip": src_ip, "port": src_port}
+
+        destination = None
+        if dst_ip is not None or dst_port is not None:
+            destination = {"ip": dst_ip, "port": dst_port}
+
+        event = {
+            "@timestamp": format_timestamp(),
+            "session_id": str(session_id) if session_id else None,
+            "event_type": "cache_telemetry",
+            "event": {
+                "kind": "metric",
+                "category": ["configuration"],
+                "type": ["info"],
+                "action": "cache_lookup",
+                "outcome": "success",
+                "dataset": "aiconpot.telemetry",
+                "module": "conpot",
+            },
+            "source": source,
+            "destination": destination,
+            "network": {"protocol": protocol, "transport": "tcp"},
+            "cache": {
+                "name": "plant_state",
+                "outcome": outcome,
+                "age_ms": age_ms,
+                "cooldown_ms": cooldown_ms,
+                "refresh_triggered": bool(refresh_triggered),
+                "ai_available": bool(ai_available),
+                "ai_in_flight": bool(ai_in_flight),
+            },
+            "plant_state": plant_state or get_plant_state_snapshot(),
+        }
+        if extra and isinstance(extra, dict):
+            event.update(extra)
+
+        return unified_logger.write_event(event)
+    except Exception as e:
+        logger.error("Failed to log cache_telemetry: %s", e)
+
+
+def log_plant_observation(
+    plant_state=None,
+    reason="interval",
+    sequence=None,
+    interval_seconds=None,
+    last_action=None,
+    extra=None,
+):
+    """Log a low-rate plant metric and alarm-transition observation."""
+    try:
+        event = {
+            "@timestamp": format_timestamp(),
+            "event_type": "plant_observation",
+            "event": {
+                "kind": "metric",
+                "category": ["process"],
+                "type": ["info"],
+                "action": "plant_observation",
+                "outcome": "success",
+                "dataset": "aiconpot.telemetry",
+                "module": "conpot",
+            },
+            "network": {"protocol": "physics_engine"},
+            "plant_state": plant_state or get_plant_state_snapshot(),
+            "plant_observation": {
+                "reason": reason,
+                "sequence": sequence,
+                "interval_seconds": interval_seconds,
+                "last_action": last_action,
+            },
+        }
+        if extra and isinstance(extra, dict):
+            event.update(extra)
+        return unified_logger.write_event(event)
+    except Exception as e:
+        logger.error("Failed to log plant_observation: %s", e)

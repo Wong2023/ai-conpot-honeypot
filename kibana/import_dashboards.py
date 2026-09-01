@@ -1,20 +1,53 @@
 #!/usr/bin/env python3
-"""
-Automated Kibana Dashboard Import Script for AiConpot.
-Polls Kibana REST API until available, then imports conpot_dashboards.ndjson.
-"""
+"""Wait for Kibana and import the three Conpot suite dashboard bundles."""
 
 import os
 import sys
 import time
 import json
 import argparse
+import glob
 import urllib.request
 import urllib.error
+import urllib.parse
 
 DEFAULT_KIBANA_URL = os.environ.get("KIBANA_URL", "http://localhost:5601")
 DEFAULT_NDJSON_PATH = os.path.join(
     os.path.dirname(__file__), "dashboards", "conpot_dashboards.ndjson"
+)
+DEFAULT_DASHBOARDS_DIR = os.path.dirname(DEFAULT_NDJSON_PATH)
+DEFAULT_DETECTION_RULES_PATH = os.path.join(
+    os.path.dirname(__file__), "detection_rules", "aiconpot_rules.json"
+)
+
+# Known saved objects from the superseded four-dashboard bundle. These IDs are
+# intentionally explicit: the importer must never delete unrelated Kibana
+# content merely because it is not part of the current bundle.
+LEGACY_SAVED_OBJECTS = (
+    ("dashboard", "conpot-dashboard-ai-telemetry"),
+    ("dashboard", "conpot-dashboard-ics-analytics"),
+    ("dashboard", "conpot-dashboard-threat-intel"),
+    ("dashboard", "conpot-dashboard-unified-operations"),
+    ("search", "vis-ai-engineer-feed"),
+    ("search", "vis-session-table"),
+    ("visualization", "vis-ai-latency-histogram"),
+    ("visualization", "vis-ai-status-rate"),
+    ("visualization", "vis-attack-timeline"),
+    ("visualization", "vis-boiler-physics-timeseries"),
+    ("visualization", "vis-cache-hit-miss"),
+    ("visualization", "vis-hacker-actions-timeline"),
+    ("visualization", "vis-llm-token-metrics"),
+    ("visualization", "vis-modbus-fc-dist"),
+    ("visualization", "vis-protocol-dist"),
+    ("visualization", "vis-register-access-heatmap"),
+    ("visualization", "vis-s7-modbus-ratio"),
+    ("visualization", "vis-soc-observed-sessions"),
+    ("visualization", "vis-soc-s7-db-access"),
+    ("visualization", "vis-soc-tampering-events"),
+    ("visualization", "vis-soc-total-events"),
+    ("visualization", "vis-soc-unique-attackers"),
+    ("visualization", "vis-threat-geo-map"),
+    ("visualization", "vis-top-attackers"),
 )
 
 
@@ -28,7 +61,11 @@ def check_kibana_health(kibana_url="http://localhost:5601", timeout=5):
                 body = response.read().decode("utf-8")
                 try:
                     data = json.loads(body)
-                    overall_state = data.get("status", {}).get("overall", {}).get("level", "available")
+                    overall_state = (
+                        data.get("status", {})
+                        .get("overall", {})
+                        .get("level", "available")
+                    )
                     return True, f"Kibana status: {overall_state}"
                 except Exception:
                     return True, "Kibana HTTP 200 OK"
@@ -54,7 +91,9 @@ def wait_for_kibana(kibana_url="http://localhost:5601", max_retries=30, retry_de
     return False
 
 
-def import_saved_objects(kibana_url="http://localhost:5601", ndjson_path=None, overwrite=True):
+def import_saved_objects(
+    kibana_url="http://localhost:5601", ndjson_path=None, overwrite=True
+):
     """Import saved objects NDJSON into Kibana via POST /api/saved_objects/_import."""
     if not ndjson_path or not os.path.exists(ndjson_path):
         raise FileNotFoundError(f"Saved objects file not found: {ndjson_path}")
@@ -68,7 +107,11 @@ def import_saved_objects(kibana_url="http://localhost:5601", ndjson_path=None, o
     # Construct multipart/form-data
     body = bytearray()
     body.extend(f"--{boundary}\r\n".encode("utf-8"))
-    body.extend(f'Content-Disposition: form-data; name="file"; filename="{os.path.basename(ndjson_path)}"\r\n'.encode("utf-8"))
+    body.extend(
+        f'Content-Disposition: form-data; name="file"; filename="{os.path.basename(ndjson_path)}"\r\n'.encode(
+            "utf-8"
+        )
+    )
     # Kibana's multipart parser accepts the uploaded saved-objects file as a
     # generic binary form part.  application/x-ndjson is rejected with HTTP
     # 415 by Kibana 8.17's import route.
@@ -83,7 +126,9 @@ def import_saved_objects(kibana_url="http://localhost:5601", ndjson_path=None, o
         "Content-Length": str(len(body)),
     }
 
-    req = urllib.request.Request(import_url, data=bytes(body), headers=headers, method="POST")
+    req = urllib.request.Request(
+        import_url, data=bytes(body), headers=headers, method="POST"
+    )
 
     try:
         with urllib.request.urlopen(req, timeout=30) as response:
@@ -104,28 +149,172 @@ def import_saved_objects(kibana_url="http://localhost:5601", ndjson_path=None, o
         raise
 
 
+def cleanup_legacy_saved_objects(kibana_url="http://localhost:5601"):
+    """Delete only saved objects from the superseded Conpot dashboards.
+
+    Missing objects are expected on clean installations and are ignored.
+    Other dashboards, visualizations, searches, and data views are untouched.
+    """
+    deleted = 0
+    for object_type, object_id in LEGACY_SAVED_OBJECTS:
+        cleanup_url = (
+            f"{kibana_url.rstrip('/')}/api/saved_objects/"
+            f"{urllib.parse.quote(object_type, safe='')}/"
+            f"{urllib.parse.quote(object_id, safe='')}"
+        )
+        req = urllib.request.Request(
+            cleanup_url, headers={"kbn-xsrf": "true"}, method="DELETE"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as response:
+                response.read()
+            deleted += 1
+        except urllib.error.HTTPError as exc:
+            if exc.code != 404:
+                raise
+    print(f"[+] Removed {deleted} obsolete Conpot saved objects.")
+    return deleted
+
+
+def install_detection_rules(
+    kibana_url="http://localhost:5601",
+    rules_path=DEFAULT_DETECTION_RULES_PATH,
+    required=False,
+):
+    """Create or update bundled disabled-by-default Elastic Security rules."""
+    if not os.path.exists(rules_path):
+        if required:
+            raise FileNotFoundError(f"Detection rule bundle not found: {rules_path}")
+        print(f"[!] Detection rule bundle not found; skipping: {rules_path}")
+        return {"installed": 0, "errors": 1}
+
+    with open(rules_path, "r", encoding="utf-8") as handle:
+        rules = json.load(handle)
+    if not isinstance(rules, list):
+        raise ValueError("Detection rule bundle must contain a JSON array")
+
+    endpoint = f"{kibana_url.rstrip('/')}/api/detection_engine/rules"
+    installed = 0
+    errors = []
+    for rule in rules:
+        body = json.dumps(rule).encode("utf-8")
+        headers = {"kbn-xsrf": "true", "Content-Type": "application/json"}
+        request = urllib.request.Request(
+            endpoint, data=body, headers=headers, method="POST"
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                response.read()
+            installed += 1
+            continue
+        except urllib.error.HTTPError as error:
+            if error.code == 409:
+                update = urllib.request.Request(
+                    endpoint, data=body, headers=headers, method="PUT"
+                )
+                try:
+                    with urllib.request.urlopen(update, timeout=30) as response:
+                        response.read()
+                    installed += 1
+                    continue
+                except urllib.error.HTTPError as update_error:
+                    error = update_error
+            message = error.read().decode("utf-8", errors="ignore")
+            errors.append(f"{rule.get('rule_id', 'unknown')}: HTTP {error.code} {message}")
+
+    if errors:
+        message = f"Detection rules installed={installed}, failed={len(errors)}"
+        if required:
+            raise RuntimeError(f"{message}: {'; '.join(errors)}")
+        print(f"[!] {message}. Elastic Security may be unavailable in this deployment.")
+    else:
+        print(f"[+] Installed or updated {installed} disabled detection rules.")
+    return {"installed": installed, "errors": len(errors)}
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Import AiConpot Kibana Dashboards")
-    parser.add_argument("--url", default=DEFAULT_KIBANA_URL, help="Kibana Base URL (e.g. http://localhost:5601)")
-    parser.add_argument("--file", default=DEFAULT_NDJSON_PATH, help="Path to saved objects NDJSON file")
-    parser.add_argument("--no-wait", action="store_true", help="Do not wait for Kibana availability")
-    parser.add_argument("--retries", type=int, default=30, help="Max retry attempts when waiting for Kibana")
-    parser.add_argument("--delay", type=int, default=5, help="Delay in seconds between retries")
+    parser = argparse.ArgumentParser(
+        description="Import Conpot suite Kibana dashboards"
+    )
+    parser.add_argument(
+        "--url",
+        default=DEFAULT_KIBANA_URL,
+        help="Kibana Base URL (e.g. http://localhost:5601)",
+    )
+    parser.add_argument(
+        "--file",
+        default=None,
+        help="Import one saved-objects NDJSON file instead of every bundled dashboard file",
+    )
+    parser.add_argument(
+        "--no-wait", action="store_true", help="Do not wait for Kibana availability"
+    )
+    parser.add_argument(
+        "--retries",
+        type=int,
+        default=30,
+        help="Max retry attempts when waiting for Kibana",
+    )
+    parser.add_argument(
+        "--delay", type=int, default=5, help="Delay in seconds between retries"
+    )
+    parser.add_argument(
+        "--no-legacy-cleanup",
+        action="store_true",
+        help="Keep saved objects from the superseded four-dashboard bundle",
+    )
+    parser.add_argument(
+        "--skip-detection-rules",
+        action="store_true",
+        help="Do not create or update the bundled Elastic Security rules",
+    )
+    parser.add_argument(
+        "--require-detection-rules",
+        action="store_true",
+        help="Fail if Elastic Security rule installation is unavailable",
+    )
     args = parser.parse_args()
 
     if not args.no_wait:
-        if not wait_for_kibana(args.url, max_retries=args.retries, retry_delay=args.delay):
+        if not wait_for_kibana(
+            args.url, max_retries=args.retries, retry_delay=args.delay
+        ):
             print("[!] Kibana did not become available in time.")
             sys.exit(1)
 
     try:
-        res = import_saved_objects(args.url, args.file, overwrite=True)
-        if res.get("success", False) or res.get("successCount", 0) > 0:
-            print("[SUCCESS] Dashboards successfully deployed to Kibana.")
-            sys.exit(0)
-        else:
-            print("[!] Import completed with unexpected response:", res)
-            sys.exit(1)
+        files = (
+            [args.file]
+            if args.file
+            else sorted(glob.glob(os.path.join(DEFAULT_DASHBOARDS_DIR, "*.ndjson")))
+        )
+        if not files:
+            raise FileNotFoundError(
+                f"No saved-object NDJSON files found in {DEFAULT_DASHBOARDS_DIR}"
+            )
+
+        total_imported = 0
+        for ndjson_path in files:
+            print(f"[*] Importing {os.path.basename(ndjson_path)}...")
+            res = import_saved_objects(args.url, ndjson_path, overwrite=True)
+            if not (res.get("success", False) or res.get("successCount", 0) > 0):
+                print("[!] Import completed with unexpected response:", res)
+                sys.exit(1)
+            total_imported += res.get("successCount", 0)
+
+        if not args.file and not args.no_legacy_cleanup:
+            cleanup_legacy_saved_objects(args.url)
+
+        if not args.file and not args.skip_detection_rules:
+            install_detection_rules(
+                args.url, required=args.require_detection_rules
+            )
+
+        print(
+            f"[SUCCESS] Dashboards successfully deployed to Kibana "
+            f"({total_imported} saved objects)."
+        )
+        sys.exit(0)
     except Exception as e:
         print(f"[FATAL] Import failed: {e}")
         sys.exit(1)
