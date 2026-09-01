@@ -78,12 +78,7 @@ def build_ilm_policy(retention: str) -> dict:
                 },
                 "delete": {"min_age": retention, "actions": {"delete": {}}},
             }
-        },
-        "_meta": {
-            "managed_by": "aiconpot",
-            "retention": retention,
-            "destructive": "Backing indices are deleted only after the declared retention.",
-        },
+        }
     }
 
 
@@ -280,7 +275,9 @@ def request_json(base_url: str, method: str, path: str, payload=None, timeout=30
 
 def exists(base_url: str, path: str) -> bool:
     try:
-        request_json(base_url, "HEAD", path)
+        # Transform APIs reject HEAD with 405; GET works for transforms and
+        # concrete summary indices, while preserving the same 404 semantics.
+        request_json(base_url, "GET", path)
         return True
     except urllib.error.HTTPError as error:
         if error.code == 404:
@@ -354,6 +351,14 @@ def main() -> int:
         install_resources(args.url, start_transforms=not args.no_start_transforms)
         print("[SUCCESS] Elasticsearch resources installed.")
         return 0
+    except urllib.error.HTTPError as error:
+        details = error.read().decode("utf-8", errors="replace")
+        print(
+            f"[FATAL] Elasticsearch resource setup failed: HTTP {error.code} "
+            f"for {error.url}: {details}",
+            file=sys.stderr,
+        )
+        return 1
     except Exception as error:
         print(f"[FATAL] Elasticsearch resource setup failed: {error}", file=sys.stderr)
         return 1

@@ -1279,3 +1279,15 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
   resources or telemetry were changed. Active branch:
   `codex/elk-observability-stack`;
   nothing was committed, merged, or pushed.
+
+### 2026-09-01 — Elastic bootstrap and dashboard deployment
+
+- Ran the committed bootstrap and dashboard importer against the local stack.
+  Elasticsearch now has the four ILM policies/data-stream templates and the
+  `conpot-sessions-v1` and `conpot-sources-v1` transforms running. Kibana
+  imported 83 saved objects across the same three dashboard IDs and upserted
+  eight disabled detection rules; no telemetry indices were deleted.
+- Corrected two Elasticsearch 8.17 bootstrap compatibility issues discovered
+  during deployment: ILM policy requests omit unsupported `_meta`, and
+  transform/index existence probes use `GET` because transform endpoints reject
+  `HEAD`. The correction is included in the local follow-up commit.
