@@ -314,6 +314,7 @@ def log_ics_request(
             "@timestamp": format_timestamp(),
             "session_id": str(session_id) if session_id else None,
             "event_type": "ics_request",
+            "outcome": normalized_outcome,
             "event": {
                 "kind": "event",
                 "category": ["network"],
@@ -370,7 +371,7 @@ def log_hacker_action(
     plant_state=None,
     extra=None,
 ):
-    """Log an attacker state-modifying action (pump override, sensor spoofing)."""
+    """Log an attacker actuator or sensor write."""
     try:
         source = None
         if src_ip is not None or src_port is not None:
@@ -390,6 +391,7 @@ def log_hacker_action(
             "@timestamp": format_timestamp(),
             "session_id": str(session_id) if session_id else None,
             "event_type": "hacker_action",
+            "outcome": "success",
             "event": {
                 "kind": "event",
                 "category": ["network", "process"],
@@ -436,6 +438,7 @@ def log_plant_state_change(
             "@timestamp": format_timestamp(),
             "session_id": str(session_id) if session_id else None,
             "event_type": "plant_state_change",
+            "outcome": "success",
             "event": {
                 "kind": "event",
                 "category": ["process"],
@@ -466,18 +469,18 @@ def log_ai_telemetry(
     src_port=None,
     model=None,
     base_url=None,
-    latency_ms=None,
-    prompt_tokens=None,
-    completion_tokens=None,
-    total_tokens=None,
+    latency_ms=0.0,
+    prompt_tokens=0,
+    completion_tokens=0,
+    total_tokens=0,
     engineer_comment=None,
-    jitter_delta=None,
+    jitter_delta=0.0,
     status="success",
     error_message=None,
     plant_state=None,
     extra=None,
 ):
-    """Log an AI inference execution event with latency, token counts, and telemetry."""
+    """Log an async AI inference reaction."""
     try:
         source = None
         if src_ip is not None or src_port is not None:
@@ -487,6 +490,7 @@ def log_ai_telemetry(
             "@timestamp": format_timestamp(),
             "session_id": str(session_id) if session_id else None,
             "event_type": "ai_telemetry",
+            "outcome": "success" if status == "success" else "failure",
             "event": {
                 "kind": "metric",
                 "category": ["configuration"],
@@ -529,6 +533,7 @@ def log_cache_telemetry(
     dst_port=None,
     protocol="modbus",
     outcome="hit",
+    age_ms=None,
     cache_age_ms=None,
     cooldown_ms=None,
     refresh_triggered=False,
@@ -552,10 +557,13 @@ def log_cache_telemetry(
         if dst_ip is not None or dst_port is not None:
             destination = {"ip": dst_ip, "port": dst_port}
 
+        effective_age_ms = cache_age_ms if cache_age_ms is not None else age_ms
+
         event = {
             "@timestamp": format_timestamp(),
             "session_id": str(session_id) if session_id else None,
             "event_type": "cache_telemetry",
+            "outcome": "success",
             "event": {
                 "kind": "metric",
                 "category": ["configuration"],
@@ -570,8 +578,10 @@ def log_cache_telemetry(
             "network": {"protocol": protocol, "transport": "tcp"},
             "cache": {
                 "name": "plant_state",
+                "outcome": outcome,
                 "result": outcome,
-                "cache_age_ms": cache_age_ms,
+                "age_ms": effective_age_ms,
+                "cache_age_ms": effective_age_ms,
                 "cooldown_ms": cooldown_ms,
                 "refresh_triggered": bool(refresh_triggered),
                 "ai_available": bool(ai_available),
@@ -600,6 +610,7 @@ def log_plant_observation(
         event = {
             "@timestamp": format_timestamp(),
             "event_type": "plant_observation",
+            "outcome": "success",
             "event": {
                 "kind": "metric",
                 "category": ["process"],

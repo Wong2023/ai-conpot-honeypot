@@ -474,7 +474,10 @@
       },
       "cache": {
         "properties": {
+          "name": { "type": "keyword" },
+          "outcome": { "type": "keyword" },
           "result": { "type": "keyword" },
+          "age_ms": { "type": "float" },
           "cache_age_ms": { "type": "float" },
           "cooldown_ms": { "type": "float" },
           "ai_available": { "type": "boolean" },

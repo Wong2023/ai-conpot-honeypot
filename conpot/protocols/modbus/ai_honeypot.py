@@ -375,37 +375,6 @@ def _trigger_ai_refresh(state, current_time, session_context=None):
     return True
 
 
-def _log_cache_access(
-    state,
-    current_time,
-    last_ai_update,
-    cache_stale,
-    refresh_triggered,
-    session_context,
-    protocol,
-):
-    """Emit one cache decision without changing the response path."""
-    context = session_context or {}
-    age_ms = None
-    if last_ai_update > 0:
-        age_ms = round(max(0.0, current_time - last_ai_update) * 1000.0, 2)
-    log_cache_telemetry(
-        session_id=context.get("session_id"),
-        src_ip=context.get("src_ip"),
-        src_port=context.get("src_port"),
-        dst_ip=context.get("dst_ip"),
-        dst_port=context.get("dst_port"),
-        protocol=protocol,
-        outcome="miss" if cache_stale else "hit",
-        age_ms=age_ms,
-        cooldown_ms=round(AI_COOLDOWN * 1000.0, 2),
-        refresh_triggered=refresh_triggered,
-        ai_available=client is not None,
-        ai_in_flight=AI_IN_FLIGHT,
-        plant_state=get_plant_state_snapshot(state),
-    )
-
-
 def process_hacker_action(
     action_type,
     register,
@@ -474,36 +443,39 @@ def process_hacker_action(
 
         # 3. READ analog inputs (temperature, pressure, water level)
         if action_type == "READ_ANALOG":
-            last_ai = PLANT_STATE.get("last_ai_update", 0)
-            # last_ai == 0 means "never refreshed / just invalidated by a write";
-            # report age as the cooldown window rather than epoch-since-1970.
-            cache_age_ms = (
-                round(max(0.0, current_time - last_ai) * 1000.0, 2)
-                if last_ai
-                else round(AI_COOLDOWN * 1000.0, 2)
-            )
-            cooldown_elapsed = (not last_ai) or (current_time - last_ai >= AI_COOLDOWN)
-            refresh_triggered = False
-            if cooldown_elapsed:
-                _trigger_ai_refresh(PLANT_STATE, current_time, session_context=session_context)
-                # _trigger_ai_refresh only starts a thread if the client exists
-                # and no request is already in flight.
-                refresh_triggered = bool(client is not None and AI_IN_FLIGHT)
-            # Always answer from the cached state: the attacker never waits for
-            # the AI, so response timing stays PLC-realistic (milliseconds).
-            log_cache_telemetry(
-                session_id=session_id,
-                src_ip=src_ip,
-                src_port=src_port,
-                protocol="modbus",
-                outcome="miss" if refresh_triggered else "hit",
-                cache_age_ms=cache_age_ms,
-                cooldown_ms=round(AI_COOLDOWN * 1000.0, 2),
-                ai_available=client is not None,
-                ai_in_flight=AI_IN_FLIGHT,
-                refresh_triggered=refresh_triggered,
-                plant_state=get_plant_state_snapshot(PLANT_STATE),
-            )
+            if record_cache:
+                last_ai = PLANT_STATE.get("last_ai_update", 0)
+                # last_ai == 0 means "never refreshed / just invalidated by a write";
+                # report age as the cooldown window rather than epoch-since-1970.
+                cache_age_ms = (
+                    round(max(0.0, current_time - last_ai) * 1000.0, 2)
+                    if last_ai
+                    else round(AI_COOLDOWN * 1000.0, 2)
+                )
+                cooldown_elapsed = (not last_ai) or (current_time - last_ai >= AI_COOLDOWN)
+                refresh_triggered = False
+                if cooldown_elapsed:
+                    _trigger_ai_refresh(PLANT_STATE, current_time, session_context=session_context)
+                    # _trigger_ai_refresh only starts a thread if the client exists
+                    # and no request is already in flight.
+                    refresh_triggered = bool(client is not None and AI_IN_FLIGHT)
+                # Always answer from the cached state: the attacker never waits for
+                # the AI, so response timing stays PLC-realistic (milliseconds).
+                log_cache_telemetry(
+                    session_id=session_id,
+                    src_ip=src_ip,
+                    src_port=src_port,
+                    dst_ip=dst_ip,
+                    dst_port=dst_port,
+                    protocol="modbus",
+                    outcome="miss" if refresh_triggered else "hit",
+                    cache_age_ms=cache_age_ms,
+                    cooldown_ms=round(AI_COOLDOWN * 1000.0, 2),
+                    ai_available=client is not None,
+                    ai_in_flight=AI_IN_FLIGHT,
+                    refresh_triggered=refresh_triggered,
+                    plant_state=get_plant_state_snapshot(PLANT_STATE),
+                )
             val = PLANT_STATE["analog_inputs"].get(register, 0.0)
             return f"{int(round(float(val))):04X}"
 
