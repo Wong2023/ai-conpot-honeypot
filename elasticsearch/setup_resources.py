@@ -13,12 +13,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(HERE, "templates")
-DEFAULT_ELASTICSEARCH_URL = os.environ.get(
-    "ELASTICSEARCH_URL", "http://localhost:9200"
-)
+DEFAULT_ELASTICSEARCH_URL = os.environ.get("ELASTICSEARCH_URL", "http://localhost:9200")
 
 LIFECYCLES = {
     "conpot-security-90d": "90d",
@@ -135,9 +132,7 @@ SESSION_INDEX = {
             "request_count": {"properties": {"doc_count": {"type": "long"}}},
             "write_count": {"properties": {"doc_count": {"type": "long"}}},
             "error_count": {"properties": {"doc_count": {"type": "long"}}},
-            "alarm_event_count": {
-                "properties": {"doc_count": {"type": "long"}}
-            },
+            "alarm_event_count": {"properties": {"doc_count": {"type": "long"}}},
         }
     },
     "aliases": {"conpot-sessions-current": {}},
@@ -193,9 +188,7 @@ SESSION_TRANSFORM = {
             "protocol_count": {"cardinality": {"field": "network.protocol"}},
             "request_count": {
                 "filter": {
-                    "terms": {
-                        "event_type": ["ics_request", "protocol_interaction"]
-                    }
+                    "terms": {"event_type": ["ics_request", "protocol_interaction"]}
                 }
             },
             "write_count": {
@@ -299,14 +292,20 @@ def wait_for_elasticsearch(base_url: str, retries=30, delay=2) -> None:
     raise RuntimeError("Elasticsearch did not become available in time")
 
 
-def install_resources(base_url: str, start_transforms=True) -> None:
+def install_resources(base_url: str, install_transforms=False) -> None:
     for name, retention in LIFECYCLES.items():
-        request_json(base_url, "PUT", f"/_ilm/policy/{name}", build_ilm_policy(retention))
+        request_json(
+            base_url, "PUT", f"/_ilm/policy/{name}", build_ilm_policy(retention)
+        )
         print(f"[+] Installed ILM policy {name}.")
 
     for name, template in build_index_templates().items():
         request_json(base_url, "PUT", f"/_index_template/{name}", template)
         print(f"[+] Installed data-stream template {name}.")
+
+    if not install_transforms:
+        print("[=] Optional session/source transforms were not requested.")
+        return
 
     for index_name, definition in (
         ("conpot-sessions-v1", SESSION_INDEX),
@@ -325,20 +324,23 @@ def install_resources(base_url: str, start_transforms=True) -> None:
                 definition,
             )
             print(f"[+] Created transform {transform_id}.")
-        if start_transforms:
-            try:
-                request_json(base_url, "POST", f"/_transform/{transform_id}/_start")
-                print(f"[+] Started transform {transform_id}.")
-            except urllib.error.HTTPError as error:
-                if error.code != 409:
-                    raise
-                print(f"[=] Transform {transform_id} is already running.")
+        try:
+            request_json(base_url, "POST", f"/_transform/{transform_id}/_start")
+            print(f"[+] Started transform {transform_id}.")
+        except urllib.error.HTTPError as error:
+            if error.code != 409:
+                raise
+            print(f"[=] Transform {transform_id} is already running.")
 
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default=DEFAULT_ELASTICSEARCH_URL)
-    parser.add_argument("--no-start-transforms", action="store_true")
+    parser.add_argument(
+        "--with-transforms",
+        action="store_true",
+        help="Create and start the optional session/source summary transforms.",
+    )
     parser.add_argument("--retries", type=int, default=30)
     parser.add_argument("--delay", type=float, default=2.0)
     return parser.parse_args(argv)
@@ -348,7 +350,7 @@ def main() -> int:
     args = parse_args()
     try:
         wait_for_elasticsearch(args.url, args.retries, args.delay)
-        install_resources(args.url, start_transforms=not args.no_start_transforms)
+        install_resources(args.url, install_transforms=args.with_transforms)
         print("[SUCCESS] Elasticsearch resources installed.")
         return 0
     except urllib.error.HTTPError as error:

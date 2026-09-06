@@ -7,13 +7,17 @@ shared Elastic/Kibana analytics tier as one Docker Compose application.
 
 The default installation creates exactly three Kibana dashboards:
 
-1. **Original Conpot - SOC Operations** — conventional attacker, session,
-   protocol, service, lifecycle, GeoIP, and raw request/response evidence.
-2. **AiConpot - SOC Operations** — the same SOC foundation plus ICS writes,
-   register/coil and S7 targets, process impact, alarms, AI availability, and
-   cache health.
-3. **Original Conpot vs AiConpot - Benchmark** — controlled thesis metrics
-   written by the bundled paired benchmark runner.
+1. **Original Conpot - SOC Operations** — native stock JSON evidence, source IPs,
+   sessions, protocols, services, connection lifecycle, GeoIP/ASN and investigation.
+2. **AiConpot - SOC Operations** — structured ICS requests, accepted writes,
+   register/coil and S7 targets, process impact, alarms and AI/cache availability.
+3. **Original Conpot vs AiConpot - Benchmark** — controlled response time,
+   reliability, throughput, CPU/memory, validation and reproducibility evidence,
+   with a practical guide to the four thesis research areas.
+
+SOC views default to recorded evidence; the benchmark defaults to non-synthetic
+results. Demo data is optional and is never a thesis result. See
+[kibana/DASHBOARD_REVIEW.md](kibana/DASHBOARD_REVIEW.md) for the current review.
 
 ## One-command deployment
 
@@ -33,9 +37,9 @@ from the checkout:
 docker compose up -d --build
 ```
 
-The dashboard importer waits for Kibana, installs all three saved-object
-bundles, and removes only the explicitly known objects from the superseded
-four-dashboard layout. Unrelated Kibana content is left untouched. AI
+The dashboard importer waits for Kibana, installs all three saved-object bundles,
+and removes only explicitly listed objects from superseded dashboard layouts.
+Unrelated Kibana content is left untouched. AI
 credentials are optional: without `.env`, AiConpot runs deterministic local
 physics and serves cached protocol responses normally. Run
 `python setup_honeypot.py` before Compose only when model enrichment is wanted.
@@ -47,8 +51,8 @@ Open:
 - Original Conpot HTTP decoy: <http://localhost:8081>
 - Elasticsearch health: <http://localhost:9200/_cluster/health>
 
-Elasticsearch and Kibana bind only to loopback because authentication and TLS
-are disabled. Do not expose ports 5601 or 9200 publicly.
+Elasticsearch, Kibana, and the unauthenticated HMI bind only to loopback by
+default. Do not expose ports 5601, 9200, or 8080 publicly.
 
 ## Default protocol endpoints
 
@@ -60,14 +64,16 @@ are disabled. Do not expose ports 5601 or 9200 publicly.
 | SNMP | `161/udp` | `1161/udp` |
 | BACnet | `47808/udp` | `47809/udp` |
 | IPMI | `623/udp` | `1623/udp` |
-| FTP | `21/tcp` | `2121/tcp` |
+| FTP | `2120/tcp` | `2121/tcp` |
 | TFTP | `69/udp` | `6969/udp` |
 | EtherNet/IP | `44818/tcp` | `44819/tcp` |
 
 Every host port and bind address can be overridden through Compose environment
-variables. On a server with two public IP addresses, bind each honeypot to its
-own address and use standard protocol ports for both. On one IP, the alternate
-baseline ports prevent collisions.
+variables. `AICONPOT_HMI_BIND_ADDRESS` controls the HMI separately. A dedicated
+sensor can set `AICONPOT_FTP_PORT=21`; the high default avoids collisions with
+host FTP services during laptop development. On a server with two public IP
+addresses, bind each honeypot to its own address and use standard protocol ports
+for both. On one IP, the alternate baseline ports prevent collisions.
 
 ## Images and deployment modes
 
@@ -96,7 +102,7 @@ docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d
 
 ## Run a paired comparison
 
-After both honeypots are ready, populate the research dashboard with a
+After both honeypots are ready, populate the compact benchmark sections with a
 controlled paired experiment:
 
 ```bash
@@ -110,7 +116,7 @@ preflight checks, and appends paired summaries, per-request latency samples,
 and provenance for Logstash. It requires 100% successful validated responses
 by default.
 
-## Preview all dashboards with mock data
+## Preview both dashboards with mock data
 
 For dashboard design or screenshots without generating live attacks or thesis
 measurements, seed the deterministic mock-only suite:
@@ -123,12 +129,11 @@ python kibana/import_dashboards.py --url http://localhost:5601
 This upserts 248 SOC events spanning Original Conpot and AiConpot, 24 paired
 benchmark summaries, 384 request samples, and derived session/source summaries.
 It writes only versioned indices containing `-mock-` in their names and leaves
-real telemetry untouched. All three dashboards open with a saved seven-day
-range so the demo is visible immediately. Mock benchmark values are for
-visualization only and must never be cited as thesis evidence.
-The benchmark dashboard includes a visible warning plus Experiment, Synthetic,
-Variant, Protocol, Operation, Workload, and Concurrency controls to keep
-research comparisons aligned.
+real telemetry untouched. The SOC dashboards open on the last 24 hours and
+refresh every 30 seconds. Embedded benchmark cards are hard-filtered to
+`benchmark.synthetic: false`, so mock benchmark rows never populate the
+thesis-facing values. Compare only matched experiment, protocol, workload,
+concurrency, request-count, and round records.
 
 ## Telemetry
 
@@ -143,9 +148,10 @@ research comparisons aligned.
 
 An idempotent startup bootstrap installs ILM retention (90 days for security,
 60 days for operational telemetry, 10 years for benchmark summaries, and 30
-days for raw request samples), mappings, and continuous session/source
-transforms. Legacy `conpot-events-*` and `conpot-benchmarks-*` remain readable
-in the dashboards during migration.
+days for raw request samples) plus mappings. Optional session/source transforms
+are installed only with `elasticsearch/setup_resources.py --with-transforms`;
+the dashboards do not require them. Legacy `conpot-events-*` and
+`conpot-benchmarks-*` remain readable during migration.
 
 See [ELK_GUIDE.md](ELK_GUIDE.md) for operation and dashboard details,
 [LOGGING_SCHEMA.md](LOGGING_SCHEMA.md) for normalized security fields, and

@@ -15,8 +15,9 @@ WORKDIR /opt/conpot
 COPY . .
 
 # Install uv and project dependencies
+# pyfilesystem2 still imports pkg_resources; keep its compatibility shim.
 RUN pip3 install --no-cache-dir uv \
-    && uv pip install --system --no-cache .
+    && uv pip install --system --no-cache "setuptools<81" .
 
 # Stage 2: Runtime stage
 FROM python:3.12-slim
@@ -31,10 +32,10 @@ RUN apt-get update && apt-get install -y \
 RUN adduser --disabled-password --gecos "" conpot
 
 # Create required directories and set permissions
-RUN mkdir -p /var/log/conpot \
+RUN mkdir -p /data /var/log/conpot \
     && mkdir -p /usr/local/lib/python3.12/site-packages/conpot/tests/data/data_temp_fs/ftp \
     && mkdir -p /usr/local/lib/python3.12/site-packages/conpot/tests/data/data_temp_fs/tftp \
-    && chown -R conpot:conpot /var/log/conpot \
+    && chown -R conpot:conpot /data /var/log/conpot \
     && chown -R conpot:conpot /usr/local/lib/python3.12/site-packages/conpot/tests/data
 
 # Set working directory and copy dependencies from build stage

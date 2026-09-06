@@ -45,13 +45,13 @@ to four managed data streams: `logs-conpot.security-default`,
 | `elasticsearch` | `conpot-elasticsearch` | Security and benchmark indices | `es_data` |
 | `logstash` | `conpot-logstash` | Four exact file inputs, ECS normalization, GeoIP and ASN | `logstash_sincedb` |
 | `kibana` | `conpot-kibana` | Saved dashboards and investigations | Elasticsearch |
-| `dashboard-importer` | `aiconpot-dashboard-importer` | Installs three version-controlled bundles and disabled rules | One-shot container |
+| `dashboard-importer` | `aiconpot-dashboard-importer` | Installs three version-controlled dashboard bundles and disabled rules | One-shot container |
 
 `elastic-bootstrap` runs once before Logstash. It creates or updates the ILM
-policies and data-stream templates, creates versioned session/source summary
-indices and aliases, then starts the two continuous transforms. It does not
-delete, reindex, or roll over existing telemetry. The importer installs the
-three dashboards plus disabled-by-default Elastic Security rules.
+policies and data-stream templates. Session/source summary transforms are
+optional and are skipped by the normal Compose startup because none of the
+dashboards use them. The importer installs the two SOC dashboards and the
+Benchmark dashboard plus disabled-by-default Elastic Security rules.
 
 The original image is built from upstream commit
 `32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044`. Its JSON logger is enabled by the
@@ -111,9 +111,10 @@ Management endpoints:
 - AiConpot HMI: <http://localhost:8080>
 - Original Conpot HTTP decoy: <http://localhost:8081>
 
-Kibana and Elasticsearch are loopback-only and have no authentication or TLS.
-Use SSH tunneling, a VPN, or an authenticated reverse proxy for remote
-administration.
+Kibana, Elasticsearch, and the HMI are loopback-only by default and have no
+authentication or TLS. Use SSH tunneling, a VPN, or an authenticated reverse
+proxy for remote administration. `AICONPOT_HMI_BIND_ADDRESS` is separate from
+the public decoy bind address.
 
 The default protocol port pairs are:
 
@@ -124,21 +125,23 @@ The default protocol port pairs are:
 | SNMP/UDP | 161 | 1161 |
 | BACnet/UDP | 47808 | 47809 |
 | IPMI/UDP | 623 | 1623 |
-| FTP | 21 | 2121 |
+| FTP | 2120 | 2121 |
 | TFTP/UDP | 69 | 6969 |
 | EtherNet/IP | 44818 | 44819 |
 
 Every port and bind address is parameterized in `docker-compose.yml`. If the
 host has separate public IPs, set `AICONPOT_BIND_ADDRESS` and
 `ORIGINAL_CONPOT_BIND_ADDRESS` and reuse standard ports. A single-IP host must
-retain distinct ports for services using the same protocol.
+retain distinct ports for services using the same protocol. Set
+`AICONPOT_FTP_PORT=21` on a dedicated sensor when standard FTP exposure is
+required; the default 2120 avoids common workstation port conflicts.
 
 ## Dashboard import
 
-`dashboard-importer` waits for the Kibana healthcheck, imports all bundled
-`*.ndjson` files with overwrite enabled, and deletes the 24 explicitly known
-saved objects from the superseded four-dashboard bundle. It never prunes
-unrelated Kibana content. Check it with:
+`dashboard-importer` waits for the Kibana healthcheck, imports both bundled
+`*.ndjson` files with overwrite enabled, and deletes only explicitly listed
+saved objects from superseded dashboard layouts. It never prunes unrelated
+Kibana content. Check it with:
 
 ```bash
 docker compose logs dashboard-importer
@@ -180,81 +183,122 @@ without contacting Elasticsearch.
 The synthetic data covers stock lifecycle/protocol evidence, current AiConpot
 ICS/AI/cache events, and both benchmark variants. AiConpot panels also accept
 the older `ICS_TAMPER_ATTACK` and `ICS_WRITE_ATTACK` event names retained in
-historical mock data. Every bundled dashboard restores `now-7d` to `now` when
-opened. Mock benchmark values support visualization and layout work only; they
-are not controlled experimental evidence.
+historical mock data. SOC dashboards restore the last 24 hours, refresh every
+30 seconds, and filter `soc.evidence: recorded` by default. This presentation
+field classifies mock-named indices as `demo`; it does not claim that other
+traffic is hostile (authorized script traffic is also recorded evidence).
+To review stored mock events, use `soc.evidence: demo` and an appropriate time
+range. The activity strip always excludes mock indices regardless of that
+selection. Benchmark summaries have a dedicated third dashboard, which defaults
+to `benchmark.synthetic: false`; mock values are never thesis evidence.
 
 ## Dashboard 1: Original Conpot - SOC Operations
 
-ID: `conpot-dashboard-original-soc`
+ID: `conpot-dashboard-original-soc` — 14 panels, including navigation.
 
-This is a professional baseline SOC view using evidence stock Conpot genuinely
-emits:
+The baseline view uses native Conpot JSON evidence plus Logstash GeoIP/ASN:
+protocol interactions, source IPs, sessions, services, timeline, map, source/ASN
+rankings, destination ports, connection lifecycle and a seven-column investigation
+table. Expand a row for native session start, session ID, source port and full
+request/response evidence. The live strip uses a fixed last-five-minute window.
 
-- total events, unique attacker IPs, sessions, and targeted services;
-- attacker GeoIP map and protocol-split event timeline;
-- protocol distribution and top source ranking;
-- destination-port targeting and connection lifecycle;
-- stock event types grouped by protocol;
-- request outcomes by protocol for fast error/denial triage;
-- investigation stream with session-start time and normalized raw
-  request/response fields.
-
-The upgraded view separates raw lifecycle records from protocol interactions, adds public-source ASN context, and includes continuous session/source summaries. Transform panels may be empty for up to one minute after a fresh deployment.
-
-Stock Conpot places the session-start timestamp on every event in a session.
-Logstash preserves it as `event.start` and leaves `@timestamp` as ingestion
-time. This avoids modifying the baseline and keeps live event ordering useful.
+Original protocol code is unmodified. Its native timestamp repeats session start,
+so received-time timelines cannot establish precise attacker dwell time. Original
+success/failure is not inferred. Source/port charts count native event records,
+including lifecycle; the protocol-interaction KPI counts request evidence only.
 
 ## Dashboard 2: AiConpot - SOC Operations
 
-ID: `conpot-dashboard-aiconpot-soc`
+ID: `conpot-dashboard-aiconpot-soc` — 22 panels, including navigation.
 
-The AiConpot view retains the same SOC hierarchy and adds the enhanced evidence:
+Eight readable KPI cards show ICS requests, source IPs, sessions, write operations,
+accepted writes, invalid requests, alarm observations and physics residuals.
+The rest shows GeoIP/ASN, activity over time, Modbus operations and targets,
+S7 targets, manipulation, AI errors, cache/provider availability, boiler trends
+and a seven-column investigation table with expandable raw evidence.
 
-- write/tamper KPIs and hacker-action timeline;
-- Modbus function codes and targeted registers/coils;
-- S7 DB, offset, and function analysis;
-- boiler temperature, pressure, and water-level impact;
-- alarm-event count plus AI p95 latency, error count, and token total;
-- AI success/error state and plant-state cache hit/miss;
-- a full-width correlated attacker, protocol, action, alarm, model, and
-  session investigation stream.
+Accepted Writes counts only `ics_request` records with `ics.write_accepted=true`;
+related action/state records are excluded. S7 may log per item, so this is not a
+packet or incident count. Alarm observations are samples while a threshold is
+active, not distinct incidents. AI errors alone are not LLM security failures.
 
-The request KPI is deliberately restricted to `ics_request` events, rather than counting operational AI/cache records. New panels cover accepted writes, invalid requests, ASN sources, pipeline p95 ingest delay, low-rate plant observations, physics residual violations, cache-provider availability, and transform-backed attacker sessions/sources.
+The boiler chart has separate temperature (°C), pressure (bar) and water-level (%)
+scales, with dashed alarm thresholds. It shows bucket means of recorded plant
+observations; gaps and empty results are not invented as zero. It follows dashboard
+filters, so selecting a source may omit unattributed background observations.
+Cache misses still serve cached state. `AI available=false` is useful evidence
+that deterministic physics is serving without an available AI client.
 
-Queries accept legacy AiConpot events that predate `deployment.variant`; newly
-ingested records are explicitly tagged `deployment.variant=ai`.
+Both SOC pages default to their own variant plus `soc.evidence: recorded`.
+For preview, change only `recorded` to `demo` in the KQL bar. Private Docker IPs
+have no meaningful GeoIP/ASN location; empty attribution panels are expected.
+GeoIP identifies the observed network address, not a person behind a proxy/VPN.
+Presentation-only runtime fields add readable operation, target, change and result
+labels; raw fields remain available in expanded rows.
 
 ## Dashboard 3: Original Conpot vs AiConpot - Benchmark
 
-ID: `conpot-dashboard-comparative-benchmark`
+ID: `conpot-dashboard-comparative-benchmark` — 15 panels.
 
-This is a research dashboard, not an operational SOC view. It reads controlled
-summaries from `metrics-conpot.benchmark-default` (and legacy
-`conpot-benchmarks-*` during migration) and compares:
+The bachelor-thesis view contains a short evidence guide, measured requests,
+trial summaries, failures, demo-row count, side-by-side p50/p95/throughput/success
+charts, CPU/memory, validation/physics status, trial results, provenance and
+an RQ1–RQ4 evidence-coverage table. SOC performance cards were retired.
 
-- request count, success rate, and throughput;
-- p50, p95, and p99 protocol response latency;
-- CPU and memory utilization;
-- failed requests, timeouts, protocol errors, and validation/physics status;
-- direct paired AiConpot latency, throughput, CPU, and memory deltas;
-- run-to-run p95 latency;
-- experiment, protocol, operation, workload, and concurrency details;
-- runner/Git/host/container/upstream/AI reproducibility provenance.
+The default filter is `benchmark.synthetic: false`. Select one experiment,
+protocol/workload and concurrency before interpreting results. The chart values
+are means of per-trial summaries, including p50/p95, not pooled percentiles.
+CPU/memory panels require resource samples. An empty resource panel is not zero.
+Smoke/review experiments must also be excluded from thesis exports.
 
-It also shows arithmetic mean/stddev/95% confidence intervals, mean overhead, and independent-sample Cohen's d. Request-sample panels expose latency distribution, timeline, and individual outcomes; this stream has a shorter retention than summaries.
+The benchmark data view excludes `conpot-benchmarks-samples-*`, so raw samples
+cannot mix into summary charts. Full statistical/sample evidence remains stored
+under the existing retention policy without adding visible statistical panels.
+See [BENCHMARKING.md](BENCHMARKING.md) for procedures and research limitations.
 
-The dashboard carries a visible synthetic-evidence warning and seven controls:
-Experiment, Synthetic, Variant, Protocol, Operation, Workload, and Concurrency.
-Set Synthetic to `false` and select one experiment plus matching workload
-dimensions before a thesis export. Performance values must come from the
-bundled paired workload runner; AI inference latency is not protocol response
-latency. The runner measures validated Modbus FC4 and S7comm connection/PDU
-negotiation workloads and validates AiConpot's Modbus/S7 process consistency
-before measurement. Run `python benchmark_conpot.py --requests 1000
---concurrency 10 --rounds 3` and see `BENCHMARKING.md` for the exact method and
-NDJSON contract.
+## Field and leftover-data review
+
+Discover's Available, Empty and Meta fields are field groups, not index counts.
+Empty fields may be reserved by the schema, absent in a selected variant/time
+range, or depend on an inactive AI provider. They are not automatically obsolete.
+Deleting a mapping is not a safe way to clean the Discover sidebar.
+
+The 2026-09-05 review removed one obsolete historical mock index, rebuilt the two
+current demo indices with current mappings, and removed two failed, empty,
+unused entity transforms/indices after backup. All four real data streams and
+system indices were retained. The bootstrap now leaves the optional entity
+transforms absent unless `--with-transforms` is passed. Their existing count
+mappings still require correction before they should be enabled.
+
+Run `python kibana/audit_dashboard_data.py` for a read-only source/live, field-type,
+reference and ingestion audit. Its detailed JSON report goes to ignored
+`data/benchmark/dashboard-review-audit.json`.
+
+## Activity warnings and dark presentation
+
+SOC activity strips are native Kibana Vega visualizations, not enabled SIEM
+detection rules. They use a fixed `now-5m` to `now` window over non-mock records,
+independent of the dashboard's historical time picker and source/protocol filters.
+This is stated on the panel. Normal activity is teal, invalid requests amber,
+and manipulation/alarm observations red; zero is neutral, not a green health
+certificate. AiConpot also displays plant telemetry as fresh when its most
+recent recorded observation is at most 90 seconds old, stale when older, and no
+data when absent. The HMI independently marks its persisted process state stale
+after six seconds without a physics update.
+The strip needs an open, refreshing dashboard. Logs continue to be collected
+while the browser is closed; no notification, acknowledgement, sound, blocking,
+or background alert record is created. All eight detection rules stay disabled.
+
+Enable the native dark theme explicitly for the current Kibana space:
+
+```powershell
+python kibana/import_dashboards.py --no-legacy-cleanup --skip-detection-rules --dark-mode
+```
+
+This changes only the space theme setting, not other Kibana preferences. New
+imports retain short titles, consistent spacing, seven-column investigation
+tables, and source/protocol controls. Before overwriting live saved objects,
+export a backup if there could be manual UI changes.
 
 ## Ingestion behavior
 
@@ -266,7 +310,9 @@ Logstash tails four exact paths:
 4. `/usr/share/logstash/ingest/benchmark/benchmark_samples.json`
 
 It must never use `*.json`: `factory_state.json` is a rewritten multi-line
-snapshot, not an NDJSON event stream.
+snapshot, not an NDJSON event stream. Logstash uses a bounded 512 MB persistent
+queue and 256 MB dead-letter queue in its existing data volume. Both honeypot
+containers also rotate their Docker stdout logs at 10 MB with three files.
 
 AiConpot and Original security evidence enters `logs-conpot.security-default`; low-rate Ai/cache/plant telemetry enters `metrics-aiconpot.telemetry-default`. Common fields
 include `deployment.variant`, `service.name`, `observer.*`, `source.*`,
@@ -305,6 +351,18 @@ docker compose logs dashboard-importer
 python test_modbus.py
 ```
 
+For a bounded wire-to-dashboard smoke with pump restoration:
+
+```powershell
+python -B kibana/verify_live_dashboards.py
+```
+
+It creates real authorized Modbus test traffic to both local honeypots, rejects
+an unsupported register write, restores the prior cooling-pump setting, verifies
+fresh ingestion and display fields, and checks the activity-strip queries. Test
+events are retained; do not call them Internet attacks. Invalid or unconfigured
+Modbus unit IDs now emit structured error evidence in both TCP and serial modes.
+
 For original Modbus, point the client at port 5021. For original S7comm, use
 port 1102. AiConpot retains 5020 and 102.
 
@@ -315,9 +373,8 @@ For live observability validation, confirm:
 3. no `_jsonparsefailure` documents appear;
 4. both index templates have the expected field types;
 5. exactly three dashboards import successfully;
-6. `benchmark_conpot.py` supplies validated Original/Ai rows for Modbus and
-   S7comm, and paired comparison/provenance panels populate for its
-   `experiment.id`.
+6. `benchmark_conpot.py` supplies validated, non-synthetic Original/Ai rows for
+   Modbus and S7comm, and the compact cards populate on the matching SOC views.
 
 ## Production hardening
 

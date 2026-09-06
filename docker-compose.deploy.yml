@@ -1,0 +1,17 @@
+# Dedicated-host policy overlay. The base file is already the complete suite;
+# this overlay adopts T-Pot-style unconditional restart behavior.
+services:
+  aiconpot:
+    restart: always
+
+  conpot-original:
+    restart: always
+
+  elasticsearch:
+    restart: always
+
+  logstash:
+    restart: always
+
+  kibana:
+    restart: always

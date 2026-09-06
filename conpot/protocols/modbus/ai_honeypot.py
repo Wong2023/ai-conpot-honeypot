@@ -54,7 +54,9 @@ if _client_key and not _client_key.startswith("YOUR_"):
 STATE_FILE = os.environ.get("STATE_FILE_PATH", "/data/factory_state.json")
 # Model is configurable via the setup wizard / .env; empty string falls back.
 AI_MODEL = os.environ.get("AI_MODEL") or "gpt-4o-mini"
-AI_COOLDOWN = 15.0  # Seconds between OpenAI calls; reads in between are served from cache
+AI_COOLDOWN = (
+    15.0  # Seconds between OpenAI calls; reads in between are served from cache
+)
 try:
     PLANT_TELEMETRY_INTERVAL = max(
         0.0, float(os.environ.get("CONPOT_PLANT_TELEMETRY_INTERVAL", "30"))
@@ -67,17 +69,10 @@ LAST_ATTACK_CONTEXT = None
 
 DEFAULT_STATE = {
     "holding_registers": {"40001": 0},
-    "analog_inputs": {
-        "30001": 24.5,
-        "30002": 1.0,
-        "30003": 75.0
-    },
-    "coils": {
-        "1": 0,
-        "2": 0
-    },
+    "analog_inputs": {"30001": 24.5, "30002": 1.0, "30003": 75.0},
+    "coils": {"1": 0, "2": 0},
     "last_update": time.time(),
-    "last_ai_update": 0
+    "last_ai_update": 0,
 }
 
 
@@ -167,9 +162,9 @@ def _compute_baseline_math(snap, dt):
 
     p = t * 0.04
     if t > 60.0:
-        w_level -= (dt * 0.01)
+        w_level -= dt * 0.01
     if w_pump == 1:
-        w_level += (dt * 0.15)
+        w_level += dt * 0.15
 
     return round(t, 1), round(max(0.0, p), 2), round(max(0.0, min(100.0, w_level)), 1)
 
@@ -364,19 +359,28 @@ def _trigger_ai_refresh(state, current_time, session_context=None):
     if client is None or AI_IN_FLIGHT:
         return False
     AI_IN_FLIGHT = True
+    # Capture elapsed plant time before persistence updates last_update.
+    time_delta = max(0.0, current_time - state.get("last_update", current_time))
     # Mark the attempt now: if the API is down we retry only after AI_COOLDOWN.
     state["last_ai_update"] = current_time
     save_permanent_state(state)
     snapshot = json.loads(json.dumps(state))
-    time_delta = max(0.0, current_time - state.get("last_update", current_time))
     threading.Thread(
-        target=_ai_refresh_worker, args=(snapshot, time_delta, session_context), daemon=True
+        target=_ai_refresh_worker,
+        args=(snapshot, time_delta, session_context),
+        daemon=True,
     ).start()
     return True
 
 
 def _log_cache_access(
-    state, current_time, last_ai_update, cache_stale, refresh_triggered, session_context, protocol
+    state,
+    current_time,
+    last_ai_update,
+    cache_stale,
+    refresh_triggered,
+    session_context,
+    protocol,
 ):
     """Emit one cache decision without changing the response path."""
     context = session_context or {}
@@ -401,7 +405,12 @@ def _log_cache_access(
 
 
 def process_hacker_action(
-    action_type, register, value=None, slave_id=1, session_context=None, record_cache=True
+    action_type,
+    register,
+    value=None,
+    slave_id=1,
+    session_context=None,
+    record_cache=True,
 ):
     with STATE_LOCK:
         PLANT_STATE = load_permanent_state()
@@ -424,7 +433,9 @@ def process_hacker_action(
                 save_permanent_state(PLANT_STATE)
 
                 target_name = (
-                    "Cooling Pump (Coil 1)" if register == "1" else "Water Feed Pump (Coil 2)"
+                    "Cooling Pump (Coil 1)"
+                    if register == "1"
+                    else "Water Feed Pump (Coil 2)"
                 )
                 details = f"Pump coil {register} set to {value}. AI reaction queued."
                 print(f" [HACKER ACTION] {details}", flush=True)
@@ -442,14 +453,14 @@ def process_hacker_action(
                     details=details,
                     plant_state=get_plant_state_snapshot(PLANT_STATE),
                 )
-                _record_attack_context(
-                    action_event, session_id, "modbus", target_name
-                )
+                _record_attack_context(action_event, session_id, "modbus", target_name)
                 log_plant_state_change(
                     session_id=session_id,
                     plant_state=get_plant_state_snapshot(PLANT_STATE),
                     details=f"{target_name} changed from {old_val} to {new_val}",
-                    source={"ip": src_ip, "port": src_port} if src_ip or src_port else None,
+                    source=(
+                        {"ip": src_ip, "port": src_port} if src_ip or src_port else None
+                    ),
                     network={"protocol": "modbus", "transport": "tcp"},
                 )
                 return f"{new_val:02X}"
@@ -551,10 +562,18 @@ def s7_apply_db_write(offset, raw_bytes, session_context=None):
         byte_off = offset + i
         if byte_off == 12:
             process_hacker_action(
-                "WRITE", "1", value=(b >> 0) & 1, slave_id=1, session_context=session_context
+                "WRITE",
+                "1",
+                value=(b >> 0) & 1,
+                slave_id=1,
+                session_context=session_context,
             )
             process_hacker_action(
-                "WRITE", "2", value=(b >> 1) & 1, slave_id=1, session_context=session_context
+                "WRITE",
+                "2",
+                value=(b >> 1) & 1,
+                slave_id=1,
+                session_context=session_context,
             )
             written = True
 
@@ -564,7 +583,9 @@ def s7_apply_db_write(offset, raw_bytes, session_context=None):
         start = max(offset, base)
         end = min(offset + len(raw_bytes), base + 4)
         if end - start == 4:
-            value = struct.unpack(">f", bytes(raw_bytes[start - offset : end - offset]))[0]
+            value = struct.unpack(
+                ">f", bytes(raw_bytes[start - offset : end - offset])
+            )[0]
             with STATE_LOCK:
                 state = load_permanent_state()
                 lo, hi = S7_SENSOR_CLAMP[reg]

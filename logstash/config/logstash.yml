@@ -1,6 +1,12 @@
-http.host: "0.0.0.0"
+api.http.host: "0.0.0.0"
 pipeline.workers: 2
 pipeline.batch.size: 125
 pipeline.batch.delay: 50
 pipeline.ordered: auto
+pipeline.buffer.type: direct
 log.level: info
+queue.type: persisted
+queue.max_bytes: 512mb
+queue.checkpoint.writes: 1024
+dead_letter_queue.enable: true
+dead_letter_queue.max_bytes: 256mb

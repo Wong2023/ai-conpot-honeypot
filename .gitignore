@@ -1,4 +1,10 @@
 ﻿.env
 *.log
+data/conpot_events.json
+data/original/*.json
+data/original/*.log
+data/benchmark/*.json
 __pycache__/
 .pytest_cache/
+.codex/
+_wizard_input.txt

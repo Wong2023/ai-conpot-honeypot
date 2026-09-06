@@ -21,7 +21,9 @@ sys.path.insert(0, PROJECT_ROOT)
 
 from kibana.import_dashboards import (
     LEGACY_SAVED_OBJECTS,
+    OBSOLETE_SAVED_OBJECTS,
     check_kibana_health,
+    configure_dark_mode,
     cleanup_legacy_saved_objects,
     import_saved_objects,
     install_detection_rules,
@@ -42,7 +44,7 @@ from kibana.seed_mock_data import (
 
 
 class TestMockDashboardData(unittest.TestCase):
-    """Verify the deterministic mock suite can populate all three dashboards."""
+    """Verify the deterministic mock suite can populate the SOC dashboards."""
 
     def setUp(self):
         self.now = datetime(2026, 8, 31, 12, 0, tzinfo=timezone.utc)
@@ -75,6 +77,23 @@ class TestMockDashboardData(unittest.TestCase):
         self.assertTrue(all("id" in document["event"] for document in payloads))
         self.assertTrue(
             all(document["@timestamp"].endswith("Z") for document in payloads)
+        )
+        writes = [
+            document
+            for document in payloads
+            if document["event_type"] == "ics_request"
+            and document["ics"]["action"] == "write"
+        ]
+        self.assertEqual(
+            {d["network"]["protocol"] for d in writes}, {"modbus", "s7comm"}
+        )
+        self.assertEqual({d["ics"]["write_accepted"] for d in writes}, {True, False})
+        self.assertTrue(
+            all(
+                d["ics"]["register_address"] in {1, 2}
+                for d in writes
+                if d["network"]["protocol"] == "modbus"
+            )
         )
 
     def test_benchmark_documents_cover_both_variants_and_required_metrics(self):
@@ -262,10 +281,48 @@ class TestDockerComposeConfiguration(unittest.TestCase):
         self.assertIn(
             "./logstash/pipeline:/usr/share/logstash/pipeline:ro", self.content
         )
-        self.assertIn("./logstash/config:/usr/share/logstash/config:ro", self.content)
+        self.assertIn(
+            "./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro",
+            self.content,
+        )
+        self.assertIn(
+            "./logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro",
+            self.content,
+        )
         self.assertIn("./data:/usr/share/logstash/ingest:ro", self.content)
         self.assertIn("logstash_sincedb:/usr/share/logstash/data", self.content)
         self.assertIn("condition: service_completed_successfully", self.content)
+        logstash_settings = os.path.join(
+            PROJECT_ROOT, "logstash", "config", "logstash.yml"
+        )
+        with open(logstash_settings, encoding="utf-8") as handle:
+            settings = handle.read()
+        self.assertIn("queue.type: persisted", settings)
+        self.assertIn("queue.max_bytes: 512mb", settings)
+        self.assertIn("dead_letter_queue.enable: true", settings)
+        self.assertIn("dead_letter_queue.max_bytes: 256mb", settings)
+        self.assertIn('api.http.host: "0.0.0.0"', settings)
+        self.assertIn("pipeline.buffer.type: direct", settings)
+
+    def test_hmi_is_private_and_ftp_uses_portable_default(self):
+        self.assertIn(
+            '"${AICONPOT_HMI_BIND_ADDRESS:-127.0.0.1}:${AICONPOT_HMI_PORT:-8080}:9999"',
+            self.content,
+        )
+        self.assertIn(
+            '"${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_FTP_PORT:-2120}:2121"',
+            self.content,
+        )
+        self.assertIn('max-size: "10m"', self.content)
+        self.assertIn('max-file: "3"', self.content)
+
+    def test_entity_transforms_are_explicitly_opt_in(self):
+        setup_path = os.path.join(PROJECT_ROOT, "elasticsearch", "setup_resources.py")
+        with open(setup_path, encoding="utf-8") as handle:
+            setup = handle.read()
+        self.assertIn("install_transforms=False", setup)
+        self.assertIn('"--with-transforms"', setup)
+        self.assertNotIn('"--no-start-transforms"', setup)
 
     def test_kibana_configuration(self):
         """Verify Kibana 8.17.0 port 5601, healthcheck, and ES connectivity."""
@@ -512,7 +569,9 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
         self.assertIn("/usr/share/logstash/data/.sincedb", self.conf)
         self.assertIn("/usr/share/logstash/data/.sincedb-original", self.conf)
         self.assertIn("/usr/share/logstash/data/.sincedb-benchmark", self.conf)
-        self.assertIn('codec => "json"', self.conf)
+        self.assertEqual(
+            self.conf.count("codec => json { ecs_compatibility => disabled }"), 4
+        )
 
         # Filter assertions
         self.assertIn("filter {", self.conf)
@@ -520,7 +579,11 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
         self.assertIn('target => "@timestamp"', self.conf)
         self.assertIn('target => "[event][start]"', self.conf)
         self.assertIn("geoip {", self.conf)
-        self.assertIn('target => "[source][geo]"', self.conf)
+        self.assertIn('target => "source"', self.conf)
+        self.assertIn('default_database_type => "ASN"', self.conf)
+        self.assertNotIn('fields => [ "asn", "as_org" ]', self.conf)
+        self.assertIn('event.set("[error]", { "message" => error.to_s })', self.conf)
+        self.assertIn("LogStash::Timestamp.new(Time.at(stamp.to_f).utc)", self.conf)
         self.assertIn('"[deployment][variant]" => "original"', self.conf)
         self.assertIn('"[deployment][variant]" => "ai"', self.conf)
         self.assertIn('event.set("[conpot][request_raw]"', self.conf)
@@ -596,7 +659,7 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         )
 
     def test_index_pattern_present(self):
-        """Verify migration-safe Data Views for streams, legacy, and entities."""
+        """Verify only the data views used by the three dashboards."""
         index_patterns = {
             o.get("id"): o for o in self.objects if o.get("type") == "index-pattern"
         }
@@ -605,10 +668,7 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             {
                 "conpot-events-view",
                 "aiconpot-telemetry-view",
-                "conpot-sessions-view",
-                "conpot-sources-view",
                 "conpot-benchmarks-view",
-                "conpot-benchmark-samples-view",
             },
         )
         self.assertEqual(
@@ -617,7 +677,7 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         )
         self.assertEqual(
             index_patterns["conpot-benchmarks-view"]["attributes"]["title"],
-            "metrics-conpot.benchmark-*,conpot-benchmarks-*",
+            "metrics-conpot.benchmark-*,conpot-benchmarks-*,-conpot-benchmarks-samples-*",
         )
         self.assertEqual(
             index_patterns["aiconpot-telemetry-view"]["attributes"]["title"],
@@ -629,7 +689,7 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         )
 
     def test_exactly_three_dashboards_present(self):
-        """Verify the two professional SOC views and one research dashboard."""
+        """Verify the final product contains two SOC views and a focused benchmark workbench."""
         dashboards = {
             o.get("id"): o for o in self.objects if o.get("type") == "dashboard"
         }
@@ -642,23 +702,185 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             },
         )
         expected = {
-            "conpot-dashboard-original-soc": ("Original Conpot - SOC Operations", 18),
-            "conpot-dashboard-aiconpot-soc": ("AiConpot - SOC Operations", 28),
+            "conpot-dashboard-original-soc": ("Original Conpot - SOC Operations", 14),
+            "conpot-dashboard-aiconpot-soc": ("AiConpot - SOC Operations", 22),
             "conpot-dashboard-comparative-benchmark": (
                 "Original Conpot vs AiConpot - Benchmark",
-                28,
+                15,
             ),
         }
         for object_id, (title, panel_count) in expected.items():
             dashboard_object = dashboards[object_id]
             self.assertEqual(dashboard_object["attributes"]["title"], title)
             self.assertTrue(dashboard_object["attributes"]["timeRestore"])
-            self.assertEqual(dashboard_object["attributes"]["timeFrom"], "now-7d")
+            is_benchmark = object_id.endswith("comparative-benchmark")
+            self.assertEqual(
+                dashboard_object["attributes"]["timeFrom"],
+                "now-7d" if is_benchmark else "now-24h",
+            )
+            self.assertEqual(
+                dashboard_object["attributes"]["refreshInterval"]["pause"], is_benchmark
+            )
             self.assertEqual(dashboard_object["attributes"]["timeTo"], "now")
             self.assertEqual(
                 len(json.loads(dashboard_object["attributes"]["panelsJSON"])),
                 panel_count,
             )
+
+    def test_ai_dashboard_keeps_approved_security_and_physics_panels(self):
+        """Keep the user-approved security and physical-consistency evidence."""
+        dashboard_object = next(
+            item
+            for item in self.objects
+            if item.get("id") == "conpot-dashboard-aiconpot-soc"
+        )
+        panel_ids = {ref["id"] for ref in dashboard_object["references"]}
+        removed = {
+            "ai-total-tokens",
+            "ai-p95-ingest-delay",
+            "ai-protocol-distribution",
+            "ai-engine-status",
+            "ai-cache-availability",
+            "ai-session-summary",
+            "ai-source-summary",
+            "ai-p95-latency",
+        }
+        self.assertFalse(panel_ids.intersection(removed))
+        self.assertFalse(removed.intersection({item["id"] for item in self.objects}))
+        self.assertTrue(
+            {
+                "ai-threat-map",
+                "ai-top-asns",
+                "ai-ai-errors",
+                "ai-accepted-writes",
+                "ai-physics-violations",
+                "ai-plant-state",
+                "ai-investigation-stream",
+            }.issubset(panel_ids)
+        )
+
+    def test_dashboard_layouts_have_no_overlapping_panels(self):
+        """Repacking a dashboard must preserve valid, non-overlapping grid cells."""
+        for item in self.objects:
+            if item.get("type") != "dashboard":
+                continue
+            occupied = set()
+            for panel in json.loads(item["attributes"]["panelsJSON"]):
+                grid = panel["gridData"]
+                self.assertGreater(grid["w"], 0)
+                self.assertGreater(grid["h"], 0)
+                self.assertGreaterEqual(grid["x"], 0)
+                self.assertGreaterEqual(grid["y"], 0)
+                self.assertLessEqual(grid["x"] + grid["w"], 48)
+                cells = {
+                    (x, y)
+                    for x in range(grid["x"], grid["x"] + grid["w"])
+                    for y in range(grid["y"], grid["y"] + grid["h"])
+                }
+                self.assertFalse(occupied.intersection(cells), item["id"])
+                occupied.update(cells)
+
+    def test_original_uses_native_evidence_and_keeps_geo_asn(self):
+        by_id = {o["id"]: o for o in self.objects}
+        panels = {r["id"] for r in by_id["conpot-dashboard-original-soc"]["references"]}
+        removed = {
+            "orig-total-events",
+            "orig-event-types",
+            "orig-request-outcomes",
+            "orig-failed-events",
+            "orig-session-summary",
+            "orig-source-summary",
+        }
+        self.assertFalse(panels & removed)
+        self.assertFalse(removed.intersection(by_id))
+        self.assertTrue(
+            {
+                "orig-top-asns",
+                "orig-threat-map",
+                "orig-recent-activity",
+                "orig-connection-lifecycle",
+            }.issubset(panels)
+        )
+        columns = by_id["orig-investigation-stream"]["attributes"]["columns"]
+        self.assertEqual(len(columns), 7)
+        self.assertNotIn("event.outcome", columns)
+        self.assertIn("event_type", columns)
+
+    def test_investigation_has_display_helpers_not_diagnostic_clutter(self):
+        by_id = {o["id"]: o for o in self.objects}
+        columns = by_id["ai-investigation-stream"]["attributes"]["columns"]
+        self.assertEqual(len(columns), 7)
+        self.assertIn("soc.change", columns)
+        self.assertNotIn("session.id", columns)
+        runtime = json.loads(
+            by_id["conpot-events-view"]["attributes"]["runtimeFieldMap"]
+        )
+        self.assertTrue(
+            {"soc.operation", "soc.target", "soc.change", "soc.result"}.issubset(
+                runtime
+            )
+        )
+        self.assertIn("code == 5", runtime["soc.target"]["script"]["source"])
+        for field in runtime.values():
+            self.assertEqual(field["type"], "keyword")
+
+    def test_activity_strips_are_fixed_window_live_only_not_rules(self):
+        from kibana.soc_views import activity_spec
+
+        for variant in ("ai", "original"):
+            spec = activity_spec(variant)
+            body = spec["data"][0]["url"]["body"]
+            self.assertEqual(
+                body["query"]["bool"]["filter"],
+                [{"term": {"deployment.variant": variant}}],
+            )
+            self.assertIn(
+                {"wildcard": {"_index": "*mock*"}}, body["query"]["bool"]["must_not"]
+            )
+            for condition in body["aggs"]["signals"]["filters"]["filters"]:
+                self.assertIn(
+                    {"range": {"@timestamp": {"gte": "now-5m", "lte": "now"}}},
+                    condition["bool"]["filter"],
+                )
+            self.assertIn("last_received", body["aggs"])
+            self.assertIn("last_plant_observation", body["aggs"])
+            if variant == "ai":
+                self.assertIn("Plant telemetry: FRESH", json.dumps(spec))
+        rules_path = os.path.join(
+            PROJECT_ROOT, "kibana", "detection_rules", "aiconpot_rules.json"
+        )
+        with open(rules_path, encoding="utf-8") as handle:
+            self.assertTrue(all(not rule["enabled"] for rule in json.load(handle)))
+
+    def test_serial_invalid_unit_requests_are_structured(self):
+        from conpot.protocols.modbus import slave_db
+
+        databank = slave_db.SlaveBase(None)
+        context = {
+            "session_id": "serial-invalid-unit",
+            "src_ip": "192.0.2.10",
+            "src_port": 40000,
+            "dst_ip": "192.0.2.20",
+            "dst_port": 5020,
+        }
+        for unit_id in (5, 248):
+            query = MagicMock()
+            query.parse_request.return_value = (unit_id, b"\x04\x00\x00\x00\x01")
+            query.build_response.side_effect = lambda response: response
+            with (
+                self.subTest(unit_id=unit_id),
+                patch.object(slave_db, "log_ics_request") as structured_log,
+            ):
+                response, _ = databank.handle_request(
+                    query, b"request", "serial", context
+                )
+                self.assertIsNotNone(response)
+                structured_log.assert_called_once()
+                fields = structured_log.call_args.kwargs
+                self.assertEqual(fields["unit_id"], unit_id)
+                self.assertEqual(fields["request_type"], "ERROR")
+                self.assertTrue(fields["extra"]["is_error"])
+                self.assertFalse(fields["extra"]["address_valid"])
 
     def test_visualizations_and_searches_integrity(self):
         """Every dashboard panel and saved-object data view reference resolves."""
@@ -681,7 +903,6 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
     def test_dashboard_queries_keep_soc_variants_separate(self):
         original_objects = []
         ai_objects = []
-        benchmark_objects = []
         for path in self.ndjson_paths:
             with open(path, "r", encoding="utf-8") as handle:
                 content = handle.read()
@@ -689,74 +910,82 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
                 original_objects.append(content)
             elif path.endswith("unified_operations.ndjson"):
                 ai_objects.append(content)
-            elif path.endswith("comparative_benchmark.ndjson"):
-                benchmark_objects.append(content)
         self.assertIn("deployment.variant: original", original_objects[0])
-        self.assertIn("orig-request-outcomes", original_objects[0])
+        self.assertIn("orig-connection-lifecycle", original_objects[0])
+        self.assertNotIn("benchmark_result", original_objects[0])
+        self.assertNotIn("original-benchmark-p95", original_objects[0])
         self.assertIn("deployment.variant: ai", ai_objects[0])
         self.assertIn("ICS_TAMPER_ATTACK", ai_objects[0])
         self.assertIn("ICS_WRITE_ATTACK", ai_objects[0])
         for object_id in (
             "ai-alarm-events",
-            "ai-p95-latency",
             "ai-ai-errors",
-            "ai-total-tokens",
+            "ai-accepted-writes",
+            "ai-physics-violations",
+            "ai-cache-health",
         ):
             self.assertIn(object_id, ai_objects[0])
-        self.assertIn("conpot-benchmarks-view", benchmark_objects[0])
-        self.assertIn("experiment.id", benchmark_objects[0])
+
+    def test_benchmark_evidence_defaults_and_aggregation_meaning(self):
+        by_id = {o["id"]: o for o in self.objects}
+        dashboard = by_id["conpot-dashboard-comparative-benchmark"]["attributes"]
+        query = json.loads(dashboard["kibanaSavedObjectMeta"]["searchSourceJSON"])[
+            "query"
+        ]["query"]
+        self.assertEqual(query, "benchmark.synthetic: false")
+        for suffix in ("p50", "p95", "throughput", "success", "cpu", "memory"):
+            obj = by_id[f"bench-{suffix}-compare"]
+            state = json.loads(obj["attributes"]["visState"])
+            self.assertEqual(state["aggs"][0]["type"], "avg")
+            self.assertEqual(state["aggs"][1]["params"]["field"], "benchmark.condition")
+            self.assertEqual(state["params"]["seriesParams"][0]["mode"], "normal")
+            self.assertIn("per-trial", obj["attributes"]["description"])
+            if suffix in {"cpu", "memory"}:
+                self.assertIn(
+                    "resource_sample_count > 0",
+                    obj["attributes"]["kibanaSavedObjectMeta"]["searchSourceJSON"],
+                )
         self.assertIn(
-            "Synthetic demo records are not thesis evidence", benchmark_objects[0]
+            "not timed", by_id["bench-research-coverage"]["attributes"]["description"]
         )
-        self.assertIn("comparison.latency_p95_overhead_percent", benchmark_objects[0])
-        self.assertIn("provenance.git_commit", benchmark_objects[0])
+        for name in ("original", "ai"):
+            self.assertNotIn(f"{name}-benchmark-p95", by_id)
 
-    def test_ai_latency_panel_uses_a_real_percentile_aggregation(self):
-        visualization = next(
-            item for item in self.objects if item.get("id") == "ai-p95-latency"
-        )
-        state = json.loads(visualization["attributes"]["visState"])
-        self.assertEqual(state["type"], "table")
-        self.assertEqual(state["aggs"][0]["type"], "percentiles")
-        self.assertEqual(state["aggs"][0]["params"]["percents"], [95])
-        self.assertEqual(state["aggs"][0]["params"]["field"], "ai.latency_ms")
+    def test_accepted_writes_exclude_related_action_records(self):
+        obj = next(o for o in self.objects if o["id"] == "ai-accepted-writes")
+        query = json.loads(
+            obj["attributes"]["kibanaSavedObjectMeta"]["searchSourceJSON"]
+        )["query"]["query"]
+        self.assertIn("event_type: ics_request and ics.write_accepted: true", query)
+        self.assertNotIn("hacker_action", query)
 
-    def test_benchmark_dashboard_has_research_controls(self):
-        dashboard_object = next(
-            item
-            for item in self.objects
-            if item.get("id") == "conpot-dashboard-comparative-benchmark"
-        )
-        controls = json.loads(
-            dashboard_object["attributes"]["controlGroupInput"]["panelsJSON"]
-        )
-        self.assertEqual(
-            {control["explicitInput"]["fieldName"] for control in controls.values()},
-            {
-                "experiment.id",
-                "benchmark.synthetic",
-                "deployment.variant",
-                "benchmark.protocol",
-                "benchmark.operation",
-                "benchmark.workload",
-                "benchmark.concurrency",
-            },
-        )
-        self.assertTrue(
-            all(
-                control["explicitInput"]["dataViewId"] == "conpot-benchmarks-view"
-                for control in controls.values()
-            )
-        )
+    def test_only_relevant_runtime_helpers_on_benchmark_and_telemetry(self):
+        by_id = {o["id"]: o for o in self.objects}
+        for view, expected in {
+            "conpot-benchmarks-view": {"soc.evidence", "benchmark.condition"},
+            "aiconpot-telemetry-view": {"soc.evidence"},
+        }.items():
+            fields = json.loads(by_id[view]["attributes"]["runtimeFieldMap"])
+            self.assertEqual(set(fields), expected)
 
     def test_legacy_cleanup_ids_do_not_overlap_current_bundle(self):
         current = {(item["type"], item["id"]) for item in self.objects}
         self.assertEqual(len(LEGACY_SAVED_OBJECTS), 24)
-        self.assertFalse(current.intersection(LEGACY_SAVED_OBJECTS))
+        self.assertFalse(current.intersection(OBSOLETE_SAVED_OBJECTS))
 
 
 class TestKibanaImportScript(unittest.TestCase):
     """Verifies kibana/import_dashboards.py functionality and error handling."""
+
+    @patch("urllib.request.urlopen")
+    def test_dark_theme_changes_only_the_requested_setting(self, mock_urlopen):
+        mock_urlopen.return_value.__enter__.return_value.read.return_value = b"{}"
+        configure_dark_mode("http://localhost:5601")
+        request = mock_urlopen.call_args.args[0]
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(
+            json.loads(request.data), {"changes": {"theme:darkMode": True}}
+        )
 
     @patch("urllib.request.urlopen")
     def test_check_kibana_health_success(self, mock_urlopen):
@@ -806,8 +1035,8 @@ class TestKibanaImportScript(unittest.TestCase):
 
         deleted = cleanup_legacy_saved_objects("http://localhost:5601")
 
-        self.assertEqual(deleted, len(LEGACY_SAVED_OBJECTS))
-        self.assertEqual(mock_urlopen.call_count, len(LEGACY_SAVED_OBJECTS))
+        self.assertEqual(deleted, len(OBSOLETE_SAVED_OBJECTS))
+        self.assertEqual(mock_urlopen.call_count, len(OBSOLETE_SAVED_OBJECTS))
         for call in mock_urlopen.call_args_list:
             request = call.args[0]
             self.assertEqual(request.get_method(), "DELETE")

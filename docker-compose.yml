@@ -9,13 +9,16 @@ services:
       dockerfile: Dockerfile
     container_name: aiconpot-honeypot
     ports:
-      - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_HMI_PORT:-8080}:9999"
+      # Keep the unauthenticated HMI on the management interface by default.
+      - "${AICONPOT_HMI_BIND_ADDRESS:-127.0.0.1}:${AICONPOT_HMI_PORT:-8080}:9999"
       - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_S7_PORT:-102}:10201"
       - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_MODBUS_PORT:-5020}:5020"
       - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_SNMP_PORT:-161}:16100/udp"
       - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_BACNET_PORT:-47808}:47808/udp"
       - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_IPMI_PORT:-623}:6230/udp"
-      - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_FTP_PORT:-21}:2121"
+      # A high laptop default avoids common host FTP-service conflicts. A
+      # dedicated sensor can explicitly set AICONPOT_FTP_PORT=21.
+      - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_FTP_PORT:-2120}:2121"
       - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_TFTP_PORT:-69}:6969/udp"
       - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_ENIP_PORT:-44818}:44818"
     env_file:
@@ -38,6 +41,11 @@ services:
       retries: 8
       start_period: 45s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - aiconpot-net
 
@@ -69,6 +77,11 @@ services:
       retries: 8
       start_period: 45s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - original-conpot-net
 
@@ -103,7 +116,10 @@ services:
       LS_JAVA_OPTS: -Xms256m -Xmx256m
     volumes:
       - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
-      - ./logstash/config:/usr/share/logstash/config:ro
+      # Mount only our settings file so the image keeps its bundled JVM and
+      # logging configuration files.
+      - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ./logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
       - ./data:/usr/share/logstash/ingest:ro
       - logstash_sincedb:/usr/share/logstash/data
     depends_on:

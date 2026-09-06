@@ -123,26 +123,39 @@ summaries and provenance for thesis evidence.
 
 ## Dashboard use
 
-Open `Original Conpot vs AiConpot - Benchmark`. Its warning panel is a
-methodological guardrail, not a substitute for checking the data. For thesis
-exports:
+Open `Original Conpot vs AiConpot - Benchmark`. It has 15 focused panels.
+For thesis exports:
 
-1. Set `Synthetic` to `false`.
-2. Select one `Experiment`.
-3. Select a matching protocol, operation, workload, and concurrency.
-4. Confirm validation failures and request failures are zero.
-5. Confirm Original and AiConpot rows have matching round metadata.
-6. Export the result and provenance tables together.
+1. Keep `benchmark.synthetic: false` in the KQL bar.
+2. Select one `Experiment`; exclude experiments named smoke, demo or review.
+3. Select matching protocol, workload and concurrency. The compact chart labels
+   use `C1`, `C5`, etc. for concurrent clients; expanded rows retain exact workloads.
+4. Confirm zero failed requests and passing validation. Original physics is
+   `not_applicable`, because the stock baseline does not implement the Ai plant.
+5. Check matching rounds, request counts, warm-up and environment metadata.
+6. Export trial results and provenance together. Do not hide failed trials.
 
-The paired overhead cards are calculated only from AiConpot rows whose
-`comparison.pair_complete` is true. A positive latency/CPU/memory value means
-AiConpot used more than Original; a negative throughput change means AiConpot
-completed fewer requests per second.
+Charts compare Original and Ai side by side. Values are **means of per-trial
+summaries**, including p50/p95: they are not pooled request percentiles. Grouping
+keeps protocols/workloads/concurrency separate, but experiment selection is still
+required. CPU and memory include only trials with resource samples; an empty
+panel means no eligible samples, not zero resource use. The request-sample stream
+remains available for later analysis and retains its existing 30-day policy.
 
-For layout work only, `python kibana/seed_mock_data.py` creates 24 clearly
-labelled synthetic rows under `experiment.id=mock-suite-v1`. They include both
-protocols, quality states, paired deltas, and visible failures so every panel
-can be reviewed. They must never be cited as thesis results.
+The page covers protocol performance, response validation, the Ai consistency
+preflight, resources and provenance. Its final table maps these to RQ1–RQ4 and
+identifies evidence still needed: dwell/fingerprinting scenarios, adversarial LLM
+tests, operator review, actual billing and a deployment/control checklist.
+Dashboards do not establish deception, adversarial robustness or compliance by
+themselves. Advanced statistics remain in stored documents, not extra dashboards.
+
+For layout review, run `python kibana/seed_mock_data.py --dashboards-only`, then
+replace the benchmark KQL with `benchmark.synthetic: true`. This refreshes only
+versioned demo events and the 24 summary rows in `mock-suite-v1`; it does not
+create entity-summary or request-sample preview indices. The Demo rows card
+makes synthetic results visible. Restore `false` before collecting/exporting
+research evidence. Generated data stays in local Elasticsearch and ignored
+runtime files; the NDJSON dashboard bundles contain definitions only.
 
 ## Remaining experiment modules
 

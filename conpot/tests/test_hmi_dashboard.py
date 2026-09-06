@@ -21,6 +21,7 @@ import unittest
 import urllib.error
 import urllib.request
 from http.server import HTTPServer
+from unittest.mock import patch
 
 from conpot.core.unified_logger import (
     log_ai_telemetry,
@@ -52,27 +53,31 @@ class TestHMIDashboardServer(unittest.TestCase):
         ai_honeypot.STATE_FILE = cls.state_file
 
         # Initialize clean state file
-        save_permanent_state({
-            "holding_registers": {"40001": 0},
-            "analog_inputs": {
-                "30001": 72.4,
-                "30002": 2.90,
-                "30003": 68.5,
-            },
-            "coils": {
-                "1": 1,
-                "2": 0,
-            },
-            "last_update": time.time(),
-            "last_ai_update": time.time(),
-        })
+        save_permanent_state(
+            {
+                "holding_registers": {"40001": 0},
+                "analog_inputs": {
+                    "30001": 72.4,
+                    "30002": 2.90,
+                    "30003": 68.5,
+                },
+                "coils": {
+                    "1": 1,
+                    "2": 0,
+                },
+                "last_update": time.time(),
+                "last_ai_update": time.time(),
+            }
+        )
 
         # Start an ephemeral test HTTP server on port 0 (OS picks a free port)
         cls.httpd = HTTPServer(("127.0.0.1", 0), SCADAHttpHandler)
         cls.port = cls.httpd.server_port
         cls.base_url = f"http://127.0.0.1:{cls.port}"
 
-        cls.server_thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
+        cls.server_thread = threading.Thread(
+            target=cls.httpd.serve_forever, daemon=True
+        )
         cls.server_thread.start()
         time.sleep(0.1)
 
@@ -129,6 +134,9 @@ class TestHMIDashboardServer(unittest.TestCase):
         self.assertIn("fetchEvents", html)
         self.assertIn("fetchAiMetrics", html)
         self.assertIn("fetchThesisEval", html)
+        self.assertIn("plantFreshnessStatus", html)
+        self.assertIn("data.state_fresh", html)
+        self.assertIn("UNAVAILABLE", html)
 
     def test_api_state_endpoint(self):
         status, headers, body = self._get("/api/state")
@@ -147,6 +155,9 @@ class TestHMIDashboardServer(unittest.TestCase):
         self.assertEqual(data["feed_pump"], 0)
         self.assertEqual(data["cooling_pump_status"], "RUNNING")
         self.assertEqual(data["feed_pump_status"], "STOPPED")
+        self.assertTrue(data["state_fresh"])
+        self.assertLessEqual(data["state_age_seconds"], 6.0)
+        self.assertEqual(data["freshness_threshold_seconds"], 6.0)
 
         # Check gauge metrics
         gauges = data["gauges"]
@@ -163,6 +174,23 @@ class TestHMIDashboardServer(unittest.TestCase):
         self.assertIn("30003", data["analog_inputs"])
         self.assertEqual(data["coils"]["1"], 1)
         self.assertEqual(data["coils"]["2"], 0)
+
+    def test_api_state_marks_stale_process_state(self):
+        stale_state = {
+            "analog_inputs": {"30001": 50.0, "30002": 2.0, "30003": 70.0},
+            "coils": {"1": 0, "2": 0},
+            "last_update": time.time() - 30,
+        }
+        with patch(
+            "conpot.protocols.modbus.slave.load_permanent_state",
+            return_value=stale_state,
+        ):
+            status, _, body = self._get("/api/state")
+
+        self.assertEqual(status, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertFalse(data["state_fresh"])
+        self.assertGreaterEqual(data["state_age_seconds"], 29.0)
 
     def test_api_events_endpoint(self):
         # Emit a sample ICS request and hacker action
@@ -308,20 +336,22 @@ class TestHMIDashboardServer(unittest.TestCase):
 
     def test_dynamic_alarm_state_update(self):
         # Update plant state to trigger a critical overpressure and high temp alarm
-        save_permanent_state({
-            "holding_registers": {"40001": 0},
-            "analog_inputs": {
-                "30001": 92.5,
-                "30002": 3.70,
-                "30003": 8.0,
-            },
-            "coils": {
-                "1": 0,
-                "2": 0,
-            },
-            "last_update": time.time(),
-            "last_ai_update": time.time(),
-        })
+        save_permanent_state(
+            {
+                "holding_registers": {"40001": 0},
+                "analog_inputs": {
+                    "30001": 92.5,
+                    "30002": 3.70,
+                    "30003": 8.0,
+                },
+                "coils": {
+                    "1": 0,
+                    "2": 0,
+                },
+                "last_update": time.time(),
+                "last_ai_update": time.time(),
+            }
+        )
 
         status, headers, body = self._get("/api/state")
         self.assertEqual(status, 200)

@@ -1,16 +1,25 @@
 .github
+.git
 .vscode
 .coveragerc
+.codex
+.env
+.env.*
 .gitignore
 .landscape.yaml
 .travis.yaml
 .venv
 .pytest_cache
+data
+junit
+htmlcov
 
 **/__pycache__
+**/*.pyc
 
 Changelog.txt
 docker-compose.xml
 Dockerfile
+Dockerfile.*
 LICENSE.txt
 Makefile

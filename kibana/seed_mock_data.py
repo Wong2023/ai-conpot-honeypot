@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed deterministic, mock-only telemetry for all three Kibana dashboards.
+"""Seed deterministic, mock-only telemetry for the three Kibana dashboards.
 
 The script never writes to a production-style index name. It uses versioned
 ``*-mock-*-v1`` indices, deterministic document IDs, and Elasticsearch's Bulk
@@ -55,9 +55,7 @@ SESSION_MOCK_DEFINITION = {
             "request_count": {"properties": {"doc_count": {"type": "long"}}},
             "write_count": {"properties": {"doc_count": {"type": "long"}}},
             "error_count": {"properties": {"doc_count": {"type": "long"}}},
-            "alarm_event_count": {
-                "properties": {"doc_count": {"type": "long"}}
-            },
+            "alarm_event_count": {"properties": {"doc_count": {"type": "long"}}},
         }
     },
     "aliases": {SESSION_ALIAS: {}},
@@ -86,9 +84,25 @@ SOURCES = [
     ("192.0.2.10", "Finland", "FI", 60.1699, 24.9384, 24940, "Hetzner Online GmbH"),
     ("192.0.2.43", "Singapore", "SG", 1.3521, 103.8198, 13335, "Cloudflare, Inc."),
     ("198.51.100.21", "Germany", "DE", 52.5200, 13.4050, 8075, "Microsoft Corporation"),
-    ("198.51.100.88", "United States", "US", 37.7749, -122.4194, 16509, "Amazon.com, Inc."),
+    (
+        "198.51.100.88",
+        "United States",
+        "US",
+        37.7749,
+        -122.4194,
+        16509,
+        "Amazon.com, Inc.",
+    ),
     ("203.0.113.17", "Netherlands", "NL", 52.3676, 4.9041, 14061, "DigitalOcean, LLC"),
-    ("203.0.113.91", "Japan", "JP", 35.6762, 139.6503, 45102, "Alibaba (US) Technology Co., Ltd."),
+    (
+        "203.0.113.91",
+        "Japan",
+        "JP",
+        35.6762,
+        139.6503,
+        45102,
+        "Alibaba (US) Technology Co., Ltd.",
+    ),
 ]
 
 
@@ -216,7 +230,8 @@ def build_ai_events(now=None):
         destination_port = 5020 if protocol == "modbus" else 10201
         timestamp = now - timedelta(minutes=(127 - sequence) * 2)
         document = event_context(sequence, timestamp, "ai", protocol, destination_port)
-        is_write = sequence % 4 == 0
+        is_write = sequence % 4 in (0, 1)
+        is_invalid = sequence % 13 == 0
         document.update(
             {
                 "event_type": "ics_request",
@@ -225,9 +240,26 @@ def build_ai_events(now=None):
                 "ics": {
                     "protocol": protocol,
                     "function_code": 5 if is_write else 4,
-                    "function_name": "Write" if is_write else "Read",
+                    "function_name": (
+                        ("WRITE_SINGLE_COIL" if is_write else "READ_INPUT_REGISTERS")
+                        if protocol == "modbus"
+                        else ("WRITE_VAR" if is_write else "READ_VAR")
+                    ),
                     "action": "write" if is_write else "read",
-                    "register_address": 30001 + (sequence % 3),
+                    "request_type": (
+                        "ERROR" if is_invalid else ("WRITE" if is_write else "READ")
+                    ),
+                    "write_accepted": (not is_invalid) if is_write else None,
+                    "address_valid": not is_invalid,
+                    "register_address": (
+                        (
+                            1 + (sequence // 4) % 2
+                            if is_write
+                            else 30001 + (sequence % 3)
+                        )
+                        if protocol == "modbus"
+                        else None
+                    ),
                     "register_count": 1,
                     "s7_db": 1 if protocol == "s7comm" else None,
                     "s7_offset": (sequence % 3) * 4 if protocol == "s7comm" else None,
@@ -235,15 +267,16 @@ def build_ai_events(now=None):
             }
         )
         document["event"]["action"] = "ics_write" if is_write else "ics_read"
+        document["event"]["outcome"] = "failure" if is_invalid else "success"
         documents.append((f"mock-ai-request-{sequence:03d}", document))
 
     targets = ["cooling_pump", "feed_pump", "temperature", "water_level"]
     for offset in range(24):
         sequence = 64 + offset
-        protocol = "modbus" if offset % 2 == 0 else "s7comm"
+        target = targets[offset % len(targets)]
+        protocol = "modbus" if "pump" in target else "s7comm"
         destination_port = 5020 if protocol == "modbus" else 10201
         timestamp = now - timedelta(minutes=(63 - offset) * 2)
-        target = targets[offset % len(targets)]
         document = event_context(sequence, timestamp, "ai", protocol, destination_port)
         document.update(
             {
@@ -260,9 +293,17 @@ def build_ai_events(now=None):
                     "function_code": 5,
                     "function_name": "Write",
                     "action": "write",
-                    "register_address": 30001 + (offset % 3),
+                    "register_address": (
+                        (1 if target == "cooling_pump" else 2)
+                        if protocol == "modbus"
+                        else None
+                    ),
                     "s7_db": 1 if protocol == "s7comm" else None,
-                    "s7_offset": (offset % 3) * 4 if protocol == "s7comm" else None,
+                    "s7_offset": (
+                        (0 if target == "temperature" else 8)
+                        if protocol == "s7comm"
+                        else None
+                    ),
                 },
                 "plant_state": plant_snapshot(sequence),
             }
@@ -392,7 +433,9 @@ def build_ai_events(now=None):
             "service": {"name": "ai-conpot"},
             "plant_state": snapshot,
             "plant_observation": {
-                "reason": "alarm_transition" if snapshot["alarm_active"] else "interval",
+                "reason": (
+                    "alarm_transition" if snapshot["alarm_active"] else "interval"
+                ),
                 "sequence": offset + 1,
                 "interval_seconds": 30.0,
                 "last_action": {
@@ -588,8 +631,7 @@ def build_benchmark_documents(now=None):
                         3,
                     ),
                     "latency_mean_overhead_percent": round(
-                        (ai["latency_mean_ms"] / original["latency_mean_ms"] - 1)
-                        * 100,
+                        (ai["latency_mean_ms"] / original["latency_mean_ms"] - 1) * 100,
                         3,
                     ),
                     "latency_cohens_d": 1.0,
@@ -661,9 +703,7 @@ def build_benchmark_sample_documents(now=None):
                     "concurrency": benchmark["concurrency"],
                     "transaction_id": benchmark["warmup_count"] + sample_number + 1,
                     "status": status,
-                    "latency_ms": round(
-                        benchmark["latency_p50_ms"] * multiplier, 6
-                    ),
+                    "latency_ms": round(benchmark["latency_p50_ms"] * multiplier, 6),
                     "synthetic": True,
                 },
                 "provenance": copy.deepcopy(summary["provenance"]),
@@ -878,7 +918,7 @@ def bulk_index(base_url, index_name, documents):
         raise RuntimeError(f"Bulk indexing failed for {len(failures)} documents")
 
 
-def seed(base_url):
+def seed(base_url, dashboards_only=False):
     version = request_json(base_url, "GET", "/")["version"]["number"]
     if not version.startswith("8."):
         raise RuntimeError(f"Expected Elasticsearch 8.x, found {version}")
@@ -902,6 +942,13 @@ def seed(base_url):
     )
     ensure_index(base_url, EVENT_INDEX, event_template, EVENT_ALIAS)
     ensure_index(base_url, BENCHMARK_INDEX, benchmark_template, BENCHMARK_ALIAS)
+    if dashboards_only:
+        now = datetime.now(timezone.utc)
+        event_documents = build_documents(now)
+        benchmark_documents = build_benchmark_documents(now)
+        bulk_index(base_url, EVENT_INDEX, event_documents)
+        bulk_index(base_url, BENCHMARK_INDEX, benchmark_documents)
+        return len(event_documents), len(benchmark_documents), 0, 0, 0
     ensure_index(
         base_url,
         BENCHMARK_SAMPLE_INDEX,
@@ -915,7 +962,9 @@ def seed(base_url):
     event_documents = build_documents(now)
     benchmark_documents = build_benchmark_documents(now)
     benchmark_sample_documents = build_benchmark_sample_documents(now)
-    session_documents, source_documents = build_entity_summary_documents(event_documents)
+    session_documents, source_documents = build_entity_summary_documents(
+        event_documents
+    )
     bulk_index(base_url, EVENT_INDEX, event_documents)
     bulk_index(base_url, BENCHMARK_INDEX, benchmark_documents)
     bulk_index(base_url, BENCHMARK_SAMPLE_INDEX, benchmark_sample_documents)
@@ -944,6 +993,11 @@ def parse_args(argv=None):
         action="store_true",
         help="Build and validate the documents without writing to Elasticsearch.",
     )
+    parser.add_argument(
+        "--dashboards-only",
+        action="store_true",
+        help="Refresh only SOC events and benchmark summaries; do not create unused entity/sample demo indices.",
+    )
     return parser.parse_args(argv)
 
 
@@ -967,7 +1021,7 @@ def main(argv=None):
         benchmark_sample_count,
         session_count,
         source_count,
-    ) = seed(args.url)
+    ) = seed(args.url, dashboards_only=args.dashboards_only)
     print(
         f"Seeded {event_count} event documents into {EVENT_INDEX} and "
         f"{benchmark_count} benchmark summaries into {BENCHMARK_INDEX}; "

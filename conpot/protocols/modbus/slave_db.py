@@ -18,14 +18,23 @@ try:
     )
     from modbus_tk import defines
 except ImportError:
+
     class Databank:
         def __init__(self):
             self._slaves = {}
+
         def get_slave(self, s_id):
             return self._slaves.get(s_id)
-    class DuplicatedKeyError(Exception): pass
-    class MissingKeyError(Exception): pass
-    class ModbusInvalidRequestError(Exception): pass
+
+    class DuplicatedKeyError(Exception):
+        pass
+
+    class MissingKeyError(Exception):
+        pass
+
+    class ModbusInvalidRequestError(Exception):
+        pass
+
     class defines:
         SLAVE_DEVICE_FAILURE = 4
         ILLEGAL_FUNCTION = 1
@@ -40,13 +49,17 @@ except ImportError:
         DEVICE_INFO = 43
         REPORT_SLAVE_ID = 17
 
+
 try:
     from conpot.core.unified_logger import log_ics_request
 except ImportError:
     try:
         from unified_logger import log_ics_request
     except ImportError:
-        def log_ics_request(*args, **kwargs): pass
+
+        def log_ics_request(*args, **kwargs):
+            pass
+
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +99,7 @@ class SlaveBase(Databank):
             raise Exception("Invalid slave id %d" % slave_id)
         if slave_id not in self._slaves:
             from conpot.protocols.modbus.slave import MBSlave
+
             self._slaves[slave_id] = MBSlave(slave_id, self.dom)
             return self._slaves[slave_id]
         else:
@@ -111,6 +125,37 @@ class SlaveBase(Databank):
         dst_port = session_context.get("dst_port") if session_context else None
         session_id = session_context.get("session_id") if session_context else None
 
+        def log_unit_error(message, unit_id, function, request_pdu, response_pdu):
+            log_ics_request(
+                session_id=session_id,
+                src_ip=src_ip,
+                src_port=src_port,
+                dst_ip=dst_ip,
+                dst_port=dst_port,
+                protocol="modbus",
+                unit_id=unit_id,
+                function_code=function,
+                request_type="ERROR",
+                raw_pdu_hex=(
+                    request_pdu.hex() if isinstance(request_pdu, bytes) else ""
+                ),
+                response_pdu_hex=(
+                    response_pdu.hex() if isinstance(response_pdu, bytes) else ""
+                ),
+                extra={
+                    "error": message,
+                    "is_error": True,
+                    "exception_code": defines.SLAVE_DEVICE_FAILURE,
+                    "address_valid": False,
+                },
+            )
+
+        def find_slave(unit_id):
+            try:
+                return self.get_slave(unit_id)
+            except MissingKeyError:
+                return None
+
         try:
             # extract the pdu and the slave id
             slave_id, request_pdu = query.parse_request(request)
@@ -124,49 +169,39 @@ class SlaveBase(Databank):
                 # Without this, slaves declared in the template (e.g. id 1 and 2)
                 # are unreachable over TCP and always get SLAVE_DEVICE_FAILURE.
                 if slave_id == 255 or 0 <= slave_id <= 247:
-                    slave = self.get_slave(slave_id)
+                    slave = find_slave(slave_id)
                     if slave is not None:
-                        response_pdu = slave.handle_request(request_pdu, session_context=session_context)
+                        response_pdu = slave.handle_request(
+                            request_pdu, session_context=session_context
+                        )
                         response = query.build_response(response_pdu)
                     else:
-                        fc = (func_code or 0)
-                        r = struct.pack(">BB", (fc + 0x80) & 0xFF, defines.SLAVE_DEVICE_FAILURE)
+                        fc = func_code or 0
+                        r = struct.pack(
+                            ">BB", (fc + 0x80) & 0xFF, defines.SLAVE_DEVICE_FAILURE
+                        )
                         response_pdu = r
                         response = query.build_response(r)
-                        log_ics_request(
-                            session_id=session_id,
-                            src_ip=src_ip,
-                            src_port=src_port,
-                            dst_ip=dst_ip,
-                            dst_port=dst_port,
-                            protocol="modbus",
-                            unit_id=slave_id,
-                            function_code=fc,
-                            request_type="ERROR",
-                            raw_pdu_hex=request_pdu.hex() if isinstance(request_pdu, bytes) else "",
-                            response_pdu_hex=r.hex(),
-                            extra={"error": f"Slave ID {slave_id} not configured", "is_error": True, "exception_code": defines.SLAVE_DEVICE_FAILURE},
+                        log_unit_error(
+                            f"Slave ID {slave_id} not configured",
+                            slave_id,
+                            fc,
+                            request_pdu,
+                            r,
                         )
                 else:
-                    fc = (func_code or 0)
+                    fc = func_code or 0
                     r = struct.pack(
                         ">BB", (fc + 0x80) & 0xFF, defines.SLAVE_DEVICE_FAILURE
                     )
                     response_pdu = r
                     response = query.build_response(r)
-                    log_ics_request(
-                        session_id=session_id,
-                        src_ip=src_ip,
-                        src_port=src_port,
-                        dst_ip=dst_ip,
-                        dst_port=dst_port,
-                        protocol="modbus",
-                        unit_id=slave_id,
-                        function_code=fc,
-                        request_type="ERROR",
-                        raw_pdu_hex=request_pdu.hex() if isinstance(request_pdu, bytes) else "",
-                        response_pdu_hex=r.hex(),
-                        extra={"error": f"Invalid unit ID {slave_id}", "is_error": True, "exception_code": defines.SLAVE_DEVICE_FAILURE},
+                    log_unit_error(
+                        f"Invalid unit ID {slave_id}",
+                        slave_id,
+                        fc,
+                        request_pdu,
+                        r,
                     )
 
             elif mode == "serial":
@@ -180,46 +215,68 @@ class SlaveBase(Databank):
                     return (
                         None,
                         {
-                            "request": request_pdu.hex() if isinstance(request_pdu, bytes) else str(request_pdu or ""),
+                            "request": (
+                                request_pdu.hex()
+                                if isinstance(request_pdu, bytes)
+                                else str(request_pdu or "")
+                            ),
                             "slave_id": slave_id,
                             "function_code": func_code,
                             "response": "",
                         },
                     )
                 elif 0 < slave_id <= 247:  # normal request handling
-                    slave = self.get_slave(slave_id)
+                    slave = find_slave(slave_id)
                     if slave is not None:
-                        response_pdu = slave.handle_request(request_pdu, session_context=session_context)
+                        response_pdu = slave.handle_request(
+                            request_pdu, session_context=session_context
+                        )
                         # make the full response
                         response = query.build_response(response_pdu)
                     else:
-                        fc = (func_code or 0)
-                        r = struct.pack(">BB", (fc + 0x80) & 0xFF, defines.SLAVE_DEVICE_FAILURE)
+                        fc = func_code or 0
+                        r = struct.pack(
+                            ">BB", (fc + 0x80) & 0xFF, defines.SLAVE_DEVICE_FAILURE
+                        )
                         response_pdu = r
                         response = query.build_response(r)
+                        log_unit_error(
+                            f"Slave ID {slave_id} not configured",
+                            slave_id,
+                            fc,
+                            request_pdu,
+                            r,
+                        )
                 else:
-                    fc = (func_code or 0)
+                    fc = func_code or 0
                     r = struct.pack(
                         ">BB", (fc + 0x80) & 0xFF, defines.SLAVE_DEVICE_FAILURE
                     )
                     response_pdu = r
                     response = query.build_response(r)
+                    log_unit_error(
+                        f"Invalid unit ID {slave_id}",
+                        slave_id,
+                        fc,
+                        request_pdu,
+                        r,
+                    )
 
         except (MissingKeyError, IOError) as e:
             logger.error("Modbus slave error: %s", e)
-            fc = (func_code or 0)
+            fc = func_code or 0
             r = struct.pack(">BB", (fc + 0x80) & 0xFF, defines.SLAVE_DEVICE_FAILURE)
             response_pdu = r
             response = query.build_response(r)
         except ModbusInvalidRequestError as e:
             logger.error("Modbus invalid request error: %s", e)
-            fc = (func_code or 0)
+            fc = func_code or 0
             r = struct.pack(">BB", (fc + 0x80) & 0xFF, defines.ILLEGAL_FUNCTION)
             response_pdu = r
             response = query.build_response(r)
         except Exception as e:
             logger.error("Modbus unexpected error: %s", e)
-            fc = (func_code or 0)
+            fc = func_code or 0
             r = struct.pack(">BB", (fc + 0x80) & 0xFF, defines.SLAVE_DEVICE_FAILURE)
             response_pdu = r
             response = query.build_response(r)
@@ -239,7 +296,9 @@ class SlaveBase(Databank):
             {
                 "request": _safe_hex(request_pdu),
                 "slave_id": slave_id,
-                "function_code": function_code if function_code is not None else (func_code or 0),
+                "function_code": (
+                    function_code if function_code is not None else (func_code or 0)
+                ),
                 "response": _safe_hex(response_pdu),
             },
         )

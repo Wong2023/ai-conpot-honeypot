@@ -4,14 +4,19 @@
 import json
 import os
 
+try:
+    from .soc_views import activity_spec, configure_data_view, plant_spec, polish
+except ImportError:
+    from soc_views import activity_spec, configure_data_view, plant_spec, polish
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DASHBOARD_DIR = os.path.join(HERE, "dashboards")
 EVENT_VIEW = "conpot-events-view"
 TELEMETRY_VIEW = "aiconpot-telemetry-view"
-SESSION_VIEW = "conpot-sessions-view"
-SOURCE_VIEW = "conpot-sources-view"
 BENCHMARK_VIEW = "conpot-benchmarks-view"
-BENCHMARK_SAMPLE_VIEW = "conpot-benchmark-samples-view"
+BENCHMARK_PATTERN = (
+    "metrics-conpot.benchmark-*,conpot-benchmarks-*,-conpot-benchmarks-samples-*"
+)
 CORE_VERSION = "8.17.0"
 
 
@@ -20,7 +25,7 @@ def encoded(value):
 
 
 def data_view(object_id, title, name):
-    return {
+    obj = {
         "id": object_id,
         "type": "index-pattern",
         "namespaces": ["default"],
@@ -34,6 +39,8 @@ def data_view(object_id, title, name):
         "typeMigrationVersion": "8.0.0",
         "coreMigrationVersion": CORE_VERSION,
     }
+    configure_data_view(obj, object_id in {EVENT_VIEW, TELEMETRY_VIEW, BENCHMARK_VIEW})
+    return obj
 
 
 def search_source(query, view):
@@ -111,118 +118,18 @@ def metric(
                 "metricColorMode": "None",
                 "style": {
                     "bgFill": "#000",
-                    "fontSize": 48,
+                    "fontSize": 32,
                     "bgColor": False,
                     "labelColor": False,
                     "subText": "",
                 },
                 "percentageMode": False,
                 "useRanges": False,
-                "labels": {"show": True},
+                "labels": {"show": False},
                 "invertColors": False,
                 "colorsRange": [{"to": 1000000, "from": 0}],
             },
         },
-    )
-
-
-def percentile_metric(
-    object_id,
-    title,
-    query,
-    description,
-    field,
-    percentile=95,
-    label=None,
-    view=EVENT_VIEW,
-):
-    return visualization(
-        object_id,
-        title,
-        "table",
-        [
-            {
-                "id": "1",
-                "enabled": True,
-                "type": "percentiles",
-                "schema": "metric",
-                "params": {
-                    "field": field,
-                    "percents": [percentile],
-                    "customLabel": label or title,
-                },
-            }
-        ],
-        query,
-        description,
-        view,
-        {"perPage": 5, "showTotal": False, "showPartialRows": False},
-    )
-
-
-def markdown_panel(object_id, title, markdown, description, view=BENCHMARK_VIEW):
-    return visualization(
-        object_id,
-        title,
-        "markdown",
-        [],
-        "*",
-        description,
-        view,
-        {"markdown": markdown, "openLinksInNewTab": True, "fontSize": 12},
-    )
-
-
-def benchmark_error_table():
-    return visualization(
-        "bench-error-breakdown",
-        "Benchmark | Failure Breakdown",
-        "table",
-        [
-            {
-                "id": "1",
-                "enabled": True,
-                "type": "sum",
-                "schema": "metric",
-                "params": {"field": "benchmark.error_count", "customLabel": "Failures"},
-            },
-            {
-                "id": "2",
-                "enabled": True,
-                "type": "sum",
-                "schema": "metric",
-                "params": {
-                    "field": "benchmark.timeout_count",
-                    "customLabel": "Timeouts",
-                },
-            },
-            {
-                "id": "3",
-                "enabled": True,
-                "type": "sum",
-                "schema": "metric",
-                "params": {
-                    "field": "benchmark.protocol_error_count",
-                    "customLabel": "Protocol errors",
-                },
-            },
-            {
-                "id": "4",
-                "enabled": True,
-                "type": "terms",
-                "schema": "bucket",
-                "params": {
-                    "field": "deployment.variant",
-                    "size": 2,
-                    "order": "desc",
-                    "orderBy": "1",
-                },
-            },
-        ],
-        "event_type: benchmark_result",
-        "Summed failed requests, timeouts, and valid protocol exceptions by variant.",
-        BENCHMARK_VIEW,
-        {"perPage": 10, "showTotal": True},
     )
 
 
@@ -259,6 +166,8 @@ def terms_chart(
                     "size": size,
                     "order": "desc",
                     "orderBy": "1",
+                    "missingBucket": True,
+                    "missingBucketLabel": "Unknown / private",
                 },
             }
         )
@@ -345,140 +254,6 @@ def date_series(
     )
 
 
-def numeric_histogram(
-    object_id,
-    title,
-    query,
-    field,
-    description,
-    *,
-    interval,
-    view,
-    split_field=None,
-):
-    """A simple, inspectable distribution chart for numeric evidence."""
-    aggs = [
-        {
-            "id": "1",
-            "enabled": True,
-            "type": "count",
-            "schema": "metric",
-            "params": {},
-        },
-        {
-            "id": "2",
-            "enabled": True,
-            "type": "histogram",
-            "schema": "segment",
-            "params": {"field": field, "interval": interval, "min_doc_count": 0},
-        },
-    ]
-    if split_field:
-        aggs.append(
-            {
-                "id": "3",
-                "enabled": True,
-                "type": "terms",
-                "schema": "group",
-                "params": {
-                    "field": split_field,
-                    "size": 4,
-                    "order": "desc",
-                    "orderBy": "1",
-                },
-            }
-        )
-    return visualization(
-        object_id,
-        title,
-        "histogram",
-        aggs,
-        query,
-        description,
-        view,
-        {"addLegend": True, "addTooltip": True, "scale": "linear"},
-    )
-
-
-def statistics_table(object_id, title, query, description, view=BENCHMARK_VIEW):
-    """Show measured-run latency uncertainty beside the variant and protocol."""
-    return visualization(
-        object_id,
-        title,
-        "table",
-        [
-            {
-                "id": "1",
-                "enabled": True,
-                "type": "avg",
-                "schema": "metric",
-                "params": {
-                    "field": "benchmark.latency_mean_ms",
-                    "customLabel": "Mean latency (ms)",
-                },
-            },
-            {
-                "id": "2",
-                "enabled": True,
-                "type": "avg",
-                "schema": "metric",
-                "params": {
-                    "field": "benchmark.latency_stddev_ms",
-                    "customLabel": "Std. dev. (ms)",
-                },
-            },
-            {
-                "id": "3",
-                "enabled": True,
-                "type": "avg",
-                "schema": "metric",
-                "params": {
-                    "field": "benchmark.latency_ci95_low_ms",
-                    "customLabel": "Mean CI 95% low (ms)",
-                },
-            },
-            {
-                "id": "4",
-                "enabled": True,
-                "type": "avg",
-                "schema": "metric",
-                "params": {
-                    "field": "benchmark.latency_ci95_high_ms",
-                    "customLabel": "Mean CI 95% high (ms)",
-                },
-            },
-            {
-                "id": "5",
-                "enabled": True,
-                "type": "terms",
-                "schema": "bucket",
-                "params": {
-                    "field": "deployment.variant",
-                    "size": 2,
-                    "order": "asc",
-                    "orderBy": "_key",
-                },
-            },
-            {
-                "id": "6",
-                "enabled": True,
-                "type": "terms",
-                "schema": "bucket",
-                "params": {
-                    "field": "benchmark.protocol",
-                    "size": 4,
-                    "order": "asc",
-                    "orderBy": "_key",
-                },
-            },
-        ],
-        query,
-        description,
-        view,
-        {"perPage": 20, "showTotal": False, "showPartialRows": False},
-    )
-
-
 def map_visualization(object_id, title, query, description):
     return visualization(
         object_id,
@@ -520,6 +295,8 @@ def saved_search(object_id, title, query, columns, description, view=EVENT_VIEW)
             "description": description,
             "columns": columns,
             "sort": [["@timestamp", "desc"]],
+            "rowHeight": 2,
+            "rowsPerPage": 10,
             "kibanaSavedObjectMeta": {"searchSourceJSON": search_source(query, view)},
         },
         "references": [
@@ -534,7 +311,9 @@ def saved_search(object_id, title, query, columns, description, view=EVENT_VIEW)
     }
 
 
-def dashboard(object_id, title, description, panels, controls=None):
+def dashboard(
+    object_id, title, description, panels, controls=None, control_view=BENCHMARK_VIEW
+):
     panel_json = []
     references = []
     for index, panel in enumerate(panels):
@@ -558,15 +337,27 @@ def dashboard(object_id, title, description, panels, controls=None):
         )
         references.append({"type": panel_type, "name": reference_name, "id": panel_id})
     attributes = {
-        # Keep the bundled demo telemetry visible when a dashboard is first
-        # opened. Operators can still change the global time picker.
         "timeRestore": True,
-        "timeFrom": "now-7d",
+        "timeFrom": "now-7d" if control_view == BENCHMARK_VIEW else "now-24h",
         "timeTo": "now",
-        "refreshInterval": {"pause": True, "value": 60000},
+        "refreshInterval": {"pause": control_view == BENCHMARK_VIEW, "value": 30000},
         "kibanaSavedObjectMeta": {
             "searchSourceJSON": encoded(
-                {"query": {"query": "", "language": "kuery"}, "filter": []}
+                {
+                    "query": {
+                        "query": (
+                            "benchmark.synthetic: false"
+                            if control_view == BENCHMARK_VIEW
+                            else (
+                                "soc.evidence: recorded and deployment.variant: original"
+                                if object_id == "conpot-dashboard-original-soc"
+                                else "soc.evidence: recorded and (deployment.variant: ai or not deployment.variant: *)"
+                            )
+                        ),
+                        "language": "kuery",
+                    },
+                    "filter": [],
+                }
             )
         },
         "description": description,
@@ -582,17 +373,17 @@ def dashboard(object_id, title, description, panels, controls=None):
                 "type": "optionsListControl",
                 "order": order,
                 "grow": True,
-                "width": "medium",
+                "width": "small" if control_view == BENCHMARK_VIEW else "medium",
                 "explicitInput": {
                     "id": control_id,
-                    "dataViewId": BENCHMARK_VIEW,
+                    "dataViewId": control_view,
                     "fieldName": field,
                     "title": label,
                     "exclude": None,
                     "existsSelected": False,
                     "selectedOptions": [],
                     "searchTechnique": "prefix",
-                    "singleSelect": False,
+                    "singleSelect": field == "experiment.id",
                     "runPastTimeout": False,
                     "sort": {"by": "_count", "direction": "desc"},
                     "enhancements": {},
@@ -627,6 +418,49 @@ def ai_query(extra=""):
     return f"{base} and ({extra})" if extra else base
 
 
+def markdown_panel(object_id, title, text, view=EVENT_VIEW):
+    return visualization(
+        object_id,
+        title,
+        "markdown",
+        [],
+        "*",
+        text,
+        view,
+        {"markdown": text, "openLinksInNewTab": False},
+    )
+
+
+def navigation_panel(variant):
+    links = (
+        "[Original SOC](#/view/conpot-dashboard-original-soc) · "
+        "[AiConpot SOC](#/view/conpot-dashboard-aiconpot-soc) · "
+        "[Benchmark](#/view/conpot-dashboard-comparative-benchmark)"
+    )
+    note = (
+        "Native JSON evidence · Times are received times · GeoIP/ASN need public source IPs."
+        if variant == "orig"
+        else "Structured Modbus/S7 evidence · Writes, actions and observations are distinct records."
+    )
+    return markdown_panel(
+        f"{variant}-navigation", "Conpot observatory", links + "\n\n" + note
+    )
+
+
+def activity_panel(variant):
+    return visualization(
+        f"{variant}-recent-activity",
+        "Recent activity - live logs / last 5 minutes",
+        "vega",
+        [],
+        "*",
+        "On-screen activity only, not background alerts. Independent of dashboard filters and historical time range. Mock indices excluded. Zero does not prove sensor health.",
+        params={
+            "spec": encoded(activity_spec("original" if variant == "orig" else "ai"))
+        },
+    )
+
+
 def original_bundle():
     query = "deployment.variant: original"
     objects = [
@@ -635,25 +469,9 @@ def original_bundle():
             "logs-conpot.security-*,conpot-events-*",
             "Conpot Security Events",
         ),
-        data_view(
-            SESSION_VIEW,
-            "conpot-sessions-*",
-            "Conpot Session Summaries",
-        ),
-        data_view(
-            SOURCE_VIEW,
-            "conpot-sources-*",
-            "Conpot Source Summaries",
-        ),
     ]
     objects.extend(
         [
-            metric(
-                "orig-total-events",
-                "Original | Raw Events",
-                query,
-                "Every normalized stock Conpot record; use the protocol-interaction card for attacker activity.",
-            ),
             metric(
                 "orig-protocol-interactions",
                 "Original | Protocol Interactions",
@@ -661,14 +479,8 @@ def original_bundle():
                 "Attacker protocol requests, separated from connection lifecycle records.",
             ),
             metric(
-                "orig-failed-events",
-                "Original | Failed Outcomes",
-                f"{query} and event.outcome: failure",
-                "Session or protocol records normalized as failed outcomes.",
-            ),
-            metric(
                 "orig-unique-attackers",
-                "Original | Unique Attackers",
+                "Original | Unique Source IPs",
                 f"{query} and source.ip: *",
                 "Distinct attacker source addresses.",
                 "cardinality",
@@ -692,7 +504,7 @@ def original_bundle():
             ),
             map_visualization(
                 "orig-threat-map",
-                "Original | Attacker Geography",
+                "Original | Source Geography",
                 query,
                 "GeoIP-enriched source locations for stock Conpot.",
             ),
@@ -712,7 +524,7 @@ def original_bundle():
             ),
             terms_chart(
                 "orig-top-attackers",
-                "Original | Top Attacker Sources",
+                "Original | Top Source IPs",
                 f"{query} and source.ip: *",
                 "source.ip",
                 "Highest-volume attacker sources with country and protocol context.",
@@ -743,158 +555,65 @@ def original_bundle():
                 "event.action",
                 "New, lost, quit, terminated, timeout, and protocol interaction events.",
             ),
-            terms_chart(
-                "orig-event-types",
-                "Original | Event Types by Protocol",
-                f"{query} and event_type: *",
-                "event_type",
-                "Stock event classification grouped with protocol.",
-                "table",
-                extra_buckets=["network.protocol"],
-            ),
-            terms_chart(
-                "orig-request-outcomes",
-                "Original | Request Outcomes by Protocol",
-                f"{query} and event.outcome: *",
-                "event.outcome",
-                "Successful, unknown, and failed stock protocol outcomes for triage.",
-                "table",
-                extra_buckets=["network.protocol"],
-            ),
-            saved_search(
-                "orig-session-summary",
-                "Original | Entity-Centric Sessions",
-                "deployment.variant: original",
-                [
-                    "session.id",
-                    "source.ip",
-                    "first_seen",
-                    "last_seen",
-                    "duration_ms",
-                    "event_count",
-                    "protocol_count",
-                    "request_count.doc_count",
-                    "error_count.doc_count",
-                ],
-                "Continuous transform summaries; the first minute can be empty while the transform initializes.",
-                SESSION_VIEW,
-            ),
-            saved_search(
-                "orig-source-summary",
-                "Original | Entity-Centric Sources",
-                "deployment.variant: original",
-                [
-                    "source.ip",
-                    "first_seen",
-                    "last_seen",
-                    "event_count",
-                    "session_count",
-                    "protocol_count",
-                    "error_count.doc_count",
-                ],
-                "Continuous source summaries for prioritizing repeat scanners and failed activity.",
-                SOURCE_VIEW,
-            ),
             saved_search(
                 "orig-investigation-stream",
                 "Original | Investigation Stream",
                 query,
                 [
                     "@timestamp",
-                    "event.start",
                     "source.ip",
-                    "source.port",
-                    "destination.port",
                     "network.protocol",
-                    "event.action",
-                    "session.id",
+                    "destination.port",
+                    "event_type",
                     "conpot.request_raw",
                     "conpot.response_raw",
                 ],
-                "Raw stock Conpot session and request/response evidence.",
+                "Native stock evidence. Time is received time, not native per-request time. Expand rows for session ID, native session start, source port and complete payloads. No inferred success/failure.",
             ),
         ]
     )
+    objects.append(activity_panel("orig"))
+    objects.append(navigation_panel("orig"))
     panels = [
-        ("orig-total-events", "visualization", 0, 0, 8, 8),
-        ("orig-protocol-interactions", "visualization", 8, 0, 8, 8),
-        ("orig-unique-attackers", "visualization", 16, 0, 8, 8),
-        ("orig-observed-sessions", "visualization", 24, 0, 8, 8),
-        ("orig-targeted-services", "visualization", 32, 0, 8, 8),
-        ("orig-failed-events", "visualization", 40, 0, 8, 8),
-        ("orig-threat-map", "visualization", 0, 8, 24, 15),
-        ("orig-event-timeline", "visualization", 24, 8, 24, 15),
-        ("orig-protocol-distribution", "visualization", 0, 23, 16, 12),
-        ("orig-top-attackers", "visualization", 16, 23, 32, 12),
-        ("orig-top-asns", "visualization", 0, 35, 24, 12),
-        ("orig-destination-ports", "visualization", 24, 35, 12, 12),
-        ("orig-connection-lifecycle", "visualization", 36, 35, 12, 12),
-        ("orig-event-types", "visualization", 0, 47, 24, 12),
-        ("orig-request-outcomes", "visualization", 24, 47, 24, 12),
-        ("orig-session-summary", "search", 0, 59, 48, 13),
-        ("orig-source-summary", "search", 0, 72, 48, 13),
-        ("orig-investigation-stream", "search", 0, 85, 48, 20),
+        ("orig-recent-activity", "visualization", 0, 0, 48, 6),
+        ("orig-protocol-interactions", "visualization", 0, 6, 12, 5),
+        ("orig-unique-attackers", "visualization", 12, 6, 12, 5),
+        ("orig-observed-sessions", "visualization", 24, 6, 12, 5),
+        ("orig-targeted-services", "visualization", 36, 6, 12, 5),
+        ("orig-event-timeline", "visualization", 0, 11, 24, 14),
+        ("orig-threat-map", "visualization", 24, 11, 24, 14),
+        ("orig-top-attackers", "visualization", 0, 25, 24, 12),
+        ("orig-top-asns", "visualization", 24, 25, 24, 12),
+        ("orig-protocol-distribution", "visualization", 0, 37, 16, 12),
+        ("orig-destination-ports", "visualization", 16, 37, 16, 12),
+        ("orig-connection-lifecycle", "visualization", 32, 37, 16, 12),
+        ("orig-investigation-stream", "search", 0, 49, 48, 18),
     ]
+    panels = [(pid, kind, x, y + 5, w, h) for pid, kind, x, y, w, h in panels]
+    panels.insert(0, ("orig-navigation", "visualization", 0, 0, 48, 5))
     objects.append(
         dashboard(
             "conpot-dashboard-original-soc",
             "Original Conpot - SOC Operations",
-            "Baseline SOC view for stock Conpot with semantic protocol activity, source ASN context, transform-backed entities, lifecycle evidence, and raw payload investigation.",
+            "Unmodified Original Conpot native JSON evidence, enriched in Logstash with GeoIP/ASN. Received-time timelines include connection events. Performance comparisons are on the Benchmark dashboard.",
             panels,
+            controls=[("source.ip", "Source IP"), ("network.protocol", "Protocol")],
+            control_view=EVENT_VIEW,
         )
     )
     return objects
 
 
 def plant_timeseries(view=TELEMETRY_VIEW):
-    aggs = [
-        {
-            "id": "1",
-            "enabled": True,
-            "type": "avg",
-            "schema": "metric",
-            "params": {
-                "field": "plant_state.temperature",
-                "customLabel": "Temperature (C)",
-            },
-        },
-        {
-            "id": "2",
-            "enabled": True,
-            "type": "date_histogram",
-            "schema": "segment",
-            "params": {"field": "@timestamp", "interval": "auto", "min_doc_count": 1},
-        },
-        {
-            "id": "3",
-            "enabled": True,
-            "type": "avg",
-            "schema": "metric",
-            "params": {
-                "field": "plant_state.pressure",
-                "customLabel": "Pressure (bar)",
-            },
-        },
-        {
-            "id": "4",
-            "enabled": True,
-            "type": "avg",
-            "schema": "metric",
-            "params": {
-                "field": "plant_state.water_level",
-                "customLabel": "Water level (%)",
-            },
-        },
-    ]
     return visualization(
         "ai-plant-state",
-        "AiConpot | Boiler Process Impact",
-        "line",
-        aggs,
-        ai_query("event_type: plant_observation and plant_state.temperature: *"),
-        "Low-rate process observations and alarm transitions, kept separate from attacker request volume.",
+        "Boiler process / alarm thresholds",
+        "vega",
+        [],
+        "*",
+        "Mean plant observations in each time bucket. Separate scales preserve degrees C, bar and percent; dashed lines show alarm thresholds. Low water is an alarm below the line. Dashboard time, evidence and source filters apply.",
         view,
-        {"addLegend": True, "addTimeMarker": False, "scale": "linear"},
+        {"spec": encoded(plant_spec())},
     )
 
 
@@ -913,8 +632,8 @@ def ai_bundle():
         ),
         metric(
             "ai-unique-attackers",
-            "AiConpot | Unique Attackers",
-            ai_query("source.ip: *"),
+            "AiConpot | Unique Source IPs",
+            ai_query("event_type: ics_request and source.ip: *"),
             "Distinct attacker source addresses.",
             "cardinality",
             "source.ip",
@@ -922,46 +641,40 @@ def ai_bundle():
         metric(
             "ai-observed-sessions",
             "AiConpot | Sessions",
-            ai_query("session.id: *"),
+            ai_query("event_type: ics_request and session.id: *"),
             "Distinct AiConpot sessions.",
             "cardinality",
             "session.id",
         ),
         metric(
             "ai-tamper-events",
-            "AiConpot | Write & Tamper",
+            "AiConpot | Write Operations",
             ai_query(
-                "event_type: (hacker_action or ICS_TAMPER_ATTACK or "
-                "ICS_WRITE_ATTACK) or ics.action: write"
+                "event_type: ics_request and (ics.request_type: WRITE or ics.action: write or ics.write_accepted: true or (network.protocol: modbus and ics.function_code: (5 or 6 or 15 or 16 or 21 or 22 or 23)) or (network.protocol: s7comm and ics.function_code: 5))"
             ),
-            "Attacker writes and explicit process-tampering events.",
+            "Recorded write-operation events including rejected writes with an identified write function. Excludes related action/state records. S7 can emit per-item events, so this is not a count of packets or unique attacks.",
         ),
         metric(
             "ai-accepted-writes",
             "AiConpot | Accepted Writes",
-            ai_query("ics.write_accepted: true or event_type: hacker_action"),
-            "Protocol writes accepted by the honeypot and their corresponding process actions.",
+            ai_query("event_type: ics_request and ics.write_accepted: true"),
+            "Accepted protocol write events only. Related action/state records are excluded. S7 events can be per item, not per packet.",
         ),
         metric(
             "ai-invalid-requests",
             "AiConpot | Invalid Requests",
-            ai_query("event.outcome: failure or ics.address_valid: false"),
+            ai_query(
+                "event_type: ics_request and (event.outcome: failure or ics.address_valid: false)"
+            ),
             "Malformed, rejected, or invalid-address requests that can indicate enumeration or fuzzing.",
         ),
         metric(
             "ai-alarm-events",
             "AiConpot | Alarm Observations",
-            ai_query("event_type: plant_observation and plant_state.alarm_active: true"),
+            ai_query(
+                "event_type: plant_observation and plant_state.alarm_active: true"
+            ),
             "Low-rate process observations captured while an alarm threshold is active.",
-            view=TELEMETRY_VIEW,
-        ),
-        percentile_metric(
-            "ai-p95-latency",
-            "AiConpot | AI p95 Latency",
-            ai_query("event_type: ai_telemetry and ai.latency_ms: *"),
-            "95th-percentile background model inference latency in milliseconds.",
-            "ai.latency_ms",
-            label="AI latency p95 (ms)",
             view=TELEMETRY_VIEW,
         ),
         metric(
@@ -971,26 +684,9 @@ def ai_bundle():
             "Failed background model refreshes; protocol responses remain cached.",
             view=TELEMETRY_VIEW,
         ),
-        metric(
-            "ai-total-tokens",
-            "AiConpot | AI Tokens",
-            ai_query("event_type: ai_telemetry and ai.total_tokens: *"),
-            "Total model tokens reported by completed AI refreshes.",
-            "sum",
-            "ai.total_tokens",
-            view=TELEMETRY_VIEW,
-        ),
-        percentile_metric(
-            "ai-p95-ingest-delay",
-            "AiConpot | Ingest Delay p95",
-            ai_query("event.ingest_delay_ms: *"),
-            "Pipeline freshness from event timestamp to Logstash ingestion, in milliseconds.",
-            "event.ingest_delay_ms",
-            label="Ingest delay p95 (ms)",
-        ),
         map_visualization(
             "ai-threat-map",
-            "AiConpot | Attacker Geography",
+            "AiConpot | Source Geography",
             ai_query("event_type: ics_request"),
             "GeoIP-enriched attacker origins.",
         ),
@@ -1002,16 +698,9 @@ def ai_bundle():
             "network.protocol",
         ),
         terms_chart(
-            "ai-protocol-distribution",
-            "AiConpot | Protocol Distribution",
-            ai_query("event_type: ics_request"),
-            "network.protocol",
-            "Protocol share for AiConpot events.",
-        ),
-        terms_chart(
             "ai-top-attackers",
-            "AiConpot | Top Attacker Sources",
-            ai_query("source.ip: *"),
+            "AiConpot | Top Source IPs",
+            ai_query("event_type: ics_request and source.ip: *"),
             "source.ip",
             "Highest-volume AiConpot sources with country and protocol.",
             "table",
@@ -1028,7 +717,7 @@ def ai_bundle():
         ),
         date_series(
             "ai-hacker-actions",
-            "AiConpot | Hacker Actions",
+            "AiConpot | Plant Manipulation Timeline",
             ai_query(
                 "event_type: (hacker_action or ICS_TAMPER_ATTACK or "
                 "ICS_WRITE_ATTACK)"
@@ -1039,16 +728,20 @@ def ai_bundle():
         terms_chart(
             "ai-modbus-functions",
             "AiConpot | Modbus Function Codes",
-            ai_query("network.protocol: modbus and ics.function_code: *"),
-            "ics.function_code",
+            ai_query(
+                "event_type: ics_request and network.protocol: modbus and ics.function_code: *"
+            ),
+            "soc.operation",
             "Modbus operations observed by function code.",
             "histogram",
         ),
         terms_chart(
             "ai-register-targets",
             "AiConpot | Registers and Coils",
-            ai_query("ics.register_address: *"),
-            "ics.register_address",
+            ai_query(
+                "event_type: ics_request and network.protocol: modbus and ics.register_address: *"
+            ),
+            "soc.target",
             "Frequently accessed or manipulated Modbus targets.",
             "table",
             extra_buckets=["ics.function_name"],
@@ -1057,10 +750,10 @@ def ai_bundle():
             "ai-s7-targets",
             "AiConpot | S7 DB and Offset Access",
             ai_query("network.protocol: s7comm or ics.protocol: s7comm"),
-            "ics.s7_db",
+            "soc.target",
             "S7 Read Var and Write Var activity grouped by DB and offset.",
             "table",
-            extra_buckets=["ics.s7_offset", "ics.function_name"],
+            extra_buckets=["ics.function_name"],
         ),
         plant_timeseries(),
         metric(
@@ -1072,132 +765,79 @@ def ai_bundle():
             "Plant observations whose pressure residual exceeds the configured physics tolerance.",
             view=TELEMETRY_VIEW,
         ),
-        terms_chart(
-            "ai-engine-status",
-            "AiConpot | AI Success vs Failure",
-            ai_query("event_type: ai_telemetry and ai.status: *"),
-            "ai.status",
-            "Background model inference outcomes.",
-            view=TELEMETRY_VIEW,
-        ),
-        terms_chart(
-            "ai-cache-health",
-            "AiConpot | Cache Hit vs Miss",
-            ai_query("event_type: cache_telemetry and cache.outcome: *"),
-            "cache.outcome",
-            "Fresh cached reads versus stale refresh decisions.",
-            view=TELEMETRY_VIEW,
-        ),
-        terms_chart(
-            "ai-cache-availability",
-            "AiConpot | Cache Refresh Availability",
-            ai_query("event_type: cache_telemetry and cache.ai_available: *"),
-            "cache.ai_available",
-            "Whether a stale read had an AI provider configured when cache telemetry was recorded.",
-            "table",
-            TELEMETRY_VIEW,
-            extra_buckets=["cache.refresh_triggered", "cache.ai_in_flight"],
-        ),
-        saved_search(
-            "ai-session-summary",
-            "AiConpot | Entity-Centric Sessions",
-            "deployment.variant: ai",
-            [
-                "session.id",
-                "source.ip",
-                "first_seen",
-                "last_seen",
-                "duration_ms",
-                "event_count",
-                "protocol_count",
-                "request_count.doc_count",
-                "write_count.doc_count",
-                "error_count.doc_count",
-                "alarm_event_count.doc_count",
-            ],
-            "Continuous session transform summaries; use these for attacker-session triage after its one-minute refresh.",
-            SESSION_VIEW,
-        ),
-        saved_search(
-            "ai-source-summary",
-            "AiConpot | Entity-Centric Sources",
-            "deployment.variant: ai",
-            [
-                "source.ip",
-                "first_seen",
-                "last_seen",
-                "event_count",
-                "session_count",
-                "protocol_count",
-                "write_count.doc_count",
-                "error_count.doc_count",
-            ],
-            "Continuous source summaries highlight repeat scanners, write attempts, and failure-heavy sources.",
-            SOURCE_VIEW,
-        ),
         saved_search(
             "ai-investigation-stream",
             "AiConpot | Investigation Stream",
-            ai_query("event_type: (ics_request or hacker_action or plant_state_change)"),
+            ai_query(
+                "event_type: (ics_request or hacker_action or plant_state_change)"
+            ),
             [
                 "@timestamp",
                 "source.ip",
-                "source.port",
                 "network.protocol",
-                "event_type",
-                "ics.action",
-                "ics.function_name",
-                "ics.write_accepted",
-                "action.target",
-                "plant_state.alarm_state",
-                "event.outcome",
-                "session.id",
+                "soc.operation",
+                "soc.target",
+                "soc.change",
+                "soc.result",
             ],
-            "Correlated attacker, ICS, process-impact, AI, and cache evidence.",
+            "Requests, manipulation and related state changes. Expand rows for session ID, source port, raw request/response and plant snapshot. Before/after values appear only when actually recorded; AI/cache diagnostics are excluded.",
         ),
     ]
+    objects.append(activity_panel("ai"))
+    objects.append(navigation_panel("ai"))
+    objects.append(
+        terms_chart(
+            "ai-cache-health",
+            "Cache / provider availability",
+            ai_query("event_type: cache_telemetry"),
+            "cache.outcome",
+            "Recorded cache decisions by provider availability. False means deterministic physics is serving cached state without an available AI client; a cache miss is not a failed protocol reply.",
+            "table",
+            TELEMETRY_VIEW,
+            extra_buckets=["cache.ai_available"],
+        )
+    )
     panels = [
-        ("ai-total-events", "visualization", 0, 0, 8, 8),
-        ("ai-unique-attackers", "visualization", 8, 0, 8, 8),
-        ("ai-observed-sessions", "visualization", 16, 0, 8, 8),
-        ("ai-tamper-events", "visualization", 24, 0, 8, 8),
-        ("ai-accepted-writes", "visualization", 32, 0, 8, 8),
-        ("ai-invalid-requests", "visualization", 40, 0, 8, 8),
-        ("ai-alarm-events", "visualization", 0, 8, 8, 8),
-        ("ai-p95-latency", "visualization", 8, 8, 8, 8),
-        ("ai-ai-errors", "visualization", 16, 8, 8, 8),
-        ("ai-total-tokens", "visualization", 24, 8, 8, 8),
-        ("ai-p95-ingest-delay", "visualization", 32, 8, 8, 8),
-        ("ai-physics-violations", "visualization", 40, 8, 8, 8),
-        ("ai-threat-map", "visualization", 0, 16, 24, 15),
-        ("ai-event-timeline", "visualization", 24, 16, 24, 15),
-        ("ai-protocol-distribution", "visualization", 0, 31, 16, 12),
-        ("ai-top-attackers", "visualization", 16, 31, 32, 12),
-        ("ai-top-asns", "visualization", 0, 43, 24, 12),
-        ("ai-hacker-actions", "visualization", 24, 43, 24, 12),
-        ("ai-modbus-functions", "visualization", 0, 55, 16, 13),
-        ("ai-register-targets", "visualization", 16, 55, 16, 13),
-        ("ai-s7-targets", "visualization", 32, 55, 16, 13),
-        ("ai-plant-state", "visualization", 0, 68, 32, 13),
-        ("ai-engine-status", "visualization", 32, 68, 16, 13),
-        ("ai-cache-health", "visualization", 0, 81, 24, 12),
-        ("ai-cache-availability", "visualization", 24, 81, 24, 12),
-        ("ai-session-summary", "search", 0, 93, 48, 13),
-        ("ai-source-summary", "search", 0, 106, 48, 13),
-        ("ai-investigation-stream", "search", 0, 119, 48, 20),
+        ("ai-recent-activity", "visualization", 0, 0, 48, 6),
+        ("ai-total-events", "visualization", 0, 6, 12, 5),
+        ("ai-unique-attackers", "visualization", 12, 6, 12, 5),
+        ("ai-observed-sessions", "visualization", 24, 6, 12, 5),
+        ("ai-tamper-events", "visualization", 36, 6, 12, 5),
+        ("ai-accepted-writes", "visualization", 0, 11, 12, 5),
+        ("ai-invalid-requests", "visualization", 12, 11, 12, 5),
+        ("ai-alarm-events", "visualization", 24, 11, 12, 5),
+        ("ai-physics-violations", "visualization", 36, 11, 12, 5),
+        ("ai-event-timeline", "visualization", 0, 16, 24, 14),
+        ("ai-threat-map", "visualization", 24, 16, 24, 14),
+        ("ai-top-attackers", "visualization", 0, 30, 24, 12),
+        ("ai-top-asns", "visualization", 24, 30, 24, 12),
+        ("ai-modbus-functions", "visualization", 0, 42, 16, 13),
+        ("ai-register-targets", "visualization", 16, 42, 16, 13),
+        ("ai-s7-targets", "visualization", 32, 42, 16, 13),
+        ("ai-hacker-actions", "visualization", 0, 55, 24, 12),
+        ("ai-cache-health", "visualization", 24, 55, 16, 12),
+        ("ai-ai-errors", "visualization", 40, 55, 8, 12),
+        ("ai-plant-state", "visualization", 0, 67, 48, 13),
+        ("ai-investigation-stream", "search", 0, 80, 48, 18),
     ]
+    panels = [(pid, kind, x, y + 5, w, h) for pid, kind, x, y, w, h in panels]
+    panels.insert(0, ("ai-navigation", "visualization", 0, 0, 48, 5))
     objects.append(
         dashboard(
             "conpot-dashboard-aiconpot-soc",
             "AiConpot - SOC Operations",
-            "AiConpot SOC view that separates attacker ICS requests from operational telemetry, adds accepted-write/error/ASN context, tracks plant coherence and cache/AI health, and provides transform-backed session and source triage.",
+            "ICS investigation, GeoIP/ASN, accepted writes, process impact, physical consistency and AI/cache availability. Performance comparisons are on the Benchmark dashboard.",
             panels,
+            controls=[("source.ip", "Source IP"), ("network.protocol", "Protocol")],
+            control_view=EVENT_VIEW,
         )
     )
     return objects
 
 
-def benchmark_bar(object_id, title, field, description):
+def benchmark_bar(
+    object_id, title, field, description, query="event_type: benchmark_result"
+):
     return visualization(
         object_id,
         title,
@@ -1208,7 +848,7 @@ def benchmark_bar(object_id, title, field, description):
                 "enabled": True,
                 "type": "avg",
                 "schema": "metric",
-                "params": {"field": field},
+                "params": {"field": field, "customLabel": title},
             },
             {
                 "id": "2",
@@ -1216,202 +856,159 @@ def benchmark_bar(object_id, title, field, description):
                 "type": "terms",
                 "schema": "segment",
                 "params": {
+                    "field": "benchmark.condition",
+                    "size": 20,
+                    "order": "asc",
+                    "orderBy": "_term",
+                },
+            },
+            {
+                "id": "3",
+                "enabled": True,
+                "type": "terms",
+                "schema": "group",
+                "params": {
                     "field": "deployment.variant",
                     "size": 2,
                     "order": "desc",
-                    "orderBy": "1",
+                    "orderBy": "_term",
                 },
             },
         ],
-        "event_type: benchmark_result",
+        query,
         description,
         BENCHMARK_VIEW,
-        {"addLegend": True, "addTooltip": True, "scale": "linear", "mode": "grouped"},
+        {
+            "addLegend": True,
+            "addTooltip": True,
+            "legendPosition": "top",
+            "type": "histogram",
+            "grid": {"categoryLines": False},
+            "categoryAxes": [
+                {
+                    "id": "CategoryAxis-1",
+                    "type": "category",
+                    "position": "bottom",
+                    "show": True,
+                    "scale": {"type": "linear"},
+                    "labels": {
+                        "show": True,
+                        "rotate": 0,
+                        "filter": True,
+                        "truncate": 28,
+                    },
+                    "title": {"text": "Workload / concurrent clients"},
+                }
+            ],
+            "valueAxes": [
+                {
+                    "id": "ValueAxis-1",
+                    "name": "LeftAxis-1",
+                    "type": "value",
+                    "position": "left",
+                    "show": True,
+                    "scale": {"type": "linear", "mode": "normal"},
+                    "labels": {"show": True, "rotate": 0, "filter": False},
+                    "title": {"text": ""},
+                }
+            ],
+            "seriesParams": [
+                {
+                    "show": True,
+                    "type": "histogram",
+                    "mode": "normal",
+                    "data": {"label": title, "id": "1"},
+                    "valueAxis": "ValueAxis-1",
+                }
+            ],
+        },
     )
 
 
 def benchmark_bundle():
+    query = "event_type: benchmark_result"
     objects = [
-        data_view(
+        data_view(BENCHMARK_VIEW, BENCHMARK_PATTERN, "Conpot Controlled Benchmarks"),
+        markdown_panel(
+            "bench-evidence-warning",
+            "Controlled comparison · thesis workbench",
+            "[Original SOC](#/view/conpot-dashboard-original-soc) · "
+            "[AiConpot SOC](#/view/conpot-dashboard-aiconpot-soc)\n\n"
+            "**Select one experiment, then matching workload and concurrency.** "
+            "Default: `benchmark.synthetic: false`. For layout preview, replace it with "
+            "`benchmark.synthetic: true`; demo rows are never thesis results. "
+            "Smoke/check runs also need excluding from thesis exports.\n\n"
+            "Bars show **means of per-trial summaries**, grouped by protocol/workload/concurrency. "
+            "p50 = typical response; p95 = slower-tail response. Compare matching rounds, "
+            "request counts and environments in the tables below.",
             BENCHMARK_VIEW,
-            "metrics-conpot.benchmark-*,conpot-benchmarks-*",
-            "Conpot Controlled Benchmarks",
         ),
-        data_view(
-            BENCHMARK_SAMPLE_VIEW,
-            "metrics-conpot.benchmark_samples-*,conpot-benchmarks-samples-*",
-            "Conpot Benchmark Request Samples",
+        metric(
+            "bench-request-count",
+            "Measured requests",
+            query,
+            "Sum of measured requests; warm-up is excluded.",
+            "sum",
+            "benchmark.request_count",
+            view=BENCHMARK_VIEW,
+        ),
+        metric(
+            "bench-trial-count",
+            "Trial summaries",
+            query,
+            "One row per variant, protocol and round. Not a count of paired experiments.",
+            view=BENCHMARK_VIEW,
+        ),
+        metric(
+            "bench-total-failures",
+            "Failed requests",
+            query,
+            "Total failed requests across the selected trials.",
+            "sum",
+            "benchmark.error_count",
+            view=BENCHMARK_VIEW,
+        ),
+        metric(
+            "bench-demo-count",
+            "Demo rows · exclude for thesis",
+            query + " and benchmark.synthetic: true",
+            "Must be zero for thesis exports. Non-synthetic smoke runs still require an experiment filter.",
+            view=BENCHMARK_VIEW,
         ),
     ]
+    comparisons = [
+        ("p50", "Typical response · p50 (ms)", "latency_p50_ms"),
+        ("p95", "Tail response · p95 (ms)", "latency_p95_ms"),
+        ("throughput", "Throughput (requests/s)", "throughput_rps"),
+        ("success", "Validated responses (%)", "success_rate"),
+        ("cpu", "Container CPU (%)", "cpu_percent"),
+        ("memory", "Container memory (MB)", "memory_mb"),
+    ]
+    for suffix, title, field in comparisons:
+        resource = suffix in {"cpu", "memory"}
+        objects.append(
+            benchmark_bar(
+                f"bench-{suffix}-compare",
+                title,
+                f"benchmark.{field}",
+                "Mean of the per-trial values for each variant and condition. "
+                + (
+                    "Only trials with resource samples are included; missing samples are not zero."
+                    if resource
+                    else "Select one experiment and check matched trial metadata before drawing conclusions."
+                ),
+                query
+                + (" and benchmark.resource_sample_count > 0" if resource else ""),
+            )
+        )
     objects.extend(
         [
-            markdown_panel(
-                "bench-evidence-warning",
-                "Benchmark | Evidence Status",
-                "**Synthetic demo records are not thesis evidence.** Use the "
-                "`Synthetic` control to select `false` before exporting results. "
-                "Only compare rows from the same experiment, protocol, operation, "
-                "workload, concurrency, request count, and round. The bundled runner "
-                "measures Modbus FC4 reads and S7comm connection/PDU negotiation; it "
-                "also validates AiConpot Modbus/S7 state consistency and pressure "
-                "physics before each measured run. Request-level samples are "
-                "operational evidence with a short retention window; retain exported "
-                "summaries and provenance for thesis evidence.",
-                "Visible guardrail separating demonstration data from controlled research evidence.",
-            ),
-            metric(
-                "bench-request-count",
-                "Benchmark | Requests",
-                "event_type: benchmark_result",
-                "Total controlled requests represented by selected result rows.",
-                "sum",
-                "benchmark.request_count",
-                view=BENCHMARK_VIEW,
-            ),
-            metric(
-                "bench-success-rate",
-                "Benchmark | Mean Success Rate",
-                "event_type: benchmark_result",
-                "Mean success percentage across selected runs.",
-                "avg",
-                "benchmark.success_rate",
-                view=BENCHMARK_VIEW,
-            ),
-            metric(
-                "bench-total-failures",
-                "Benchmark | Failed Requests",
-                "event_type: benchmark_result",
-                "Failed requests summed across selected controlled result rows.",
-                "sum",
-                "benchmark.error_count",
-                view=BENCHMARK_VIEW,
-            ),
-            metric(
-                "bench-validation-failures",
-                "Benchmark | Validation Failures",
-                "event_type: benchmark_result and benchmark.validation_status: fail",
-                "Rows that failed response, cross-protocol, or physics validation.",
-                view=BENCHMARK_VIEW,
-            ),
-            metric(
-                "bench-p95-overhead",
-                "Benchmark | Ai p95 Overhead",
-                "event_type: benchmark_result and comparison.pair_complete: true",
-                "Mean paired AiConpot p95 latency overhead relative to Original.",
-                "avg",
-                "comparison.latency_p95_overhead_percent",
-                view=BENCHMARK_VIEW,
-            ),
-            metric(
-                "bench-mean-overhead",
-                "Benchmark | Ai Mean Overhead",
-                "event_type: benchmark_result and comparison.pair_complete: true",
-                "Mean AiConpot latency overhead based on measured-request arithmetic means.",
-                "avg",
-                "comparison.latency_mean_overhead_percent",
-                view=BENCHMARK_VIEW,
-            ),
-            metric(
-                "bench-standardized-effect",
-                "Benchmark | Ai Latency Effect Size",
-                "event_type: benchmark_result and comparison.pair_complete: true",
-                "Independent-sample Cohen's d of Ai vs Original request latency; it is not a paired effect size.",
-                "avg",
-                "comparison.latency_cohens_d",
-                view=BENCHMARK_VIEW,
-            ),
-            metric(
-                "bench-throughput-change",
-                "Benchmark | Ai Throughput Change",
-                "event_type: benchmark_result and comparison.pair_complete: true",
-                "Mean paired AiConpot throughput change relative to Original.",
-                "avg",
-                "comparison.throughput_change_percent",
-                view=BENCHMARK_VIEW,
-            ),
-            metric(
-                "bench-cpu-overhead",
-                "Benchmark | Ai CPU Overhead",
-                "event_type: benchmark_result and comparison.pair_complete: true",
-                "Mean paired AiConpot CPU overhead relative to Original.",
-                "avg",
-                "comparison.cpu_overhead_percent",
-                view=BENCHMARK_VIEW,
-            ),
-            metric(
-                "bench-memory-overhead",
-                "Benchmark | Ai Memory Overhead",
-                "event_type: benchmark_result and comparison.pair_complete: true",
-                "Mean paired AiConpot memory overhead relative to Original.",
-                "avg",
-                "comparison.memory_overhead_percent",
-                view=BENCHMARK_VIEW,
-            ),
-            metric(
-                "bench-request-samples",
-                "Benchmark | Request Samples",
-                "event_type: benchmark_sample",
-                "Count of measured per-request latency/outcome records retained in the short-lived sample stream.",
-                view=BENCHMARK_SAMPLE_VIEW,
-            ),
-            percentile_metric(
-                "bench-sample-p95",
-                "Benchmark | Request p95 Latency",
-                "event_type: benchmark_sample and benchmark_sample.latency_ms: *",
-                "95th percentile of individual measured request latencies, including actual client/network behavior.",
-                "benchmark_sample.latency_ms",
-                label="Request latency p95 (ms)",
-                view=BENCHMARK_SAMPLE_VIEW,
-            ),
-            benchmark_bar(
-                "bench-p50-compare",
-                "Benchmark | p50 Latency by Variant",
-                "benchmark.latency_p50_ms",
-                "Median response latency for original and AiConpot.",
-            ),
-            benchmark_bar(
-                "bench-p95-compare",
-                "Benchmark | p95 Latency by Variant",
-                "benchmark.latency_p95_ms",
-                "Tail response latency for original and AiConpot.",
-            ),
-            benchmark_bar(
-                "bench-p99-compare",
-                "Benchmark | p99 Latency by Variant",
-                "benchmark.latency_p99_ms",
-                "Extreme-tail response latency for original and AiConpot.",
-            ),
-            benchmark_bar(
-                "bench-throughput-compare",
-                "Benchmark | Throughput by Variant",
-                "benchmark.throughput_rps",
-                "Requests per second under identical controlled workloads.",
-            ),
-            benchmark_bar(
-                "bench-cpu-compare",
-                "Benchmark | CPU by Variant",
-                "benchmark.cpu_percent",
-                "Mean container CPU utilization.",
-            ),
-            benchmark_bar(
-                "bench-memory-compare",
-                "Benchmark | Memory by Variant",
-                "benchmark.memory_mb",
-                "Mean container memory consumption in MiB.",
-            ),
-            benchmark_error_table(),
-            statistics_table(
-                "bench-latency-statistics",
-                "Benchmark | Mean Latency and 95% CI",
-                "event_type: benchmark_result",
-                "Per-run arithmetic mean, standard deviation, and normal-approximation 95% confidence interval by variant and protocol.",
-            ),
             terms_chart(
                 "bench-quality-status",
-                "Benchmark | Validation & Physics Status",
-                "event_type: benchmark_result",
+                "Response validation / physical consistency",
+                query,
                 "deployment.variant",
-                "Validation and physics outcomes grouped by deployment variant.",
+                "Counts of trial summaries by validation and physics-preflight status. Original physics is not_applicable; it is not a failed check. A pass is a bounded preflight, not proof of deception.",
                 "table",
                 BENCHMARK_VIEW,
                 extra_buckets=[
@@ -1419,162 +1016,99 @@ def benchmark_bundle():
                     "benchmark.physics_status",
                 ],
             ),
-            date_series(
-                "bench-latency-timeline",
-                "Benchmark | p95 Latency Timeline",
-                "event_type: benchmark_result",
-                "Run-to-run p95 latency split by deployment variant.",
-                "deployment.variant",
-                BENCHMARK_VIEW,
-                "benchmark.latency_p95_ms",
-            ),
-            numeric_histogram(
-                "bench-sample-latency-distribution",
-                "Benchmark | Request Latency Distribution",
-                "event_type: benchmark_sample and benchmark_sample.latency_ms: *",
-                "benchmark_sample.latency_ms",
-                "Distribution of individual request latencies. Use it to inspect tails that an aggregate percentile can hide.",
-                interval=1,
-                view=BENCHMARK_SAMPLE_VIEW,
-                split_field="deployment.variant",
-            ),
-            date_series(
-                "bench-sample-latency-timeline",
-                "Benchmark | Request Latency Timeline",
-                "event_type: benchmark_sample and benchmark_sample.latency_ms: *",
-                "Mean individual request latency split by variant; controls share common experiment fields.",
-                "deployment.variant",
-                BENCHMARK_SAMPLE_VIEW,
-                "benchmark_sample.latency_ms",
-            ),
             saved_search(
                 "bench-results-stream",
-                "Benchmark | Result Records",
-                "event_type: benchmark_result",
+                "Trial results · expand for full evidence",
+                query,
                 [
                     "@timestamp",
                     "experiment.id",
                     "deployment.variant",
-                    "benchmark.protocol",
-                    "benchmark.operation",
-                    "benchmark.concurrency",
+                    "benchmark.round",
+                    "benchmark.condition",
                     "benchmark.request_count",
-                    "benchmark.successful_request_count",
-                    "benchmark.error_count",
-                    "benchmark.timeout_count",
-                    "benchmark.protocol_error_count",
+                    "benchmark.success_rate",
                     "benchmark.latency_p50_ms",
                     "benchmark.latency_p95_ms",
-                    "benchmark.latency_p99_ms",
-                    "benchmark.latency_mean_ms",
-                    "benchmark.latency_stddev_ms",
-                    "benchmark.latency_ci95_low_ms",
-                    "benchmark.latency_ci95_high_ms",
                     "benchmark.throughput_rps",
-                    "benchmark.success_rate",
-                    "benchmark.cpu_percent",
-                    "benchmark.memory_mb",
                     "benchmark.validation_status",
-                    "benchmark.physics_status",
                     "benchmark.synthetic",
-                    "comparison.latency_p95_overhead_percent",
-                    "comparison.latency_mean_overhead_percent",
-                    "comparison.latency_cohens_d",
-                    "comparison.throughput_change_percent",
                 ],
-                "Controlled result summaries with failure, quality, and paired-delta evidence.",
+                "One row per trial. Expand for failures, physical checks, execution order, warm-up and resource counts. Export with provenance.",
                 BENCHMARK_VIEW,
-            ),
-            saved_search(
-                "bench-samples-stream",
-                "Benchmark | Request Sample Evidence",
-                "event_type: benchmark_sample",
-                [
-                    "@timestamp",
-                    "experiment.id",
-                    "deployment.variant",
-                    "benchmark_sample.protocol",
-                    "benchmark_sample.operation",
-                    "benchmark_sample.round",
-                    "benchmark_sample.execution_order",
-                    "benchmark_sample.transaction_id",
-                    "benchmark_sample.concurrency",
-                    "benchmark_sample.status",
-                    "benchmark_sample.latency_ms",
-                    "benchmark_sample.synthetic",
-                ],
-                "Individual non-warm-up requests. This evidence is intentionally retained for a shorter period than summaries.",
-                BENCHMARK_SAMPLE_VIEW,
             ),
             saved_search(
                 "bench-provenance-stream",
-                "Benchmark | Reproducibility Provenance",
-                "event_type: benchmark_result",
+                "Reproducibility · environment and baseline",
+                query,
                 [
-                    "@timestamp",
                     "experiment.id",
                     "deployment.variant",
+                    "benchmark.round",
                     "benchmark.protocol",
-                    "benchmark.operation",
-                    "provenance.runner_version",
-                    "provenance.git_commit",
-                    "provenance.git_dirty",
-                    "provenance.container_name",
-                    "provenance.image_reference",
-                    "provenance.image_digest",
-                    "provenance.upstream_ref",
-                    "provenance.host_os",
-                    "provenance.host_architecture",
                     "provenance.ai_mode",
                     "provenance.ai_model",
+                    "provenance.git_commit",
+                    "provenance.git_dirty",
+                    "provenance.upstream_ref",
+                    "provenance.image_digest",
                 ],
-                "Versions, images, host, upstream source, and AI mode needed to reproduce a run.",
+                "Check the pinned Original upstream commit and matching images/client conditions. Expanded rows include all recorded provenance; missing digest is not verification of image identity.",
+                BENCHMARK_VIEW,
+            ),
+            markdown_panel(
+                "bench-research-coverage",
+                "What this evidence answers",
+                "| Thesis area | Evidence available / next step |\n"
+                "|---|---|\n"
+                "| RQ1 · Deception and consistency | Response validation and Ai process preflight here. Dwell time, fingerprinting and believable attack reactions still need controlled scenarios and reviewer feedback. |\n"
+                "| RQ2 · LLM security | No adversarial pass rate is recorded by this runner. Use separate LLM01/02/05 test cases with expected outcomes; AI errors alone do not measure security. |\n"
+                "| RQ3 · Operator visibility | Use both SOC dashboards to trace source → request → result; Ai also shows manipulation and process impact. Evaluate with an investigation checklist and reviewer survey. |\n"
+                "| RQ4 · Practical deployment | CPU, memory and protocol performance here. Record provider billing for API cost and use a separate deployment/control checklist for regulatory alignment. |\n\n"
+                "**Measured workloads:** identical Modbus FC4 connect/read/close and S7 connection/PDU negotiation. "
+                "S7 process reads and writes are not timed by this runner. No dashboard score establishes compliance.",
                 BENCHMARK_VIEW,
             ),
         ]
     )
-    panels = [
-        ("bench-evidence-warning", "visualization", 0, 0, 48, 8),
-        ("bench-request-count", "visualization", 0, 8, 8, 8),
-        ("bench-success-rate", "visualization", 8, 8, 8, 8),
-        ("bench-total-failures", "visualization", 16, 8, 8, 8),
-        ("bench-validation-failures", "visualization", 24, 8, 8, 8),
-        ("bench-request-samples", "visualization", 32, 8, 8, 8),
-        ("bench-sample-p95", "visualization", 40, 8, 8, 8),
-        ("bench-p95-overhead", "visualization", 0, 16, 8, 8),
-        ("bench-mean-overhead", "visualization", 8, 16, 8, 8),
-        ("bench-standardized-effect", "visualization", 16, 16, 8, 8),
-        ("bench-throughput-change", "visualization", 24, 16, 8, 8),
-        ("bench-cpu-overhead", "visualization", 32, 16, 8, 8),
-        ("bench-memory-overhead", "visualization", 40, 16, 8, 8),
-        ("bench-p50-compare", "visualization", 0, 24, 16, 12),
-        ("bench-p95-compare", "visualization", 16, 24, 16, 12),
-        ("bench-p99-compare", "visualization", 32, 24, 16, 12),
-        ("bench-throughput-compare", "visualization", 0, 36, 16, 12),
-        ("bench-cpu-compare", "visualization", 16, 36, 16, 12),
-        ("bench-memory-compare", "visualization", 32, 36, 16, 12),
-        ("bench-error-breakdown", "visualization", 0, 48, 24, 12),
-        ("bench-quality-status", "visualization", 24, 48, 24, 12),
-        ("bench-latency-statistics", "visualization", 0, 60, 48, 12),
-        ("bench-latency-timeline", "visualization", 0, 72, 48, 15),
-        ("bench-sample-latency-distribution", "visualization", 0, 87, 24, 12),
-        ("bench-sample-latency-timeline", "visualization", 24, 87, 24, 12),
-        ("bench-results-stream", "search", 0, 99, 48, 20),
-        ("bench-samples-stream", "search", 0, 119, 48, 20),
-        ("bench-provenance-stream", "search", 0, 139, 48, 15),
-    ]
+    panels = [("bench-evidence-warning", "visualization", 0, 0, 48, 9)]
+    for i, object_id in enumerate(
+        [
+            "bench-request-count",
+            "bench-trial-count",
+            "bench-total-failures",
+            "bench-demo-count",
+        ]
+    ):
+        panels.append((object_id, "visualization", i * 12, 9, 12, 5))
+    for i, (suffix, _, _) in enumerate(comparisons):
+        panels.append(
+            (
+                f"bench-{suffix}-compare",
+                "visualization",
+                (i % 2) * 24,
+                14 + (i // 2) * 13,
+                24,
+                13,
+            )
+        )
+    panels.extend(
+        [
+            ("bench-quality-status", "visualization", 0, 53, 48, 10),
+            ("bench-results-stream", "search", 0, 63, 48, 17),
+            ("bench-provenance-stream", "search", 0, 80, 48, 16),
+            ("bench-research-coverage", "visualization", 0, 96, 48, 17),
+        ]
+    )
     objects.append(
         dashboard(
             "conpot-dashboard-comparative-benchmark",
             "Original Conpot vs AiConpot - Benchmark",
-            "Controlled paired research comparison with synthetic-data guardrails, validation evidence, latency uncertainty/effect size, short-lived request samples, direct Ai overhead, and reproducibility provenance.",
+            "Bachelor thesis workbench: matched protocol performance, reliability, resources, validation and provenance. Synthetic data excluded by default. Research coverage and limitations are explicit.",
             panels,
             controls=[
                 ("experiment.id", "Experiment"),
-                ("benchmark.synthetic", "Synthetic"),
-                ("deployment.variant", "Variant"),
                 ("benchmark.protocol", "Protocol"),
-                ("benchmark.operation", "Operation"),
                 ("benchmark.workload", "Workload"),
                 ("benchmark.concurrency", "Concurrency"),
             ],
@@ -1584,6 +1118,7 @@ def benchmark_bundle():
 
 
 def write_bundle(filename, objects):
+    polish(objects)
     path = os.path.join(DASHBOARD_DIR, filename)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         for item in objects:
@@ -1596,7 +1131,7 @@ def main():
     write_bundle("conpot_dashboards.ndjson", original_bundle())
     write_bundle("unified_operations.ndjson", ai_bundle())
     write_bundle("comparative_benchmark.ndjson", benchmark_bundle())
-    print("Built 3 Kibana dashboards.")
+    print("Built 3 Kibana dashboards: Original SOC, AiConpot SOC and Benchmark.")
 
 
 if __name__ == "__main__":

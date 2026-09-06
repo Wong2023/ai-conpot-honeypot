@@ -1,0 +1,12 @@
+# Development-only overlay. The production/default stack uses immutable image
+# contents; this overlay bind-mounts fork-specific modules for rapid iteration.
+services:
+  aiconpot:
+    volumes:
+      - ./conpot/protocols/modbus/ai_honeypot.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/ai_honeypot.py
+      - ./conpot/protocols/modbus/slave.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/slave.py
+      - ./conpot/protocols/modbus/slave_db.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/slave_db.py
+      - ./conpot/protocols/modbus/modbus_server.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/modbus_server.py
+      - ./conpot/protocols/s7comm/s7.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/s7comm/s7.py
+      - ./conpot/protocols/s7comm/s7_server.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/s7comm/s7_server.py
+      - ./conpot/core/unified_logger.py:/usr/local/lib/python3.12/site-packages/conpot/core/unified_logger.py

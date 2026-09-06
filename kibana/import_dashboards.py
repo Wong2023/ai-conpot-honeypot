@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wait for Kibana and import the three Conpot suite dashboard bundles."""
+"""Wait for Kibana and import the three Conpot dashboard bundles."""
 
 import os
 import sys
@@ -48,6 +48,58 @@ LEGACY_SAVED_OBJECTS = (
     ("visualization", "vis-soc-unique-attackers"),
     ("visualization", "vis-threat-geo-map"),
     ("visualization", "vis-top-attackers"),
+)
+
+# Retired library objects not used by the focused three-dashboard suite.
+# Keep this list explicit so cleanup can never delete unrelated Kibana content.
+RETIRED_SAVED_OBJECTS = (
+    ("index-pattern", "conpot-benchmark-samples-view"),
+    ("index-pattern", "conpot-sessions-view"),
+    ("index-pattern", "conpot-sources-view"),
+    ("search", "ai-session-summary"),
+    ("search", "ai-source-summary"),
+    ("search", "orig-session-summary"),
+    ("search", "orig-source-summary"),
+    ("search", "bench-samples-stream"),
+    ("visualization", "ai-p95-latency"),
+    ("visualization", "ai-total-tokens"),
+    ("visualization", "ai-p95-ingest-delay"),
+    ("visualization", "ai-protocol-distribution"),
+    ("visualization", "ai-engine-status"),
+    ("visualization", "ai-cache-availability"),
+    ("visualization", "orig-total-events"),
+    ("visualization", "orig-failed-events"),
+    ("visualization", "orig-event-types"),
+    ("visualization", "orig-request-outcomes"),
+    ("visualization", "bench-p95"),
+    ("visualization", "bench-throughput"),
+    ("visualization", "bench-success-rate"),
+    ("visualization", "bench-validation-failures"),
+    ("visualization", "bench-p95-overhead"),
+    ("visualization", "bench-mean-overhead"),
+    ("visualization", "bench-standardized-effect"),
+    ("visualization", "bench-throughput-change"),
+    ("visualization", "bench-cpu-overhead"),
+    ("visualization", "bench-memory-overhead"),
+    ("visualization", "bench-request-samples"),
+    ("visualization", "bench-sample-p95"),
+    ("visualization", "bench-p99-compare"),
+    ("visualization", "bench-error-breakdown"),
+    ("visualization", "bench-latency-statistics"),
+    ("visualization", "bench-latency-timeline"),
+    ("visualization", "bench-sample-latency-distribution"),
+    ("visualization", "bench-sample-latency-timeline"),
+)
+
+# Exact former SOC performance-card IDs; their replacement is the Benchmark page.
+RETIRED_SOC_BENCHMARK_CARDS = tuple(
+    ("visualization", f"{variant}-benchmark-{suffix}")
+    for variant in ("original", "ai")
+    for suffix in ("requests", "success-rate", "failures", "p50", "p95", "throughput")
+) + (("visualization", "ai-benchmark-validation-physics"),)
+
+OBSOLETE_SAVED_OBJECTS = (
+    LEGACY_SAVED_OBJECTS + RETIRED_SAVED_OBJECTS + RETIRED_SOC_BENCHMARK_CARDS
 )
 
 
@@ -156,7 +208,7 @@ def cleanup_legacy_saved_objects(kibana_url="http://localhost:5601"):
     Other dashboards, visualizations, searches, and data views are untouched.
     """
     deleted = 0
-    for object_type, object_id in LEGACY_SAVED_OBJECTS:
+    for object_type, object_id in OBSOLETE_SAVED_OBJECTS:
         cleanup_url = (
             f"{kibana_url.rstrip('/')}/api/saved_objects/"
             f"{urllib.parse.quote(object_type, safe='')}/"
@@ -174,6 +226,20 @@ def cleanup_legacy_saved_objects(kibana_url="http://localhost:5601"):
                 raise
     print(f"[+] Removed {deleted} obsolete Conpot saved objects.")
     return deleted
+
+
+def configure_dark_mode(kibana_url=DEFAULT_KIBANA_URL):
+    """Apply the native space theme without overwriting other Kibana settings."""
+    request = urllib.request.Request(
+        f"{kibana_url.rstrip('/')}/api/kibana/settings",
+        data=json.dumps({"changes": {"theme:darkMode": True}}).encode("utf-8"),
+        headers={"kbn-xsrf": "true", "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        result = json.loads(response.read().decode("utf-8"))
+    print("[+] Native dark theme configured for this Kibana space.")
+    return result
 
 
 def install_detection_rules(
@@ -220,7 +286,9 @@ def install_detection_rules(
                 except urllib.error.HTTPError as update_error:
                     error = update_error
             message = error.read().decode("utf-8", errors="ignore")
-            errors.append(f"{rule.get('rule_id', 'unknown')}: HTTP {error.code} {message}")
+            errors.append(
+                f"{rule.get('rule_id', 'unknown')}: HTTP {error.code} {message}"
+            )
 
     if errors:
         message = f"Detection rules installed={installed}, failed={len(errors)}"
@@ -273,6 +341,11 @@ def main():
         action="store_true",
         help="Fail if Elastic Security rule installation is unavailable",
     )
+    parser.add_argument(
+        "--dark-mode",
+        action="store_true",
+        help="Explicitly enable the native dark theme for this Kibana space",
+    )
     args = parser.parse_args()
 
     if not args.no_wait:
@@ -297,7 +370,7 @@ def main():
         for ndjson_path in files:
             print(f"[*] Importing {os.path.basename(ndjson_path)}...")
             res = import_saved_objects(args.url, ndjson_path, overwrite=True)
-            if not (res.get("success", False) or res.get("successCount", 0) > 0):
+            if not res.get("success", False) or res.get("errors"):
                 print("[!] Import completed with unexpected response:", res)
                 sys.exit(1)
             total_imported += res.get("successCount", 0)
@@ -306,9 +379,10 @@ def main():
             cleanup_legacy_saved_objects(args.url)
 
         if not args.file and not args.skip_detection_rules:
-            install_detection_rules(
-                args.url, required=args.require_detection_rules
-            )
+            install_detection_rules(args.url, required=args.require_detection_rules)
+
+        if args.dark_mode:
+            configure_dark_mode(args.url)
 
         print(
             f"[SUCCESS] Dashboards successfully deployed to Kibana "
