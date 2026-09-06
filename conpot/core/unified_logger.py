@@ -144,16 +144,19 @@ def get_plant_state_snapshot(raw_state=None):
         temp = float(raw_state.get("temperature", 24.5))
         pressure = float(raw_state.get("pressure", 1.0))
         water_level = float(raw_state.get("water_level", 75.0))
-        cooling_pump = int(raw_state.get("cooling_pump", 0))
-        feed_pump = int(raw_state.get("feed_pump", 0))
+        # SOC/SIEM ingestion expects strict JSON booleans for pump and alarm state
+        # (Logstash + Elasticsearch mappings type these as boolean). The
+        # human-readable alarm_state string is kept for the HMI dashboard.
+        cooling_pump = bool(int(raw_state.get("cooling_pump", 0)))
+        feed_pump = bool(int(raw_state.get("feed_pump", 0)))
     else:
         analog = raw_state.get("analog_inputs", {})
         coils = raw_state.get("coils", {})
         temp = float(analog.get("30001", 24.5))
         pressure = float(analog.get("30002", 1.0))
         water_level = float(analog.get("30003", 75.0))
-        cooling_pump = int(coils.get("1", 0))
-        feed_pump = int(coils.get("2", 0))
+        cooling_pump = bool(int(coils.get("1", 0)))
+        feed_pump = bool(int(coils.get("2", 0)))
 
     alarm_info = compute_alarm_state(temp, pressure, water_level)
     physics_residual = round(pressure - (temp * 0.04), 4)
@@ -526,7 +529,7 @@ def log_cache_telemetry(
     dst_port=None,
     protocol="modbus",
     outcome="hit",
-    age_ms=None,
+    cache_age_ms=None,
     cooldown_ms=None,
     refresh_triggered=False,
     ai_available=False,
@@ -534,7 +537,12 @@ def log_cache_telemetry(
     plant_state=None,
     extra=None,
 ):
-    """Log one cached plant-state read and its refresh decision."""
+    """Log a cache lookup on the attacker read path.
+
+    outcome: "hit" (served from cache, no refresh) or "miss" (cooldown elapsed,
+    a background AI refresh was triggered). This proves the dual-tier design:
+    protocol responses never wait for the AI.
+    """
     try:
         source = None
         if src_ip is not None or src_port is not None:
@@ -562,8 +570,8 @@ def log_cache_telemetry(
             "network": {"protocol": protocol, "transport": "tcp"},
             "cache": {
                 "name": "plant_state",
-                "outcome": outcome,
-                "age_ms": age_ms,
+                "result": outcome,
+                "cache_age_ms": cache_age_ms,
                 "cooldown_ms": cooldown_ms,
                 "refresh_triggered": bool(refresh_triggered),
                 "ai_available": bool(ai_available),
@@ -615,3 +623,68 @@ def log_plant_observation(
         return unified_logger.write_event(event)
     except Exception as e:
         logger.error("Failed to log plant_observation: %s", e)
+
+
+def log_session_summary(
+    session_id=None,
+    src_ip=None,
+    src_port=None,
+    dst_ip=None,
+    dst_port=None,
+    protocol="modbus",
+    summary_text=None,
+    reason="session_closed",
+    duration_sec=None,
+    action_count=None,
+    read_count=None,
+    write_count=None,
+    protocols=None,
+    model=None,
+    status="success",
+    error_message=None,
+    plant_state=None,
+    extra=None,
+):
+    """Log an AI-authored session summary for the SOC/blue team.
+
+    Emitted once when an attacker session closes (or periodically for unusually
+    long sessions). Gives analysts a plain-language recap instead of raw logs.
+    """
+    try:
+        source = None
+        if src_ip is not None or src_port is not None:
+            source = {"ip": src_ip, "port": src_port}
+
+        destination = None
+        if dst_ip is not None or dst_port is not None:
+            destination = {"ip": dst_ip, "port": dst_port}
+
+        event = {
+            "@timestamp": format_timestamp(),
+            "session_id": str(session_id) if session_id else None,
+            "event_type": "session_summary",
+            "outcome": "success" if status == "success" else "failure",
+            "source": source,
+            "destination": destination,
+            "network": {"protocol": protocol, "transport": "tcp"},
+            "summary": {
+                "text": summary_text,
+                "reason": reason,
+                "duration_sec": duration_sec,
+                "action_count": action_count,
+                "read_count": read_count,
+                "write_count": write_count,
+                "protocols": protocols or [],
+                "model": model,
+                "status": status,
+            },
+            "plant_state": plant_state or get_plant_state_snapshot(),
+        }
+        if error_message:
+            event["summary"]["error_message"] = error_message
+        if extra and isinstance(extra, dict):
+            event.update(extra)
+
+        unified_logger.write_event(event)
+    except Exception as e:
+        logger.error("Failed to log session_summary: %s", e)

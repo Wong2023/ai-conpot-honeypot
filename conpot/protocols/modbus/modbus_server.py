@@ -106,6 +106,13 @@ class ModbusServer(modbus.Server):
             "New Modbus connection from %s:%s. (%s)", address[0], address[1], session.id
         )
         session.add_event({"type": "NEW_CONNECTION"})
+        summary_ctx = {
+            "session_id": str(session.id),
+            "src_ip": address[0],
+            "src_port": address[1],
+            "dst_ip": sock.getsockname()[0],
+            "dst_port": sock.getsockname()[1],
+        }
 
         try:
             while True:
@@ -194,6 +201,17 @@ class ModbusServer(modbus.Server):
         except socket.timeout:
             logger.debug("Socket timeout, remote: %s. (%s)", address[0], session.id)
             session.add_event({"type": "CONNECTION_LOST"})
+        finally:
+            # AI recap of this session for the SOC/blue team (background, never blocks).
+            try:
+                from conpot.protocols.modbus.ai_honeypot import trigger_session_summary
+                trigger_session_summary(
+                    summary_ctx,
+                    reason="session_closed",
+                    duration_sec=time.time() - self.start_time,
+                )
+            except Exception as _sum_err:
+                logger.debug("session summary trigger failed: %s", _sum_err)
 
     def start(self, host, port):
         self.host = host

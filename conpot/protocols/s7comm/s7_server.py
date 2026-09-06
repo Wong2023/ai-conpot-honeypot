@@ -342,6 +342,23 @@ class S7Server(object):
                     e, address[0], session.id
                 )
             )
+        finally:
+            # AI recap of this session for the SOC/blue team (background, never blocks).
+            try:
+                from conpot.protocols.modbus.ai_honeypot import trigger_session_summary
+                trigger_session_summary(
+                    {
+                        "session_id": str(session.id),
+                        "src_ip": address[0],
+                        "src_port": address[1],
+                        "dst_ip": sock.getsockname()[0],
+                        "dst_port": sock.getsockname()[1],
+                    },
+                    reason="session_closed",
+                    duration_sec=time.time() - self.start_time,
+                )
+            except Exception as _sum_err:
+                logger.debug("session summary trigger failed: %s", _sum_err)
 
     def start(self, host, port):
         self.host = host

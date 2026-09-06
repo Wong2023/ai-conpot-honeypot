@@ -41,6 +41,9 @@
       "event_type": {
         "type": "keyword"
       },
+      "outcome": {
+        "type": "keyword"
+      },
       "event": {
         "properties": {
           "id": {"type": "keyword"},
@@ -467,6 +470,32 @@
               "name": {"type": "keyword"}
             }
           }
+        }
+      },
+      "cache": {
+        "properties": {
+          "result": { "type": "keyword" },
+          "cache_age_ms": { "type": "float" },
+          "cooldown_ms": { "type": "float" },
+          "ai_available": { "type": "boolean" },
+          "ai_in_flight": { "type": "boolean" },
+          "refresh_triggered": { "type": "boolean" }
+        }
+      },
+      "summary": {
+        "properties": {
+          "text": {
+            "type": "text",
+            "fields": { "keyword": { "type": "keyword", "ignore_above": 1024 } }
+          },
+          "reason": { "type": "keyword" },
+          "duration_sec": { "type": "float" },
+          "action_count": { "type": "integer" },
+          "read_count": { "type": "integer" },
+          "write_count": { "type": "integer" },
+          "protocols": { "type": "keyword" },
+          "model": { "type": "keyword" },
+          "status": { "type": "keyword" }
         }
       }
     }
