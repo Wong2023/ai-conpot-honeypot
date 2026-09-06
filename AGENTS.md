@@ -1521,3 +1521,26 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
   exception indexed as a structured failure all passed. The rebuilt local stack
   is healthy. Active branch: `codex/elk-observability-stack`; no commit, merge,
   or push was performed.
+
+### 2026-09-06 — remote merge resolution and pre-push audit validation
+
+- Merged `origin/main` updates (commits `be90685` and `65209b8`) into local
+  branch `codex/elk-observability-stack`.
+- Preserved both developer features and local enhancements:
+  1. Kept top-level `outcome` ("success"/"failure") across all event types alongside
+     rich ECS `event` metadata dictionaries for Kibana SOC views.
+  2. Supported both `cache_age_ms` and `age_ms`, and mapped both `outcome` and
+     `result` in `cache` structures to satisfy test contracts, ES templates, and
+     Logstash pipelines.
+  3. Preserved `record_cache` deduplication on multi-register Modbus FC4 reads to
+     ensure exactly one cache event is recorded per request.
+  4. Removed dead helper `_log_cache_access` and purged 4 unneeded research/scratch
+     files (`llm_honeypot.json`, `llmpot.json`, `modbus_slave_diff.txt`, `results.json`).
+  5. Harmonized `elasticsearch/templates/conpot_events_template.json` and
+     `logstash/pipeline/conpot_events_template.json`.
+- Verification: Ran the test suites against mounted local code inside the container.
+  All 25 `test_unified_logger` tests, all 46 `test_elk_integration` tests, all 9
+  `test_hmi_dashboard` tests, all 8 `test_benchmark_conpot` tests, and all 9
+  `test_e2e_attack_pipeline` tests passed (89 tests total, 100% passing, 0 failures).
+- Active branch: `codex/elk-observability-stack`.
+
