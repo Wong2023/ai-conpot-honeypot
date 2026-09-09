@@ -11,6 +11,7 @@ import threading
 import time
 import unittest
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 from conpot.core.unified_logger import (
     FALLBACK_LOG_PATH,
@@ -521,6 +522,62 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
         prompt = ai_honeypot.generate_ai_physics_prompt(state, 2.0)
         self.assertIn("RECENT HISTORY", prompt)
         self.assertIn("HACKER: coil_1 toggled to 1", prompt)
+
+    def test_ai_refresh_clamps_noise_and_preserves_newer_sensor_write(self):
+        """A slow model response cannot undo a newer sensor override."""
+        original_client = ai_honeypot.client
+        original_in_flight = ai_honeypot.AI_IN_FLIGHT
+        snapshot = load_permanent_state()
+
+        class FakeCompletions:
+            def create(self, **_kwargs):
+                # This represents an attacker writing while the model call is active.
+                current = load_permanent_state()
+                current["analog_inputs"]["30001"] = 88.5
+                save_permanent_state(current)
+                return SimpleNamespace(
+                    choices=[
+                        SimpleNamespace(
+                            message=SimpleNamespace(
+                                content=json.dumps(
+                                    {
+                                        "30001": 95.0,
+                                        "30002": 10.0,
+                                        "30003": 0.0,
+                                        "engineer_comment": "Synthetic test response",
+                                    }
+                                )
+                            )
+                        )
+                    ],
+                    usage=SimpleNamespace(
+                        prompt_tokens=1, completion_tokens=1, total_tokens=2
+                    ),
+                )
+
+        try:
+            ai_honeypot.client = SimpleNamespace(
+                chat=SimpleNamespace(completions=FakeCompletions())
+            )
+            ai_honeypot.AI_IN_FLIGHT = True
+            ai_honeypot._ai_refresh_worker(snapshot, 2.0)
+
+            state = load_permanent_state()
+            # The attacker's newer temperature wins over the AI's stale result.
+            self.assertEqual(state["analog_inputs"]["30001"], 88.5)
+
+            base_temp, base_pressure, base_water = ai_honeypot._compute_baseline_math(
+                snapshot, 2.0
+            )
+            self.assertLessEqual(
+                abs(state["analog_inputs"]["30002"] - base_pressure), 0.2 + 1e-9
+            )
+            self.assertLessEqual(
+                abs(state["analog_inputs"]["30003"] - base_water), 0.2 + 1e-9
+            )
+        finally:
+            ai_honeypot.client = original_client
+            ai_honeypot.AI_IN_FLIGHT = original_in_flight
 
     def test_modbus_slave_handle_request_pdu_logging(self):
         slave = MBSlave(1, None)

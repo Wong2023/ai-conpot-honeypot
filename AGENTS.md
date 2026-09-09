@@ -1759,6 +1759,7 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
   `recent_history` prompt context, ±0.2 AI-noise clamp and per-sensor
   stale-write protection. Resolved `.gitignore` by retaining local ignores and
   adding the upstream runtime `data/` rule without duplicating `*.log`.
-- Added a focused history test. The dependency-complete container ran all 26
-  protocol/simulation tests successfully. Active branch:
-  `codex/integrate-main-plant-history`; no push was performed.
+- Added focused history, noise-cap and stale-write tests. The dependency-complete
+  container ran all 27 protocol/simulation tests successfully. The tested merge
+  was fast-forwarded to `codex/elk-observability-stack`; the separate integration
+  branch remains as a local safety reference. No push was performed.
