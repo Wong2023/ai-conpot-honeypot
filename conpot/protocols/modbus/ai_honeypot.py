@@ -94,6 +94,13 @@ def _normalize_state(state):
     for field in ("last_update", "last_ai_update"):
         if field in state:
             normalized[field] = state[field]
+    
+    # Preserve recent_history if it exists, otherwise initialize empty
+    if "recent_history" in state and isinstance(state["recent_history"], list):
+        normalized["recent_history"] = state["recent_history"]
+    else:
+        normalized["recent_history"] = []
+    
     return normalized
 
 
@@ -117,12 +124,49 @@ def save_permanent_state(state):
         pass
 
 
+
+
+def _record_history_entry(state, event_text=None):
+    """Record current state snapshot to recent_history for LLM context.
+    Keeps last 15 entries (roughly 60-90 seconds of history).
+    """
+    if 'recent_history' not in state:
+        state['recent_history'] = []
+    
+    entry = {
+        'time': time.time(),
+        'temp': state['analog_inputs'].get('30001', 0.0),
+        'pressure': state['analog_inputs'].get('30002', 0.0),
+        'water': state['analog_inputs'].get('30003', 0.0),
+        'cooling': state['coils'].get('1', 0),
+        'feed': state['coils'].get('2', 0),
+        'event': event_text
+    }
+    
+    state['recent_history'].append(entry)
+    # Keep last 15 entries
+    if len(state['recent_history']) > 15:
+        state['recent_history'] = state['recent_history'][-15:]
+
 def generate_ai_physics_prompt(state, time_delta):
+    # Format recent history for LLM context
+    history_text = ""
+    if state.get('recent_history'):
+        history_text = "RECENT HISTORY (last 60-90 seconds):\n"
+        base_time = state['recent_history'][0]['time'] if state['recent_history'] else time.time()
+        for entry in state['recent_history']:
+            elapsed = int(entry['time'] - base_time)
+            cooling_str = "ON" if entry['cooling'] else "OFF"
+            feed_str = "ON" if entry['feed'] else "OFF"
+            event_str = f" [{entry['event']}]" if entry['event'] else ""
+            history_text += f"  +{elapsed:02d}s: temp={entry['temp']:.1f}°C pressure={entry['pressure']:.2f}bar water={entry['water']:.1f}% cooling={cooling_str} feed={feed_str}{event_str}\n"
+        history_text += "\n"
+    
     return f"""
     You are the thermodynamic simulation engine of a critical industrial boiler system supervising 4 Modbus slaves.
-    Calculate the new realistic physical states of the system based on the elapsed time.
+    Calculate the new realistic physical states of the system based on the elapsed time and recent trends.
 
-    CURRENT STATES:
+    {history_text}CURRENT STATES:
     - Temperature (Slave 2, AI 30001): {state["analog_inputs"]["30001"]} degC
     - Steam Pressure (Slave 3, AI 30002): {state["analog_inputs"]["30002"]} bar
     - Water Level (Slave 4, AI 30003): {state["analog_inputs"]["30003"]} %
@@ -237,9 +281,16 @@ def _ai_refresh_worker(snapshot, time_delta, session_context=None):
         t_tokens = getattr(usage, "total_tokens", 0) if usage else 0
 
         base_t, base_p, base_w = _compute_baseline_math(snapshot, time_delta)
-        new_t = round(max(20.0, min(95.0, float(result.get("30001", base_t)))), 1)
-        new_p = round(max(0.0, float(result.get("30002", base_p))), 2)
-        new_w = round(max(0.0, min(100.0, float(result.get("30003", base_w)))), 1)
+        # Parse AI response
+        ai_t = float(result.get("30001", base_t))
+        ai_p = float(result.get("30002", base_p))
+        ai_w = float(result.get("30003", base_w))
+        
+        # BUG FIX 1: Enforce ±0.2 noise limit (clamp AI deviation from baseline)
+        MAX_NOISE = 0.2
+        new_t = round(max(20.0, min(95.0, base_t + max(-MAX_NOISE, min(MAX_NOISE, ai_t - base_t)))), 1)
+        new_p = round(max(0.0, base_p + max(-MAX_NOISE, min(MAX_NOISE, ai_p - base_p))), 2)
+        new_w = round(max(0.0, min(100.0, base_w + max(-MAX_NOISE, min(MAX_NOISE, ai_w - base_w)))), 1)
 
         jitter = {
             "30001": round(new_t - base_t, 2),
@@ -249,9 +300,20 @@ def _ai_refresh_worker(snapshot, time_delta, session_context=None):
 
         with STATE_LOCK:
             state = load_permanent_state()
-            state["analog_inputs"]["30001"] = new_t
-            state["analog_inputs"]["30002"] = new_p
-            state["analog_inputs"]["30003"] = new_w
+            # BUG FIX 2: Detect if sensors changed during AI call (stale-write protection)
+            # If attacker wrote to a sensor while AI was running, preserve attacker's value
+            snapshot_vals = snapshot["analog_inputs"]
+            current_vals = state["analog_inputs"]
+            
+            # Only update sensors that haven't changed since snapshot
+            if abs(current_vals["30001"] - snapshot_vals["30001"]) < 0.01:
+                state["analog_inputs"]["30001"] = new_t
+            if abs(current_vals["30002"] - snapshot_vals["30002"]) < 0.01:
+                state["analog_inputs"]["30002"] = new_p
+            if abs(current_vals["30003"] - snapshot_vals["30003"]) < 0.01:
+                state["analog_inputs"]["30003"] = new_w
+            
+            _record_history_entry(state, "AI: physics updated")
             save_permanent_state(state)
 
         engineer_comment = result.get("engineer_comment", "")
@@ -327,6 +389,7 @@ def process_hacker_action(action_type, register, value=None, slave_id=1, session
                 # Zero the AI timestamp: the next read triggers a fresh AI
                 # reaction in the background, while this WRITE answers instantly.
                 PLANT_STATE["last_ai_update"] = 0
+                _record_history_entry(PLANT_STATE, f"HACKER: coil_{register} toggled to {value}")
                 save_permanent_state(PLANT_STATE)
 
                 target_name = (
@@ -496,6 +559,7 @@ def s7_apply_db_write(offset, raw_bytes, session_context=None):
                 new_val = round(max(lo, min(hi, value)), 2)
                 state["analog_inputs"][reg] = new_val
                 state["last_ai_update"] = 0  # next read triggers a fresh AI reaction
+                _record_history_entry(state, f"HACKER: sensor {reg} forced to {new_val:.1f}")
                 save_permanent_state(state)
 
             target_name = f"Boiler Sensor {reg} (DB1.DBD{base})"

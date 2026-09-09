@@ -2,3 +2,7 @@
 *.log
 __pycache__/
 .pytest_cache/
+
+# Runtime honeypot data (should NOT be committed)
+data/
+*.log
