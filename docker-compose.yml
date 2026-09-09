@@ -31,8 +31,18 @@ services:
       HTTPS_PROXY: ""
       all_proxy: ""
       ALL_PROXY: ""
+    command:
+      - --template
+      - default
+      - --config
+      - /etc/conpot/aiconpot.cfg
+      - --logfile
+      - /data/aiconpot.log
+      - --temp_dir
+      - /tmp
     volumes:
       - ./data:/data
+      - ./config/aiconpot.cfg:/etc/conpot/aiconpot.cfg:ro
     healthcheck:
       # Process-only check: probing honeypot sockets would create synthetic attacks.
       test: ["CMD", "python", "-c", "import os; os.kill(1, 0)"]

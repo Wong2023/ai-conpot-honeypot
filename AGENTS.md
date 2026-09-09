@@ -101,12 +101,15 @@ tests and the corresponding human/agent documentation in the same change.
 Attacker / test client
   ├─ AiConpot :5020/:102 ──> shared boiler state + physics + async AI
   │                            ├─ HMI/API :8080
-  │                            └─ /data/conpot_events.json
+  │                            ├─ /data/conpot_events.json (structured)
+  │                            ├─ /data/aiconpot_native.json (native Conpot)
+  │                            └─ /data/aiconpot.log (troubleshooting text)
   └─ Original :5021/:1102 ──> pinned stock mushorg/conpot
                                ├─ stock HTTP :8081
-                               └─ /data/original/original_conpot.json
+                               ├─ /data/original/original_conpot.json
+                               └─ /data/original/original_conpot.log
                                             │
-                          Logstash four exact file inputs
+                          Logstash five exact NDJSON inputs
                          ├─ security -> logs-conpot.security-default
                          ├─ operational telemetry -> metrics-aiconpot.telemetry-default
                          ├─ benchmark summaries -> metrics-conpot.benchmark-default
@@ -174,6 +177,20 @@ for a dedicated host.
 Every host port is environment-variable overridable in `docker-compose.yml`.
 `AICONPOT_HMI_BIND_ADDRESS` controls management exposure separately from the
 attacker-facing `AICONPOT_BIND_ADDRESS`.
+`docker-compose.dual-ip.yml` is the deployment overlay for assigning AiConpot
+and Original distinct host IPs while exposing the same standard protocol ports
+on both. It uses Compose `!override` and requires `AICONPOT_DEPLOY_IP` and
+`ORIGINAL_CONPOT_DEPLOY_IP`, so the base wildcard binding defaults cannot be
+used accidentally. Both IPs must
+already belong to the Docker host.
+
+AiConpot's native logger is enabled through the mounted `config/aiconpot.cfg`
+without changing protocol code. It writes `/data/aiconpot_native.json`; the
+custom structured journal remains `/data/conpot_events.json`. Both honeypots'
+ordinary text logs are host-persisted at `/data/aiconpot.log` and
+`/data/original_conpot.log` respectively for troubleshooting. Text logs are
+not sent to Elasticsearch because they contain service noise and overlap JSON
+session evidence.
 
 ## Repository map
 
@@ -205,7 +222,7 @@ overlay, a source edit needs only `docker compose restart aiconpot`.
 
 ### Observability
 
-- `logstash/pipeline/logstash.conf`: four exact file inputs, Original/Ai
+- `logstash/pipeline/logstash.conf`: five exact NDJSON inputs, Original/Ai
   normalization, GeoIP/ASN enrichment, type coercion, secret-field removal,
   and ECS-routed security, telemetry, benchmark-summary, and sample streams.
 - `logstash/pipeline/conpot_events_template.json`: template copy actually read
@@ -222,8 +239,8 @@ overlay, a source edit needs only `docker compose restart aiconpot`.
   and four data-stream templates. Continuous session/source transforms require
   explicit `--with-transforms`; it never deletes, reindexes, or rolls over data.
 - `kibana/dashboards/conpot_dashboards.ndjson`: Original native-evidence SOC,
-  14 panels including navigation, activity, GeoIP/ASN and investigation.
-- `kibana/dashboards/unified_operations.ndjson`: AiConpot SOC, 22 panels
+  12 panels including activity, GeoIP/ASN and investigation.
+- `kibana/dashboards/unified_operations.ndjson`: AiConpot SOC, 20 panels
   including accepted writes, physical impact and cache/provider availability.
 - `kibana/dashboards/comparative_benchmark.ndjson`: 15-panel bachelor-thesis
   comparison workbench with performance, validation, resources, provenance
@@ -474,7 +491,7 @@ alarm transitions, and every 30 seconds by default; setting
 
 ### Ingestion pipeline
 
-1. Logstash tails exactly `conpot_events.json`,
+1. Logstash tails exactly `conpot_events.json`, `aiconpot_native.json`,
    `original/original_conpot.json`, `benchmark/benchmark_results.json`, and
    `benchmark/benchmark_samples.json`. Do not broaden these paths to `*.json`:
    `factory_state.json` is multi-line persistence JSON and will generate
@@ -513,13 +530,13 @@ structured error evidence in both TCP and serial modes.
 
 ### Kibana saved objects
 
-The importer deploys 57 unique saved objects across exactly three dashboards:
+The importer deploys 53 unique saved objects across exactly three dashboards:
 
-- `conpot-dashboard-original-soc`: 14 panels, native JSON evidence plus GeoIP/ASN,
-  lifecycle, source/port/protocol views, investigation and navigation.
-- `conpot-dashboard-aiconpot-soc`: 22 panels, structured ICS investigation,
-  write/accepted/invalid counts, alarm/physics observations, GeoIP/ASN, protocol
-  targets, plant impact, cache/provider availability, AI errors and navigation.
+- `conpot-dashboard-original-soc`: 12 panels, native JSON evidence plus GeoIP/ASN,
+  lifecycle, source/port/protocol views and investigation.
+- `conpot-dashboard-aiconpot-soc`: 20 panels, structured ICS investigation,
+  write/accepted/invalid counts, current alarm/physics observations, GeoIP/ASN, protocol
+  targets, plant impact, cache/provider availability and AI errors.
 - `conpot-dashboard-comparative-benchmark`: 15 panels, trial/request/failure/demo
   counts, side-by-side p50/p95/success/throughput/CPU/memory, quality checks,
   trial results, provenance and RQ1–RQ4 coverage/limitations. The SOC benchmark
@@ -531,17 +548,29 @@ mock events. Activity strips always use fixed live five-minute windows, all
 sources and no mock indices, independent of historical time/source filters.
 Zero does not prove sensor health. AiConpot's strip separately marks plant
 telemetry fresh at 90 seconds or less, stale when older, and absent as no data.
-Investigation tables have seven columns;
-expanded documents retain raw evidence. Accepted Writes counts only
+Investigation tables have seven columns. AiConpot's `What changed` column renders
+recorded pump values as ON/OFF, sensors with units and signed differences (water
+level in percentage points), and repeated values as unchanged. Reads, rejected
+requests and missing before/after evidence have explicit text. Native events fall
+back to their recorded action, service port, connection classification and
+response-presence evidence. It does not join separate events or infer a state
+change from write acceptance.
+Expanded documents retain raw evidence. Accepted Writes counts only
 `event_type:ics_request AND ics.write_accepted:true`, excluding related action
-records. S7 events can be per item, not packets. Boiler trends have independent
-°C/bar/% scales and dashed alarm thresholds; they follow dashboard filters.
+records. S7 events can be per item, not packets. The alarm card shows the latest
+recorded plant state in the selected time range; the activity strip counts
+alarm-active samples in its fixed five-minute window. Boiler trends have
+independent °C/bar/% scales and dashed alarm thresholds; they follow the dashboard
+time range but stay plant-wide under the dashboard query and all filter pills.
 
 The Benchmark dashboard restores seven days without auto-refresh and defaults to
 `benchmark.synthetic:false`. Select one experiment and matched conditions. Charts
-show means of per-trial summary values, not pooled percentiles. Compact labels
+show means of unique per-trial summary values, not pooled percentiles. Compact labels
 use C1/C5/etc. for concurrent clients; raw workload names remain in expanded rows.
-CPU/memory require nonzero resource samples. Smoke tests are recorded evidence
+CPU/memory require nonzero resource samples. Summary totals, comparison means and
+validation counts collapse replayed storage copies by `event.id`; raw tables
+expose IDs for audit.
+Smoke tests are recorded evidence
 but are not thesis results. The summary data view explicitly excludes
 `conpot-benchmarks-samples-*`. The current runner covers Modbus FC4 and S7 setup,
 not timed S7 process reads/writes or LLM adversarial tests.
@@ -799,9 +828,10 @@ real key or reachable compatible `AI_BASE_URL` is required for `ai_telemetry`.
 
 ### Logstash produces `_jsonparsefailure`
 
-Confirm the four inputs are the exact AiConpot, Original, benchmark-summary,
-and benchmark-sample paths, not `*.json`. Also validate every new row is
-NDJSON and inspect the four persisted sincedb checkpoints.
+Confirm the five inputs are the exact structured AiConpot, native AiConpot,
+Original, benchmark-summary, and benchmark-sample paths, not `*.json`. Also
+validate every new row is NDJSON and inspect the five persisted sincedb
+checkpoints.
 
 ### New dashboard field cannot be aggregated
 
@@ -905,7 +935,7 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
 - Structured event logging is separate from upstream Conpot session logging.
 - Original Conpot is built from a fixed upstream commit and kept isolated from
   AiConpot so it remains a defensible thesis baseline.
-- Logstash tails four exact NDJSON files because the data directory also
+- Logstash tails five exact NDJSON files because the data directory also
   contains multi-line persistence JSON; it must never glob the data directory.
 - Operational SOC telemetry, security evidence, benchmark summaries, and raw
   benchmark samples use separate ILM data streams and must not be interpreted
@@ -918,6 +948,105 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
   merge or push it.
 
 ## Session log
+
+### 2026-09-08 — corrected Original connection-events panel
+
+- Renamed the misleading Original SOC Connection Lifecycle chart to Connection
+  Events and changed it from every populated
+  `event.action` to a dedicated presentation-only `soc.connection_state`
+  runtime field. Native uppercase and preview lowercase actions now normalize
+  to Connection accepted, Connection lost, Closed normally, Terminated, or
+  Timed out; protocol-interaction records are excluded instead of duplicating
+  the separate request KPI. The description makes clear that these are native
+  JSON event counts, not completed cycles or a success rate.
+- Regenerated all three deterministic dashboard bundles and documented the
+  chart semantics. Verification: the four focused saved-object tests passed;
+  a broader local class run passed 14 dashboard tests and stopped only on the
+  already-missing Windows `scapy` dependency; Elasticsearch runtime execution
+  grouped current Original evidence into accepted, lost and normally closed
+  categories.
+  Active branch: `codex/elk-observability-stack`; nothing committed or pushed.
+
+### 2026-09-08 — aligned protocol-request timelines
+
+- Replaced the inconsistent Original activity and Ai threat timelines with the
+  same `Protocol Requests Over Time` line-chart model. Both use `@timestamp`
+  with Kibana's automatic dashboard-range interval on X, request count on Y,
+  and one colored line for each of the top eight `network.protocol` values.
+  Zero-count buckets and tooltips are retained and both axes are titled.
+- Both charts exclude connection lifecycle events. Original counts native
+  request evidence; AiConpot counts structured Modbus/S7 requests plus native
+  other-protocol requests while excluding native Modbus/S7 duplicates.
+  Regenerated all dashboard bundles; four focused semantics, layout and
+  reference-integrity tests passed. Active branch:
+  `codex/elk-observability-stack`; nothing committed or pushed.
+
+### 2026-09-08 — clean dashboard preview and live Logstash verification
+
+- Deleted only the five explicitly mock-named Elasticsearch indices from the
+  prior preview. Recreated the dashboard-only preview with 248 SOC events and
+  24 benchmark summaries; the unused mock sample, session-summary and
+  source-summary indices were left absent. Mock records remain solely in
+  Elasticsearch and no generated mock data file is tracked by Git.
+- Reimported all three current dashboard bundles into Kibana (57 saved objects)
+  after the live/source audit found that Kibana still held an older revision.
+  Preview coverage includes both variants, Modbus/S7 benchmark conditions,
+  native protocol categories, accepted/rejected requests, attacker actions,
+  plant observations, AI telemetry and cache telemetry.
+- Verification: both live honeypots answered bounded Modbus/S7 checks and the
+  Ai cooling-pump state was restored. Fresh Logstash ingestion over ten minutes
+  contained 22 Ai structured records, 51 Ai native records (including five
+  FTP records), and 14 Original records, with zero `_jsonparsefailure` records.
+  Logstash reported 1,131 input, filtered and output events on its persisted
+  queue pipeline. The first helper check's 30-hit search window was saturated
+  by native records, but direct aggregation confirmed both variants were
+  indexed. The saved-object comparison then passed; its full field audit still
+  reports the known historical top-level `outcome` text/keyword conflict in the
+  shared migration data view. No real telemetry was deleted or rewritten.
+  Active branch: `codex/elk-observability-stack`; nothing committed or pushed.
+
+### 2026-09-07 — native all-protocol file logging and dual-IP deployment option
+
+- Enabled AiConpot's built-in Conpot JSON logger through a mounted runtime
+  configuration, preserving its existing structured Modbus/S7 journal. Added a
+  fifth exact Logstash NDJSON input and normalized Ai native events with the
+  same request/response safeguards used for Original Conpot.
+- Persisted AiConpot's ordinary text log under host `data/`; Original's text
+  log was already persisted. Kept both text journals out of Elasticsearch for
+  direct troubleshooting without duplicate dashboard/service-noise records.
+- Extended existing AiConpot request, source, map, timeline, activity and
+  investigation views to include native evidence from other protocols. Native
+  Modbus/S7 request copies are excluded from aggregate request views to avoid
+  double counting; all native lifecycle records remain searchable.
+- Added `docker-compose.dual-ip.yml` for separate assigned host IPs with matching
+  standard protocol ports, including the built-in HTTP decoy. Base laptop port
+  mappings remain unchanged. No Python or protocol implementation was modified.
+- Verification: base and two-IP Compose models resolve; the rendered overlay
+  assigns identical standard ports to two distinct IPs; Logstash 8.17 accepts
+  the five-input configuration; all 47 Elastic integration tests passed in the
+  Linux image. The running base stack is healthy. A real local FTP session
+  produced five native AiConpot records, all five reached the security data
+  stream with `deployment.variant=ai`, `network.protocol=ftp`, and the native
+  tag, and the updated 24-object Ai dashboard bundle imported successfully.
+  Active branch: `codex/elk-observability-stack`; nothing committed or pushed.
+
+### 2026-09-07 — readable Investigation Stream changes
+
+- Replaced the numeric before/after display with `What changed`: pump ON/OFF
+  transitions, sensor units and signed deltas, unchanged values, read-only,
+  rejected-request and missing-evidence labels. Updated the generator's table
+  description, regenerated dashboard bundles and documented display semantics.
+- Backed up the two affected live objects to ignored
+  `data/benchmark/investigation-table-backup.json`; updated only the shared data
+  view's change label/runtime script and the Ai investigation search description.
+  Raw evidence, dashboard layouts and runtime state were preserved.
+- Verification: 11 non-indexing Elasticsearch Painless execution cases passed;
+  all 46 ELK integration tests passed with unittest in the existing Linux image.
+  Windows pytest passed 41 tests but lacked scapy/gevent for five; the Linux run
+  covered those. Browser verification confirmed the new heading, explicit
+  read/missing/rejected labels and existing demo pump/sensor transitions.
+  Active branch: `codex/elk-observability-stack`;
+  nothing committed or pushed.
 
 ### 2026-09-06 — refreshed complete mock dashboard preview
 
@@ -1544,3 +1673,62 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
   `test_e2e_attack_pipeline` tests passed (89 tests total, 100% passing, 0 failures).
 - Active branch: `codex/elk-observability-stack`.
 
+### 2026-09-08 — unified IP & ASN threat attribution tables
+
+- Unified overlapping "Top Source IPs" and "Top Source ASNs" panels on both the
+  Original Conpot SOC and AiConpot SOC dashboards into a single full-width (`w: 48`)
+  "Top Source IPs & ASNs" table (`orig-top-attackers` and `ai-top-attackers`).
+- Retained all threat intelligence attribution dimensions on each row:
+  `source.ip`, `source.geo.country_name`, `source.as.organization.name`,
+  `source.as.number`, and `network.protocol`, aggregated with metric `Count`.
+  Eliminated duplicated protocol/count columns and resolved narrow-column header
+  and provider name truncation.
+- Added retired `orig-top-asns` and `ai-top-asns` IDs to `RETIRED_SAVED_OBJECTS`
+  in `kibana/import_dashboards.py` for automated cleanup.
+- Rebuilt NDJSON bundles (total 55 saved objects across the 3 dashboards) and
+  deployed live to Kibana.
+- Updated `test_elk_integration.py` dashboard structure and layout non-overlapping
+  assertions.
+- Active branch: `codex/elk-observability-stack`.
+
+### 2026-09-09 — SOC dashboard refinement completed
+
+- Reworked the Ai SOC hierarchy so manipulation bars and the seven-column
+  investigation stream appear immediately after request activity. Isolated
+  manipulations now render as histogram bars; Modbus functions use compact,
+  readable table labels. Native Ai lifecycle/request rows fall back to recorded
+  actions, service ports, connection classifications and response presence.
+- Replaced the historical alarm-sample KPI with the latest recorded plant alarm
+  state in range. The boiler trend and alarm state remain plant-wide under all
+  dashboard query/filter pills while following the dashboard time range. The
+  fixed activity strip keeps its explicitly labelled five-minute sample count.
+- Scoped Original geography, protocol, source and destination panels to request
+  evidence. Added analyst-facing serving/provider labels and keyword runtime
+  overrides for the retained historical `outcome` and `cache.result` text mappings;
+  no stored telemetry was changed.
+- Deduplicated benchmark totals, validation counts and all six comparison means
+  by `event.id`, and exposed IDs in trial and provenance tables. Live verification
+  reduced 16 replayed rows/240 raw requests to eight unique trials/120 requests.
+- Regenerated and imported all 55 saved objects. The live audit matched source to
+  Kibana, resolved every reference, reported 13/21/15 panels with no effective
+  mapping conflicts, a green cluster and no recent parse failures. All 48 ELK
+  integration tests passed in the dependency-complete Linux image; browser review
+  showed the refined SOC and benchmark panels without console errors.
+- Updated `ELK_GUIDE.md`, `kibana/DASHBOARD_REVIEW.md`, focused assertions and the
+  read-only audit runtime-mapping behavior. Active branch:
+  `codex/elk-observability-stack`; nothing committed or pushed.
+
+### 2026-09-09 — removed shared dashboard navigation
+
+- Removed the space-consuming `Conpot observatory` Markdown navigation panels
+  from both SOC dashboards and removed the same cross-dashboard links from the
+  Benchmark introduction. The Benchmark's experiment-reading instructions remain.
+- Added the retired SOC navigation IDs to the explicit importer cleanup list so
+  a regular dashboard import removes them from an existing Kibana instance.
+  The generated suite now has 12 Original, 20 AiConpot and 15 Benchmark panels
+  (53 saved objects total).
+- Verification: regenerated and imported all three bundles into the running
+  local Kibana instance, then deleted only the two retired navigation objects.
+  Forty-three dashboard/importer tests passed locally; five unrelated protocol/
+  schema tests remain blocked by missing host `scapy` and `gevent` dependencies.
+  Active branch: `codex/elk-observability-stack`.

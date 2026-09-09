@@ -98,9 +98,11 @@ class TestMockDashboardData(unittest.TestCase):
 
     def test_benchmark_documents_cover_both_variants_and_required_metrics(self):
         documents = build_benchmark_documents(self.now)
+        ids = [document[1]["event"]["id"] for document in documents]
         payloads = [document for _, document in documents]
 
         self.assertEqual(len(documents), 24)
+        self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(
             {document["deployment"]["variant"] for document in payloads},
             {"original", "ai"},
@@ -167,12 +169,19 @@ class TestDockerComposeConfiguration(unittest.TestCase):
         self.deploy_compose_path = os.path.join(
             PROJECT_ROOT, "docker-compose.deploy.yml"
         )
+        self.dual_ip_compose_path = os.path.join(
+            PROJECT_ROOT, "docker-compose.dual-ip.yml"
+        )
         self.assertTrue(
             os.path.exists(self.compose_path), "docker-compose.yml must exist"
         )
         self.assertTrue(
             os.path.exists(self.deploy_compose_path),
             "docker-compose.deploy.yml must exist",
+        )
+        self.assertTrue(
+            os.path.exists(self.dual_ip_compose_path),
+            "docker-compose.dual-ip.yml must exist",
         )
         with open(self.compose_path, "r", encoding="utf-8") as f:
             self.content = f.read()
@@ -229,6 +238,26 @@ class TestDockerComposeConfiguration(unittest.TestCase):
                 rf"(?ms)^  {service}:\n    restart: always$",
             )
 
+    def test_dual_ip_overlay_reuses_standard_ports(self):
+        """Two assigned host IPs may expose both variants on standard ports."""
+        with open(self.dual_ip_compose_path, "r", encoding="utf-8") as handle:
+            content = handle.read()
+        self.assertEqual(content.count("ports: !override"), 2)
+        self.assertIn("AICONPOT_DEPLOY_IP:?", content)
+        self.assertIn("ORIGINAL_CONPOT_DEPLOY_IP:?", content)
+        for mapping in (
+            ":80:8800",
+            ":102:10201",
+            ":502:5020",
+            ":161:16100/udp",
+            ":47808:47808/udp",
+            ":623:6230/udp",
+            ":21:2121",
+            ":69:6969/udp",
+            ":44818:44818",
+        ):
+            self.assertEqual(content.count(mapping), 2)
+
     def test_project_images_and_original_baseline(self):
         """Project services must support GHCR pulls and reproducible local builds."""
         self.assertIn("ghcr.io/wong2023/aiconpot-honeypot:latest", self.content)
@@ -239,6 +268,8 @@ class TestDockerComposeConfiguration(unittest.TestCase):
         self.assertIn("dockerfile: Dockerfile.original", self.content)
         self.assertIn("32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044", self.content)
         self.assertIn("./data/original:/data", self.content)
+        self.assertIn("./config/aiconpot.cfg:/etc/conpot/aiconpot.cfg:ro", self.content)
+        self.assertIn("/data/aiconpot.log", self.content)
 
         original_config = os.path.join(PROJECT_ROOT, "original-conpot", "conpot.cfg")
         original_dockerfile = os.path.join(PROJECT_ROOT, "Dockerfile.original")
@@ -251,6 +282,13 @@ class TestDockerComposeConfiguration(unittest.TestCase):
         self.assertIn("enabled = False\nurls = []", config)
         self.assertIn("https://github.com/mushorg/conpot.git", dockerfile)
         self.assertIn('"setuptools<81"', dockerfile)
+
+        ai_config = os.path.join(PROJECT_ROOT, "config", "aiconpot.cfg")
+        with open(ai_config, "r", encoding="utf-8") as handle:
+            config = handle.read()
+        self.assertIn("sensorid = aiconpot", config)
+        self.assertIn("enabled = True", config)
+        self.assertIn("filename = /data/aiconpot_native.json", config)
 
         with open(os.path.join(PROJECT_ROOT, "Dockerfile"), encoding="utf-8") as handle:
             self.assertIn('"setuptools<81"', handle.read())
@@ -519,6 +557,7 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
             props["deployment"]["properties"]["variant"]["type"], "keyword"
         )
         self.assertEqual(props["service"]["properties"]["name"]["type"], "keyword")
+        self.assertEqual(props["event"]["properties"]["id"]["type"], "keyword")
         self.assertEqual(benchmark["round"]["type"], "integer")
         self.assertEqual(benchmark["execution_order"]["type"], "integer")
         self.assertEqual(benchmark["latency_p95_ms"]["type"], "float")
@@ -561,6 +600,9 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
         self.assertIn("input {", self.conf)
         self.assertIn("/usr/share/logstash/ingest/conpot_events.json", self.conf)
         self.assertIn(
+            "/usr/share/logstash/ingest/aiconpot_native.json", self.conf
+        )
+        self.assertIn(
             "/usr/share/logstash/ingest/original/original_conpot.json", self.conf
         )
         self.assertIn(
@@ -568,9 +610,10 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
         )
         self.assertIn("/usr/share/logstash/data/.sincedb", self.conf)
         self.assertIn("/usr/share/logstash/data/.sincedb-original", self.conf)
+        self.assertIn("/usr/share/logstash/data/.sincedb-aiconpot-native", self.conf)
         self.assertIn("/usr/share/logstash/data/.sincedb-benchmark", self.conf)
         self.assertEqual(
-            self.conf.count("codec => json { ecs_compatibility => disabled }"), 4
+            self.conf.count("codec => json { ecs_compatibility => disabled }"), 5
         )
 
         # Filter assertions
@@ -587,6 +630,8 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
         self.assertIn('"[deployment][variant]" => "original"', self.conf)
         self.assertIn('"[deployment][variant]" => "ai"', self.conf)
         self.assertIn('event.set("[conpot][request_raw]"', self.conf)
+        self.assertIn('"[event][dataset]" => "conpot.ai_native"', self.conf)
+        self.assertIn('add_tag => [ "aiconpot", "aiconpot_native" ]', self.conf)
 
         # ECS & type coercion
         self.assertIn('rename => { "src_ip" => "[source][ip]" }', self.conf)
@@ -702,8 +747,8 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             },
         )
         expected = {
-            "conpot-dashboard-original-soc": ("Original Conpot - SOC Operations", 14),
-            "conpot-dashboard-aiconpot-soc": ("AiConpot - SOC Operations", 22),
+            "conpot-dashboard-original-soc": ("Original Conpot - SOC Operations", 12),
+            "conpot-dashboard-aiconpot-soc": ("AiConpot - SOC Operations", 20),
             "conpot-dashboard-comparative-benchmark": (
                 "Original Conpot vs AiConpot - Benchmark",
                 15,
@@ -729,6 +774,7 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
 
     def test_ai_dashboard_keeps_approved_security_and_physics_panels(self):
         """Keep the user-approved security and physical-consistency evidence."""
+        by_id = {o["id"]: o for o in self.objects}
         dashboard_object = next(
             item
             for item in self.objects
@@ -744,13 +790,15 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             "ai-session-summary",
             "ai-source-summary",
             "ai-p95-latency",
+            "ai-top-asns",
+            "ai-navigation",
         }
         self.assertFalse(panel_ids.intersection(removed))
         self.assertFalse(removed.intersection({item["id"] for item in self.objects}))
         self.assertTrue(
             {
                 "ai-threat-map",
-                "ai-top-asns",
+                "ai-top-attackers",
                 "ai-ai-errors",
                 "ai-accepted-writes",
                 "ai-physics-violations",
@@ -758,6 +806,15 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
                 "ai-investigation-stream",
             }.issubset(panel_ids)
         )
+        ai_attackers = by_id["ai-top-attackers"]
+        ai_state = json.loads(ai_attackers["attributes"]["visState"])
+        ai_bucket_fields = [
+            agg["params"]["field"]
+            for agg in ai_state["aggs"]
+            if agg["schema"] == "bucket"
+        ]
+        self.assertIn("source.as.organization.name", ai_bucket_fields)
+        self.assertIn("source.as.number", ai_bucket_fields)
 
     def test_dashboard_layouts_have_no_overlapping_panels(self):
         """Repacking a dashboard must preserve valid, non-overlapping grid cells."""
@@ -790,21 +847,54 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             "orig-failed-events",
             "orig-session-summary",
             "orig-source-summary",
+            "orig-top-asns",
+            "orig-navigation",
         }
         self.assertFalse(panels & removed)
         self.assertFalse(removed.intersection(by_id))
         self.assertTrue(
             {
-                "orig-top-asns",
+                "orig-top-attackers",
                 "orig-threat-map",
                 "orig-recent-activity",
                 "orig-connection-lifecycle",
             }.issubset(panels)
         )
+        orig_attackers = by_id["orig-top-attackers"]
+        orig_state = json.loads(orig_attackers["attributes"]["visState"])
+        orig_bucket_fields = [
+            agg["params"]["field"]
+            for agg in orig_state["aggs"]
+            if agg["schema"] == "bucket"
+        ]
+        self.assertIn("source.as.organization.name", orig_bucket_fields)
+        self.assertIn("source.as.number", orig_bucket_fields)
         columns = by_id["orig-investigation-stream"]["attributes"]["columns"]
         self.assertEqual(len(columns), 7)
         self.assertNotIn("event.outcome", columns)
         self.assertIn("event_type", columns)
+
+        timeline = by_id["orig-event-timeline"]
+        self.assertEqual(timeline["attributes"]["title"], "Protocol Requests Over Time")
+        state = json.loads(timeline["attributes"]["visState"])
+        self.assertEqual(state["type"], "line")
+        self.assertEqual(state["aggs"][1]["params"]["interval"], "auto")
+        self.assertEqual(state["aggs"][1]["params"]["min_doc_count"], 0)
+        self.assertEqual(state["aggs"][2]["params"]["field"], "network.protocol")
+        self.assertEqual(state["params"]["seriesParams"][0]["mode"], "normal")
+        self.assertEqual(state["params"]["categoryAxes"][0]["title"]["text"], "Time")
+        self.assertEqual(state["params"]["valueAxes"][0]["title"]["text"], "Request count")
+        original_query = json.loads(
+            timeline["attributes"]["kibanaSavedObjectMeta"]["searchSourceJSON"]
+        )["query"]["query"]
+        self.assertIn("event_type: protocol_interaction", original_query)
+
+        ai_timeline = by_id["ai-event-timeline"]
+        self.assertEqual(ai_timeline["attributes"]["title"], "Protocol Requests Over Time")
+        ai_state = json.loads(ai_timeline["attributes"]["visState"])
+        self.assertEqual(ai_state["type"], "line")
+        self.assertEqual(ai_state["aggs"][1]["params"]["interval"], "auto")
+        self.assertEqual(ai_state["aggs"][2]["params"]["field"], "network.protocol")
 
     def test_investigation_has_display_helpers_not_diagnostic_clutter(self):
         by_id = {o["id"]: o for o in self.objects}
@@ -816,11 +906,39 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             by_id["conpot-events-view"]["attributes"]["runtimeFieldMap"]
         )
         self.assertTrue(
-            {"soc.operation", "soc.target", "soc.change", "soc.result"}.issubset(
-                runtime
-            )
+            {
+                "soc.operation",
+                "soc.connection_state",
+                "soc.target",
+                "soc.change",
+                "soc.result",
+                "outcome",
+            }.issubset(runtime)
         )
+        self.assertEqual(runtime["outcome"]["type"], "keyword")
+        self.assertIn("params._source.outcome", runtime["outcome"]["script"]["source"])
         self.assertIn("code == 5", runtime["soc.target"]["script"]["source"])
+        self.assertIn(
+            "s.event.action", runtime["soc.operation"]["script"]["source"]
+        )
+        self.assertIn(
+            "Service port", runtime["soc.target"]["script"]["source"]
+        )
+        self.assertIn(
+            "Native request", runtime["soc.change"]["script"]["source"]
+        )
+        self.assertIn(
+            "Response recorded", runtime["soc.result"]["script"]["source"]
+        )
+        self.assertIn(
+            "Outcome not recorded", runtime["soc.result"]["script"]["source"]
+        )
+        self.assertIn(
+            "CONNECTION_CLOSED", runtime["soc.connection_state"]["script"]["source"]
+        )
+        self.assertIn(
+            "CONNECTION_FAILED", runtime["soc.connection_state"]["script"]["source"]
+        )
         for field in runtime.values():
             self.assertEqual(field["type"], "keyword")
 
@@ -846,6 +964,7 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             self.assertIn("last_plant_observation", body["aggs"])
             if variant == "ai":
                 self.assertIn("Plant telemetry: FRESH", json.dumps(spec))
+                self.assertIn("Alarm-active samples", json.dumps(spec))
         rules_path = os.path.join(
             PROJECT_ROOT, "kibana", "detection_rules", "aiconpot_rules.json"
         )
@@ -912,9 +1031,16 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
                 ai_objects.append(content)
         self.assertIn("deployment.variant: original", original_objects[0])
         self.assertIn("orig-connection-lifecycle", original_objects[0])
+        self.assertIn("Connection Events", original_objects[0])
+        self.assertIn("soc.connection_state", original_objects[0])
+        self.assertNotIn(
+            'deployment.variant: original and event.action: *', original_objects[0]
+        )
         self.assertNotIn("benchmark_result", original_objects[0])
         self.assertNotIn("original-benchmark-p95", original_objects[0])
         self.assertIn("deployment.variant: ai", ai_objects[0])
+        self.assertIn("aiconpot_native", ai_objects[0])
+        self.assertIn("conpot.request_raw", ai_objects[0])
         self.assertIn("ICS_TAMPER_ATTACK", ai_objects[0])
         self.assertIn("ICS_WRITE_ATTACK", ai_objects[0])
         for object_id in (
@@ -933,17 +1059,56 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             "query"
         ]["query"]
         self.assertEqual(query, "benchmark.synthetic: false")
+        for object_id, field in {
+            "bench-request-count": "benchmark.request_count",
+            "bench-trial-count": None,
+            "bench-total-failures": "benchmark.error_count",
+            "bench-demo-count": None,
+        }.items():
+            obj = by_id[object_id]
+            state = json.loads(obj["attributes"]["visState"])
+            self.assertEqual(state["type"], "vega")
+            spec = json.loads(state["params"]["spec"])
+            body = spec["data"][0]["url"]["body"]
+            unique = body["aggs"]["unique_trials"]
+            self.assertEqual(unique["terms"]["field"], "event.id")
+            self.assertIn("summary", {data["name"] for data in spec["data"]})
+            if field:
+                self.assertEqual(unique["aggs"]["value"]["max"]["field"], field)
+            self.assertIn("event ID", obj["attributes"]["description"])
+        quality = json.loads(by_id["bench-quality-status"]["attributes"]["visState"])
+        self.assertEqual(quality["aggs"][0]["type"], "cardinality")
+        self.assertEqual(quality["aggs"][0]["params"]["field"], "event.id")
+        self.assertIn(
+            "event.id", by_id["bench-results-stream"]["attributes"]["columns"]
+        )
+        self.assertIn(
+            "event.id", by_id["bench-provenance-stream"]["attributes"]["columns"]
+        )
         for suffix in ("p50", "p95", "throughput", "success", "cpu", "memory"):
             obj = by_id[f"bench-{suffix}-compare"]
             state = json.loads(obj["attributes"]["visState"])
-            self.assertEqual(state["aggs"][0]["type"], "avg")
-            self.assertEqual(state["aggs"][1]["params"]["field"], "benchmark.condition")
-            self.assertEqual(state["params"]["seriesParams"][0]["mode"], "normal")
-            self.assertIn("per-trial", obj["attributes"]["description"])
+            self.assertEqual(state["type"], "vega")
+            self.assertEqual(state["aggs"], [])
+            spec = json.loads(state["params"]["spec"])
+            body = spec["data"][0]["url"]["body"]
+            variants = body["aggs"]["conditions"]["aggs"]["variants"]
+            unique = variants["aggs"]["unique_trials"]
+            self.assertEqual(unique["terms"]["field"], "event.id")
+            self.assertEqual(
+                variants["aggs"]["mean"]["avg_bucket"]["buckets_path"],
+                "unique_trials>value",
+            )
+            self.assertIn("unique per-trial", obj["attributes"]["description"])
             if suffix in {"cpu", "memory"}:
                 self.assertIn(
-                    "resource_sample_count > 0",
-                    obj["attributes"]["kibanaSavedObjectMeta"]["searchSourceJSON"],
+                    {"range": {"benchmark.resource_sample_count": {"gt": 0}}},
+                    body["query"]["bool"]["filter"],
+                )
+            else:
+                self.assertNotIn(
+                    {"range": {"benchmark.resource_sample_count": {"gt": 0}}},
+                    body["query"]["bool"]["filter"],
                 )
         self.assertIn(
             "not timed", by_id["bench-research-coverage"]["attributes"]["description"]
@@ -963,10 +1128,94 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         by_id = {o["id"]: o for o in self.objects}
         for view, expected in {
             "conpot-benchmarks-view": {"soc.evidence", "benchmark.condition"},
-            "aiconpot-telemetry-view": {"soc.evidence"},
+            "aiconpot-telemetry-view": {
+                "soc.evidence",
+                "outcome",
+                "cache.result",
+                "soc.cache_state",
+                "soc.provider_state",
+            },
         }.items():
             fields = json.loads(by_id[view]["attributes"]["runtimeFieldMap"])
             self.assertEqual(set(fields), expected)
+
+    def test_soc_refinements_preserve_request_and_process_meaning(self):
+        by_id = {o["id"]: o for o in self.objects}
+        request_clause = "event_type: protocol_interaction or conpot.request_raw: *"
+        for object_id in (
+            "orig-threat-map",
+            "orig-protocol-distribution",
+            "orig-top-attackers",
+            "orig-destination-ports",
+        ):
+            source = json.loads(
+                by_id[object_id]["attributes"]["kibanaSavedObjectMeta"][
+                    "searchSourceJSON"
+                ]
+            )
+            self.assertIn(request_clause, source["query"]["query"])
+
+        manipulation = json.loads(by_id["ai-hacker-actions"]["attributes"]["visState"])
+        self.assertEqual(manipulation["type"], "histogram")
+        self.assertEqual(manipulation["params"]["mode"], "stacked")
+        self.assertEqual(manipulation["aggs"][1]["params"]["min_doc_count"], 1)
+        self.assertEqual(manipulation["aggs"][2]["params"]["field"], "action.target")
+        self.assertIn("isolated events", by_id["ai-hacker-actions"]["attributes"]["description"])
+
+        alarm = by_id["ai-alarm-events"]["attributes"]
+        self.assertEqual(alarm["title"], "Current Plant Alarm State")
+        alarm_state = json.loads(alarm["visState"])
+        self.assertEqual(alarm_state["type"], "vega")
+        alarm_spec = json.loads(alarm_state["params"]["spec"])
+        alarm_query = alarm_spec["data"][0]["url"]["body"]["query"]["bool"]
+        self.assertNotIn("%dashboard_context", json.dumps(alarm_query))
+        self.assertIn({"wildcard": {"_index": "*mock*"}}, alarm_query["must_not"])
+        self.assertIn("ALARM ACTIVE", json.dumps(alarm_spec))
+
+        plant = json.loads(
+            json.loads(by_id["ai-plant-state"]["attributes"]["visState"])["params"][
+                "spec"
+            ]
+        )
+        plant_query = plant["data"][0]["url"]["body"]["query"]["bool"]
+        serialized_plant_query = json.dumps(plant_query)
+        self.assertNotIn("%dashboard_context", serialized_plant_query)
+        self.assertNotIn("source.ip", serialized_plant_query)
+        self.assertNotIn("network.protocol", serialized_plant_query)
+        self.assertIn({"term": {"deployment.variant": "ai"}}, plant_query["filter"])
+        self.assertIn({"term": {"event_type": "plant_observation"}}, plant_query["filter"])
+        self.assertIn(
+            {"range": {"@timestamp": {"%timefilter%": True}}},
+            plant_query["filter"],
+        )
+        self.assertIn({"wildcard": {"_index": "*mock*"}}, plant_query["must_not"])
+
+        cache = json.loads(by_id["ai-cache-health"]["attributes"]["visState"])
+        self.assertEqual(cache["aggs"][1]["params"]["field"], "soc.cache_state")
+        self.assertEqual(cache["aggs"][2]["params"]["field"], "soc.provider_state")
+
+        functions = json.loads(by_id["ai-modbus-functions"]["attributes"]["visState"])
+        self.assertEqual(functions["type"], "table")
+        self.assertEqual(functions["aggs"][1]["params"]["field"], "soc.operation")
+
+        investigation_query = json.loads(
+            by_id["ai-investigation-stream"]["attributes"][
+                "kibanaSavedObjectMeta"
+            ]["searchSourceJSON"]
+        )["query"]["query"]
+        self.assertIn("tags: aiconpot_native", investigation_query)
+
+        dashboard = by_id["conpot-dashboard-aiconpot-soc"]
+        panel_by_ref = {
+            panel["panelRefName"]: panel["gridData"]
+            for panel in json.loads(dashboard["attributes"]["panelsJSON"])
+        }
+        ref_ids = {ref["name"]: ref["id"] for ref in dashboard["references"]}
+        positions = {ref_ids[name]: grid for name, grid in panel_by_ref.items()}
+        self.assertLess(
+            positions["ai-investigation-stream"]["y"],
+            positions["ai-threat-map"]["y"],
+        )
 
     def test_legacy_cleanup_ids_do_not_overlap_current_bundle(self):
         current = {(item["type"], item["id"]) for item in self.objects}

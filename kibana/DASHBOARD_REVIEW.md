@@ -1,4 +1,4 @@
-# Dashboard review — 2026-09-05
+# Dashboard review — 2026-09-09
 
 Branch: `codex/elk-observability-stack`. Work is local and uncommitted; nothing
 was pushed. The user confirmed the four existing thesis research areas.
@@ -7,12 +7,13 @@ was pushed. The user confirmed the four existing thesis research areas.
 
 | Dashboard | Panels | Purpose |
 |---|---:|---|
-| [Original Conpot SOC](http://localhost:5601/app/dashboards#/view/conpot-dashboard-original-soc) | 14 | Native stock JSON evidence, source/ASN/geography, services, lifecycle and investigation |
-| [AiConpot SOC](http://localhost:5601/app/dashboards#/view/conpot-dashboard-aiconpot-soc) | 22 | Structured ICS investigation, accepted writes, manipulation, plant impact and AI/cache status |
+| [Original Conpot SOC](http://localhost:5601/app/dashboards#/view/conpot-dashboard-original-soc) | 12 | Native stock JSON evidence, unified IP/ASN/geography, services, lifecycle and investigation |
+| [AiConpot SOC](http://localhost:5601/app/dashboards#/view/conpot-dashboard-aiconpot-soc) | 20 | Structured ICS investigation, unified IP/ASN, accepted writes, manipulation, plant impact and AI/cache status |
 | [Original vs AiConpot Benchmark](http://localhost:5601/app/dashboards#/view/conpot-dashboard-comparative-benchmark) | 15 | Controlled performance, reliability, resources, validation, provenance and research coverage |
 
-The suite contains 57 saved objects: three dashboards, three data views and
-51 referenced visualization/search objects. Navigation links connect the pages.
+The suite contains 53 saved objects: three dashboards, three data views and
+47 referenced visualization/search objects. The dashboards start directly with
+their operational content; use Kibana's dashboard list to switch pages.
 
 SOC defaults show recorded evidence over 24 hours, refreshing every 30 seconds.
 For demo preview, replace `recorded` with `demo` in the KQL bar. Preserve the
@@ -24,6 +25,12 @@ preview, use `benchmark.synthetic: true`; the Demo rows card shows 24. Restore
 `false` for research and select one experiment. Smoke/review runs also need
 excluding from thesis exports. All current recorded runs are verification runs,
 not a completed thesis dataset.
+
+The 2026-09-09 SOC refinement was followed by removal of the shared navigation
+panels, leaving 12 Original, 20 AiConpot and 15 Benchmark panels. Benchmark
+summary cards, comparison charts and validation counts collapse repeated storage
+copies by `event.id`; raw trial and provenance rows expose that ID. No historical
+record was removed.
 
 ## Corrections made
 
@@ -38,13 +45,21 @@ not a completed thesis dataset.
 | Mock writes lacked acceptance flags and realistic coil addresses | Refreshed the fixture with accepted/rejected Modbus/S7 writes and valid coil targets |
 | AI availability was unclear | Restored the cache decision/provider availability table |
 | Different boiler units shared a scale | Three aligned trends with separate °C/bar/% scales and alarm thresholds |
+| Isolated manipulation events disappeared in an area chart | Changed the timeline to visible per-bucket bars |
+| Dashboard filters removed unattributed plant observations | Kept the recorded boiler trend and current alarm state plant-wide while retaining the dashboard time range |
+| Native Ai rows lacked triage context | Added recorded action, service-port, connection and response-presence fallbacks |
+| Alarm sample totals resembled incident counts | Replaced the KPI with the latest recorded plant alarm state; the activity strip retains its clearly labelled sample count |
+| Original protocol charts mixed request and lifecycle populations | Scoped geography, protocol distribution, top sources and destination ports to request evidence |
+| Replayed benchmark summaries doubled or biased results | Deduplicated summary cards, comparison means and validation counts by `event.id`; exposed IDs in raw rows |
+| High-value manipulation and investigation evidence sat below overview panels | Moved the manipulation timeline beside request activity and the investigation table directly below |
 | Importer could accept a partial import | Requires success without reported import errors |
 
-Original's protocol-interaction KPI counts request evidence. Its source, port
-and timeline charts count native event records, including connection lifecycle;
-their totals therefore need not equal the request KPI. No new Original outcome
-or industrial-state evidence is invented. S7 Ai write counts can be per item,
-not packets or incidents. Alarm observations are samples, not unique alarms.
+Original's protocol-interaction KPI, protocol distribution, top-source and
+destination-port panels count request evidence. Connection lifecycle has its own
+panel and remains in the raw table. No new Original outcome or industrial-state
+evidence is invented. S7 Ai write counts can be per item, not packets or incidents.
+The alarm KPI reports the latest recorded plant state in range; alarm activity
+counts remain samples, not unique alarms.
 
 ## Indices and fields
 
@@ -66,11 +81,18 @@ describes data views and their presentation fields.
 | `conpot-sessions-v1`, `conpot-sources-v1` transforms and destinations | Backed up and removed: failed, zero-document derived indices, unused by the dashboard suite |
 | Elastic/Kibana system indices and disabled rules | Preserved |
 
-The final data-view audit found **zero mapping conflicts**. Across the full
-retained view contents: Security 114 populated / 40 empty; Telemetry 101 populated / 51 empty; Benchmark 92 populated / 2 empty.
+The final data-view audit found **zero effective mapping conflicts**. Across the
+full retained view contents: Security 125 populated / 52 empty; Telemetry 111
+populated / 60 empty; Benchmark 94 populated / 2 empty.
 These are not expected to equal Discover's sampled, time-filtered counts.
 Complete field names, types and document presence counts are in ignored
 `data/benchmark/dashboard-review-audit.json`.
+
+One retained 2026-09-06 backing index stores the compatibility fields `outcome`
+and `cache.result` as text. Current templates store them as keywords. The data
+views now shadow those two source values with keyword runtime fields, and the
+audit evaluates field capabilities with the same runtime definitions. Historical
+documents were not deleted, rewritten or hidden.
 
 No real telemetry index, host log, data stream or mapped field was deleted.
 No unused sample/entity demo indices were created. Backup location on this
@@ -80,10 +102,9 @@ demo/transform/index definitions and documents. Keep it until review is accepted
 
 ## Verification
 
-- **52 tests passed** in an isolated Linux container with a read-only source
-  mount: dashboard/ELK integration and the nine-stage offline attack pipeline.
-  The host lacks pytest and some Conpot native dependencies, so the existing
-  Linux image and standard-library unittest runner were used.
+- **48 ELK integration tests passed** in the existing Linux image with a
+  read-only source mount. The host lacks some Conpot native dependencies, so the
+  dependency-complete image and standard-library unittest runner were used.
 - **Live Modbus/S7 verification passed** for both variants, including native
   Original evidence, an invalid request, runtime labels and activity queries.
   The cooling pump was restored after the test.
@@ -91,19 +112,21 @@ demo/transform/index definitions and documents. Keep it until review is accepted
   variants and both protocols; zero failures; Ai consistency/physics preflight
   passed. All four summaries and 80 samples were verified in Elasticsearch under
   `dashboard-review-smoke-20260905`, explicitly named NOT thesis results.
-- **Source/live API audit passed**: all 57 definitions matched, all references
+- **Source/live API audit passed**: all 55 definitions matched, all references
   resolved, all three data views had compatible fields, cluster health was green
   and there were no recent JSON parse failures or Logstash indexing errors.
-- Browser review covers recorded and synthetic filters, comparison bars,
-  investigation tables, source attribution, cache availability and boiler trends.
-  The corrected Ai preview shows 29 accepted writes and five invalid requests;
-  the boiler chart renders three separate unit scales without overlap.
+- **Live duplicate handling passed**: 16 retained raw benchmark rows represented
+  eight event IDs. The dashboard aggregation produced eight trials and 120
+  measured requests instead of the raw 16/240, with zero failures.
+- Browser review covers recorded and synthetic filters, side-by-side comparison
+  bars, investigation tables, source attribution, cache availability, the current
+  alarm card and boiler trends. The corrected Ai preview shows 29 accepted writes
+  and five invalid requests; the manipulation timeline is a bar chart and the
+  investigation stream appears directly below it with readable changes.
   Recorded private-IP attribution and unsampled CPU/memory empty states are
   expected. No live model inference is claimed from the synthetic preview.
-- Black formatting and `git diff --check` were checked for the dashboard work.
-  Runtime/Original/benchmark-runner/Compose/Logstash files were hashed before and
-  after this task and are unchanged. Pre-existing edits and drifting plant state
-  were preserved.
+- Python compilation and `git diff --check` were checked for the dashboard work.
+  Pre-existing edits and drifting plant state were preserved.
 
 Repeat the read-only audit:
 

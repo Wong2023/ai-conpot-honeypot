@@ -19,8 +19,11 @@ FIELD_LABELS = {
     "source.as.number": "ASN",
     "source.as.organization.name": "Network / provider",
     "soc.operation": "Operation",
+    "soc.connection_state": "Connection state",
     "soc.target": "Target",
-    "soc.change": "Change (before -> after)",
+    "soc.cache_state": "Serving mode",
+    "soc.provider_state": "AI provider",
+    "soc.change": "What changed",
     "soc.result": "Result",
     "experiment.id": "Experiment",
     "deployment.variant": "Variant",
@@ -56,17 +59,50 @@ FIELD_LABELS = {
 # no AI judgement, success outcome, or attacker identity is invented.
 RUNTIME_FIELDS = {
     "soc.evidence": "emit(doc['_index'].value.contains('mock') ? 'demo' : 'recorded');",
+    # Shadows the one historical text mapping while preserving its source value.
+    # Current writers and templates already store this compatibility field as keyword.
+    "outcome": "if (params._source.outcome != null) emit(params._source.outcome.toString());",
+    "cache.result": "if (params._source.cache != null && params._source.cache.result != null) emit(params._source.cache.result.toString());",
+    "soc.connection_state": """
+def s = params._source;
+def value = s.event == null ? null : s.event.action;
+if (value == null && s.event_type != null) value = s.event_type;
+if (value == null) return;
+def action = value.toString();
+if (action == 'NEW_CONNECTION' || action == 'connection_start') emit('Connection accepted');
+else if (action == 'CONNECTION_LOST' || action == 'connection_lost') emit('Connection lost');
+else if (action == 'CONNECTION_QUIT' || action == 'CONNECTION_CLOSED' || action == 'connection_end' || action == 'connection_closed') emit('Closed normally');
+else if (action == 'CONNECTION_FAILED' || action == 'connection_failed') emit('Connection failed');
+else if (action == 'CONNECTION_TERMINATED' || action == 'connection_terminated') emit('Terminated');
+else if (action == 'CONNECTION_TIMEOUT' || action == 'connection_timeout') emit('Timed out');
+""",
     "soc.operation": """
 def s = params._source; def i = s.ics;
 if (s.event_type == 'hacker_action') { emit('Plant manipulation'); return; }
 if (s.event_type == 'plant_state_change') { emit('Plant state change'); return; }
-if (i == null) return;
+if (i == null) {
+  if (s.conpot != null && s.conpot.request_raw != null) { emit('Native request'); return; }
+  if (s.event != null && s.event.action != null) {
+    emit(s.event.action.toString().replace('_', ' ')); return;
+  }
+  if (s.event_type != null) {
+    def action = s.event_type.toString();
+    if (action == 'NEW_CONNECTION') emit('Connection accepted');
+    else if (action == 'CONNECTION_LOST') emit('Connection lost');
+    else if (action == 'CONNECTION_QUIT' || action == 'CONNECTION_CLOSED') emit('Closed normally');
+    else if (action == 'CONNECTION_FAILED') emit('Connection failed');
+    else if (action == 'CONNECTION_TERMINATED') emit('Connection terminated');
+    else if (action == 'CONNECTION_TIMEOUT') emit('Connection timed out');
+    else emit(action.replace('_', ' '));
+  }
+  return;
+}
 def p = s.network == null ? '' : s.network.protocol;
 if (p == 'modbus' && i.function_code != null) {
-  def names = ['1':'Read coils','4':'Read input registers','5':'Write single coil',
-               '6':'Write single register','15':'Write multiple coils','16':'Write multiple registers'];
+  def names = ['1':'Read coils','4':'Read inputs','5':'Write coil',
+               '6':'Write register','15':'Write coils','16':'Write registers'];
   def code = i.function_code.toString();
-  emit('FC' + code + ' - ' + (names.containsKey(code) ? names[code] : 'Other operation')); return;
+  emit('FC' + code + ' · ' + (names.containsKey(code) ? names[code] : 'Other')); return;
 }
 if (i.function_name != null) emit(i.function_name.toString().replace('_', ' '));
 else if (i.request_type != null) emit(i.request_type.toString());
@@ -75,7 +111,10 @@ else if (i.action != null) emit(i.action.toString());
     "soc.target": """
 def s = params._source; def i = s.ics;
 if (s.action != null && s.action.target != null) { emit(s.action.target.toString()); return; }
-if (i == null) return;
+if (i == null) {
+  if (s.destination != null && s.destination.port != null) emit('Service port ' + s.destination.port);
+  return;
+}
 if (i.s7_db != null && i.s7_offset != null) {
   def label = ''; def offset = i.s7_offset.intValue();
   if (i.s7_db == 1) {
@@ -98,9 +137,51 @@ if (i.register_address != null) {
 if (i.target_name != null) emit(i.target_name.toString());
 """,
     "soc.change": """
-def a = params._source.action;
-if (a != null && a.old_value != null && a.new_value != null)
-  emit(a.old_value.toString() + ' -> ' + a.new_value.toString());
+def s = params._source; def a = s.action; def i = s.ics;
+if (a == null || a.old_value == null || a.new_value == null) {
+  if (i != null && i.write_accepted != null) {
+    emit(i.write_accepted == true ? 'Before/after not recorded' : 'Request rejected'); return;
+  }
+  def operation = i == null ? '' : (i.function_name == null ? '' : i.function_name.toString().toLowerCase());
+  def code = i == null ? null : i.function_code;
+  if (operation.contains('read') || (s.network != null && s.network.protocol == 'modbus' && (code == 1 || code == 4))) {
+    emit('Read only'); return;
+  }
+  if (s.conpot != null && s.conpot.request_raw != null) {
+    emit('Native request · no plant delta'); return;
+  }
+  if (s.conpot != null && s.conpot.response_raw != null) {
+    emit('Native response · no plant delta'); return;
+  }
+  def eventAction = s.event != null && s.event.action != null
+    ? s.event.action.toString() : (s.event_type == null ? '' : s.event_type.toString());
+  if (eventAction.toLowerCase().contains('connection')) {
+    emit('Connection event'); return;
+  }
+  emit('Before/after not recorded'); return;
+}
+def target = a.target == null ? '' : a.target.toString().toLowerCase();
+def before = a.old_value.toString(); def after = a.new_value.toString();
+if (target.contains('pump') && (before == '0' || before == '1' || before == '0.0' || before == '1.0')
+    && (after == '0' || after == '1' || after == '0.0' || after == '1.0')) {
+  def wasOn = before == '1' || before == '1.0'; def isOn = after == '1' || after == '1.0';
+  emit((wasOn ? 'ON' : 'OFF') + ' → ' + (isOn ? 'ON' : 'OFF')
+       + (wasOn == isOn ? ' · unchanged' : (isOn ? ' · activated' : ' · stopped'))); return;
+}
+def unit = target.contains('temperature') || target.contains('30001') ? ' °C'
+  : (target.contains('pressure') || target.contains('30002') ? ' bar'
+  : (target.contains('water_level') || target.contains('water level') || target.contains('30003') ? '%' : ''));
+if (unit != '') {
+  try {
+    double oldNumber = Double.parseDouble(before); double newNumber = Double.parseDouble(after);
+    if (!Double.isNaN(oldNumber) && !Double.isInfinite(oldNumber) && !Double.isNaN(newNumber) && !Double.isInfinite(newNumber)) {
+      double delta = Math.round((newNumber - oldNumber) * 100.0) / 100.0;
+      def change = delta == 0 ? 'unchanged' : (delta > 0 ? '↑ +' : '↓ ') + delta + (unit == '%' ? ' pp' : unit);
+      emit((Math.round(oldNumber * 100.0) / 100.0) + ' → ' + (Math.round(newNumber * 100.0) / 100.0) + unit + ' · ' + change); return;
+    }
+  } catch (NumberFormatException e) { }
+}
+emit(before + ' → ' + after + (before == after ? ' · unchanged' : ''));
 """,
     "soc.result": """
 def s = params._source; def i = s.ics;
@@ -109,6 +190,27 @@ if (i != null && i.write_accepted != null) {
   emit(i.write_accepted == true ? 'Write accepted' : 'Request rejected'); return;
 }
 if (s.event != null && s.event.outcome != null) emit(s.event.outcome.toString());
+else if (s.conpot != null && s.conpot.response_raw != null) emit('Response recorded');
+else if (s.conpot != null && s.conpot.request_raw != null) emit('Outcome not recorded');
+else {
+  def eventAction = s.event != null && s.event.action != null
+    ? s.event.action.toString() : (s.event_type == null ? '' : s.event_type.toString());
+  if (eventAction.toLowerCase().contains('connection')) emit('Connection event');
+}
+""",
+    "soc.cache_state": """
+def c = params._source.cache;
+if (c == null || c.outcome == null) return;
+if (c.outcome == 'hit') emit('Fresh cached state');
+else if (c.refresh_triggered == true) emit('Stale · AI refresh queued');
+else if (c.ai_available == true && c.ai_in_flight == true) emit('Stale · refresh in progress');
+else if (c.ai_available == true) emit('Stale · AI available');
+else emit('Stale · local physics active');
+""",
+    "soc.provider_state": """
+def c = params._source.cache;
+if (c == null || c.ai_available == null) return;
+emit(c.ai_available == true ? 'AI available' : 'AI unavailable · local physics active');
 """,
 }
 
@@ -150,7 +252,13 @@ emit(label + ' / C' + b.concurrency);
 """,
             }
         elif obj["id"] == "aiconpot-telemetry-view":
-            scripts = {"soc.evidence": RUNTIME_FIELDS["soc.evidence"]}
+            scripts = {
+                "soc.evidence": RUNTIME_FIELDS["soc.evidence"],
+                "outcome": RUNTIME_FIELDS["outcome"],
+                "cache.result": RUNTIME_FIELDS["cache.result"],
+                "soc.cache_state": RUNTIME_FIELDS["soc.cache_state"],
+                "soc.provider_state": RUNTIME_FIELDS["soc.provider_state"],
+            }
         obj["attributes"]["runtimeFieldMap"] = json.dumps(
             {
                 field: {"type": "keyword", "script": {"source": script.strip()}}
@@ -166,9 +274,9 @@ def activity_spec(variant):
     This is stated on the panel so historical/demo browsing cannot raise alarms.
     """
     if variant == "ai":
-        labels = ["Requests", "Invalid requests", "Manipulations", "Alarm observations"]
+        labels = ["Requests", "Invalid requests", "Manipulations", "Alarm-active samples"]
         queries = [
-            "event_type:ics_request",
+            "event_type:ics_request OR (tags:aiconpot_native AND _exists_:conpot.request_raw AND NOT network.protocol:(modbus OR s7comm))",
             "event_type:ics_request AND (event.outcome:failure OR ics.address_valid:false)",
             "event_type:hacker_action",
             "event_type:plant_observation AND plant_state.alarm_active:true",
@@ -346,21 +454,13 @@ def activity_spec(variant):
 
 
 def plant_spec():
-    """Three aligned trends with separate physical units; dashboard filters apply."""
+    """Three recorded, plant-wide trends that retain context during attacker filtering."""
     body = {
         "size": 0,
-        "runtime_mappings": {
-            "soc.evidence": {
-                "type": "keyword",
-                "script": {"source": RUNTIME_FIELDS["soc.evidence"]},
-            }
-        },
         "query": {
             "bool": {
-                "must": ["%dashboard_context-must_clause%"],
-                "must_not": ["%dashboard_context-must_not_clause%"],
+                "must_not": [{"wildcard": {"_index": "*mock*"}}],
                 "filter": [
-                    "%dashboard_context-filter_clause%",
                     {"term": {"deployment.variant": "ai"}},
                     {"term": {"event_type": "plant_observation"}},
                     {"range": {"@timestamp": {"%timefilter%": True}}},
@@ -489,6 +589,93 @@ def plant_spec():
             }
         ],
         "marks": marks,
+    }
+
+
+def current_alarm_spec():
+    """Latest recorded plant alarm state, independent of attacker filters."""
+    body = {
+        "size": 1,
+        "_source": ["@timestamp", "plant_state.alarm_active", "plant_state.active_alarms"],
+        "query": {
+            "bool": {
+                "must_not": [{"wildcard": {"_index": "*mock*"}}],
+                "filter": [
+                    {"term": {"deployment.variant": "ai"}},
+                    {"term": {"event_type": "plant_observation"}},
+                    {"range": {"@timestamp": {"%timefilter%": True}}},
+                ],
+            }
+        },
+        "sort": [{"@timestamp": {"order": "desc"}}],
+    }
+    return {
+        "$schema": "https://vega.github.io/schema/vega/v5.json",
+        "autosize": {"type": "fit", "contains": "padding"},
+        "padding": 4,
+        "data": [
+            {
+                "name": "latest",
+                "url": {
+                    "index": "metrics-aiconpot.telemetry-*,conpot-events-*",
+                    "body": body,
+                },
+                "format": {"property": "hits.hits"},
+            },
+            {
+                "name": "status",
+                "values": [{}],
+                "transform": [
+                    {
+                        "type": "formula",
+                        "as": "state",
+                        "expr": "length(data('latest')) == 0 ? 'NO DATA' : data('latest')[0]._source.plant_state.alarm_active ? 'ALARM ACTIVE' : 'NORMAL'",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "count",
+                        "expr": "length(data('latest')) == 0 || !isArray(data('latest')[0]._source.plant_state.active_alarms) ? 0 : length(data('latest')[0]._source.plant_state.active_alarms)",
+                    },
+                ],
+            },
+        ],
+        "marks": [
+            {
+                "type": "text",
+                "from": {"data": "status"},
+                "encode": {
+                    "update": {
+                        "x": {"signal": "width / 2"},
+                        "y": {"signal": "height * 0.38"},
+                        "align": {"value": "center"},
+                        "baseline": {"value": "middle"},
+                        "fontSize": {"value": 24},
+                        "fontWeight": {"value": "bold"},
+                        "fill": {
+                            "signal": "datum.state == 'ALARM ACTIVE' ? '#E76672' : datum.state == 'NORMAL' ? '#54BFC2' : '#8493A8'"
+                        },
+                        "text": {"field": "state"},
+                    }
+                },
+            },
+            {
+                "type": "text",
+                "from": {"data": "status"},
+                "encode": {
+                    "update": {
+                        "x": {"signal": "width / 2"},
+                        "y": {"signal": "height * 0.72"},
+                        "align": {"value": "center"},
+                        "baseline": {"value": "middle"},
+                        "fontSize": {"value": 12},
+                        "fill": {"value": "#A7B3C5"},
+                        "text": {
+                            "signal": "datum.state == 'NO DATA' ? 'No recorded plant sample in range' : datum.count + ' active threshold' + (datum.count == 1 ? '' : 's')"
+                        },
+                    }
+                },
+            },
+        ],
     }
 
 

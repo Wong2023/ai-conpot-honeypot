@@ -8,9 +8,12 @@ shared analytics tier:
 ```text
 Internet or controlled test clients
   ├─ AiConpot protocol ports
-  │    └─ structured NDJSON: /data/conpot_events.json
+  │    ├─ structured NDJSON: /data/conpot_events.json
+  │    ├─ native Conpot JSON: /data/aiconpot_native.json
+  │    └─ troubleshooting text: /data/aiconpot.log
   └─ Original Conpot alternate protocol ports
-       └─ stock JSON log: /data/original_conpot.json
+       ├─ stock JSON: /data/original/original_conpot.json
+       └─ troubleshooting text: /data/original/original_conpot.log
 
 Host ./data (read-only in Logstash)
   ├─ Security logs → logs-conpot.security-default
@@ -32,8 +35,9 @@ Elasticsearch, and the one-shot dashboard importer share the analytics network.
 
 ## Services and persistence
 
-The current ingestion path uses four exact NDJSON inputs: both honeypot security
-logs, benchmark summaries, and benchmark request samples. Logstash routes them
+The current ingestion path uses five exact NDJSON inputs: AiConpot structured
+and native events, Original native events, benchmark summaries, and benchmark
+request samples. Logstash routes them
 to four managed data streams: `logs-conpot.security-default`,
 `metrics-aiconpot.telemetry-default`, `metrics-conpot.benchmark-default`, and
 `metrics-conpot.benchmark_samples-default`.
@@ -56,6 +60,10 @@ Benchmark dashboard plus disabled-by-default Elastic Security rules.
 The original image is built from upstream commit
 `32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044`. Its JSON logger is enabled by the
 packaging configuration, while protocol code remains upstream stock Conpot.
+AiConpot uses the same native logger through the mounted `config/aiconpot.cfg`;
+its custom structured journal continues alongside it. The two plain-text logs
+are retained on the host for troubleshooting and are not indexed, avoiding
+duplicate dashboard records and service-startup noise.
 
 ## Installation
 
@@ -136,6 +144,20 @@ retain distinct ports for services using the same protocol. Set
 `AICONPOT_FTP_PORT=21` on a dedicated sensor when standard FTP exposure is
 required; the default 2120 avoids common workstation port conflicts.
 
+For a two-IP deployment, use `docker-compose.dual-ip.yml`. It replaces the
+base port list and exposes HTTP 80, FTP 21, Modbus 502, S7comm 102, SNMP 161,
+BACnet 47808, IPMI 623, TFTP 69 and EtherNet/IP 44818 on each honeypot's own
+host IP. Both IP addresses must already be assigned to the Docker host:
+
+```bash
+AICONPOT_DEPLOY_IP=192.0.2.10 \
+ORIGINAL_CONPOT_DEPLOY_IP=192.0.2.11 \
+docker compose -f docker-compose.yml -f docker-compose.dual-ip.yml up -d
+```
+
+The overlay refuses to resolve when either address is missing, which prevents
+both variants from accidentally claiming the same wildcard host ports.
+
 ## Dashboard import
 
 `dashboard-importer` waits for the Kibana healthcheck, imports both bundled
@@ -194,40 +216,72 @@ to `benchmark.synthetic: false`; mock values are never thesis evidence.
 
 ## Dashboard 1: Original Conpot - SOC Operations
 
-ID: `conpot-dashboard-original-soc` — 14 panels, including navigation.
+ID: `conpot-dashboard-original-soc` — 12 panels.
 
 The baseline view uses native Conpot JSON evidence plus Logstash GeoIP/ASN:
 protocol interactions, source IPs, sessions, services, timeline, map, source/ASN
-rankings, destination ports, connection lifecycle and a seven-column investigation
+rankings, destination ports, connection events and a seven-column investigation
 table. Expand a row for native session start, session ID, source port and full
 request/response evidence. The live strip uses a fixed last-five-minute window.
+The connection chart excludes protocol interactions and normalizes native and
+preview labels into Connection accepted, Connection lost, Closed normally,
+Terminated, and Timed out. It counts native JSON events in the selected time
+range, not completed connection cycles or a connection success rate.
+Both SOC dashboards use the same Protocol Requests Over Time line-chart model:
+the horizontal axis is date/time with an automatic interval based on the
+dashboard time range, the vertical axis is request-event count, and each
+protocol has its own colored line. Connection lifecycle events are excluded;
+Original uses native request evidence, while AiConpot uses its structured
+Modbus/S7 events plus native evidence for other protocols without double
+counting Modbus/S7. Empty buckets remain visible and tooltips provide exact
+bucket times.
 
 Original protocol code is unmodified. Its native timestamp repeats session start,
 so received-time timelines cannot establish precise attacker dwell time. Original
-success/failure is not inferred. Source/port charts count native event records,
-including lifecycle; the protocol-interaction KPI counts request evidence only.
+success/failure is not inferred. Protocol distribution, top sources and destination
+ports use the same request-only population as the protocol-interaction KPI;
+connection records remain in the dedicated Connection Events panel and raw table.
 
 ## Dashboard 2: AiConpot - SOC Operations
 
-ID: `conpot-dashboard-aiconpot-soc` — 22 panels, including navigation.
+ID: `conpot-dashboard-aiconpot-soc` — 20 panels.
 
-Eight readable KPI cards show ICS requests, source IPs, sessions, write operations,
-accepted writes, invalid requests, alarm observations and physics residuals.
+Eight readable KPI cards show protocol requests, source IPs, sessions, write operations,
+accepted writes, invalid requests, alarm-active samples and physics residuals.
 The rest shows GeoIP/ASN, activity over time, Modbus operations and targets,
 S7 targets, manipulation, AI errors, cache/provider availability, boiler trends
 and a seven-column investigation table with expandable raw evidence.
 
+The general request, source, map and timeline views combine structured Modbus/S7
+events with native request evidence from the remaining Conpot protocols. Native
+Modbus/S7 request copies are excluded from those counts to prevent duplication.
+The investigation stream retains all native records, including connection
+lifecycle entries. Native rows fall back to the recorded event action, service
+port and response-presence labels while preserving the original payload on expand.
+
+The investigation table's **What changed** column translates recorded pump
+values into ON/OFF transitions and sensor values into units plus signed changes.
+Water-level differences use percentage points (`pp`). Repeated values are marked
+unchanged. Reads show `Read only`; native requests state that no plant delta was
+recorded; connection records are labelled as connection events, and rejected
+requests are explicit. This presentation does not join separate events or infer
+a physical change from an accepted write.
+
 Accepted Writes counts only `ics_request` records with `ics.write_accepted=true`;
 related action/state records are excluded. S7 may log per item, so this is not a
-packet or incident count. Alarm observations are samples while a threshold is
-active, not distinct incidents. AI errors alone are not LLM security failures.
+packet or incident count. The Current Plant Alarm State card shows the latest
+recorded plant observation in range; the fixed activity strip still counts
+alarm-active samples in its five-minute window. AI errors alone are not LLM
+security failures.
 
 The boiler chart has separate temperature (°C), pressure (bar) and water-level (%)
 scales, with dashed alarm thresholds. It shows bucket means of recorded plant
-observations; gaps and empty results are not invented as zero. It follows dashboard
-filters, so selecting a source may omit unattributed background observations.
-Cache misses still serve cached state. `AI available=false` is useful evidence
-that deterministic physics is serving without an available AI client.
+observations; gaps and empty results are not invented as zero. It follows the
+dashboard time range but intentionally ignores the dashboard query and all filter
+pills so plant-wide impact remains visible during attacker triage. Mock
+observations are excluded from this operational context panel. The serving-mode table translates
+cache/provider booleans into plain language and makes clear when local physics is
+active without an AI client.
 
 Both SOC pages default to their own variant plus `soc.evidence: recorded`.
 For preview, change only `recorded` to `demo` in the KQL bar. Private Docker IPs
@@ -246,8 +300,10 @@ charts, CPU/memory, validation/physics status, trial results, provenance and
 an RQ1–RQ4 evidence-coverage table. SOC performance cards were retired.
 
 The default filter is `benchmark.synthetic: false`. Select one experiment,
-protocol/workload and concurrency before interpreting results. The chart values
-are means of per-trial summaries, including p50/p95, not pooled percentiles.
+protocol/workload and concurrency before interpreting results. Summary cards,
+comparison charts and the validation table deduplicate replayed storage copies by
+`event.id`; raw tables show that ID so copies remain auditable. The chart values
+are means of unique per-trial summaries, including p50/p95, not pooled percentiles.
 CPU/memory panels require resource samples. An empty resource panel is not zero.
 Smoke/review experiments must also be excluded from thesis exports.
 
@@ -302,25 +358,32 @@ export a backup if there could be manual UI changes.
 
 ## Ingestion behavior
 
-Logstash tails four exact paths:
+Logstash tails five exact NDJSON paths:
 
 1. `/usr/share/logstash/ingest/conpot_events.json`
-2. `/usr/share/logstash/ingest/original/original_conpot.json`
-3. `/usr/share/logstash/ingest/benchmark/benchmark_results.json`
-4. `/usr/share/logstash/ingest/benchmark/benchmark_samples.json`
+2. `/usr/share/logstash/ingest/aiconpot_native.json`
+3. `/usr/share/logstash/ingest/original/original_conpot.json`
+4. `/usr/share/logstash/ingest/benchmark/benchmark_results.json`
+5. `/usr/share/logstash/ingest/benchmark/benchmark_samples.json`
 
 It must never use `*.json`: `factory_state.json` is a rewritten multi-line
 snapshot, not an NDJSON event stream. Logstash uses a bounded 512 MB persistent
 queue and 256 MB dead-letter queue in its existing data volume. Both honeypot
 containers also rotate their Docker stdout logs at 10 MB with three files.
 
-AiConpot and Original security evidence enters `logs-conpot.security-default`; low-rate Ai/cache/plant telemetry enters `metrics-aiconpot.telemetry-default`. Common fields
+AiConpot structured/native and Original native security evidence enters `logs-conpot.security-default`; low-rate Ai/cache/plant telemetry enters `metrics-aiconpot.telemetry-default`. Common fields
 include `deployment.variant`, `service.name`, `observer.*`, `source.*`,
 `destination.*`, `network.*`, `session.id`, `event.*`, and `event_type`.
 
-Original request and response values vary between protocol handlers. Logstash
+Native Conpot request and response values vary between protocol handlers. Logstash
 serializes every scalar/object form into `conpot.request_raw` and
 `conpot.response_raw`, preventing Elasticsearch mapping conflicts.
+
+The ordinary text journals remain available at `data/aiconpot.log` and
+`data/original/original_conpot.log`. Use them for startup failures, protocol
+parser messages and service-level troubleshooting. They are intentionally not
+sent to Elasticsearch because much of that content overlaps the native JSON
+events and does not carry reliable session fields.
 
 Benchmark summaries enter `metrics-conpot.benchmark-default`; per-request samples enter `metrics-conpot.benchmark_samples-default`. Data streams retain security evidence for 90 days, operational telemetry for 60 days, summaries for 10 years, and samples for 30 days.
 

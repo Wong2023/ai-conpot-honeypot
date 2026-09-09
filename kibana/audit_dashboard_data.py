@@ -63,7 +63,19 @@ def audit(elasticsearch="http://localhost:9200", kibana="http://localhost:5601")
         if kind != "index-pattern":
             continue
         pattern = obj["attributes"]["title"]
-        caps = api(elasticsearch, f"/{pattern}/_field_caps?fields=*")["fields"]
+        runtime_fields = json.loads(obj["attributes"].get("runtimeFieldMap", "{}"))
+        runtime_mappings = {
+            field: {
+                "type": definition["type"],
+                "script": definition.get("script", {}),
+            }
+            for field, definition in runtime_fields.items()
+        }
+        caps = api(
+            elasticsearch,
+            f"/{pattern}/_field_caps?fields=*",
+            {"runtime_mappings": runtime_mappings},
+        )["fields"]
         fields = {
             field: sorted(t for t in types if t != "unmapped")
             for field, types in caps.items()
@@ -77,6 +89,7 @@ def audit(elasticsearch="http://localhost:9200", kibana="http://localhost:5601")
             f"/{pattern}/_search",
             {
                 "size": 0,
+                "runtime_mappings": runtime_mappings,
                 "aggs": {
                     "presence": {
                         "filters": {

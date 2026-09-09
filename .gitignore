@@ -1,6 +1,7 @@
 ﻿.env
 *.log
 data/conpot_events.json
+data/aiconpot_native.json
 data/original/*.json
 data/original/*.log
 data/benchmark/*.json

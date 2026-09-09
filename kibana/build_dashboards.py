@@ -5,9 +5,23 @@ import json
 import os
 
 try:
-    from .soc_views import activity_spec, configure_data_view, plant_spec, polish
+    from .soc_views import (
+        FIELD_LABELS,
+        activity_spec,
+        configure_data_view,
+        current_alarm_spec,
+        plant_spec,
+        polish,
+    )
 except ImportError:
-    from soc_views import activity_spec, configure_data_view, plant_spec, polish
+    from soc_views import (
+        FIELD_LABELS,
+        activity_spec,
+        configure_data_view,
+        current_alarm_spec,
+        plant_spec,
+        polish,
+    )
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DASHBOARD_DIR = os.path.join(HERE, "dashboards")
@@ -143,32 +157,56 @@ def terms_chart(
     view=EVENT_VIEW,
     size=10,
     extra_buckets=None,
+    metric_type="count",
+    metric_field=None,
 ):
+    metric_params = {}
+    if metric_field:
+        metric_params["field"] = metric_field
+    primary_params = {
+        "field": field,
+        "size": size,
+        "order": "desc",
+        "orderBy": "1",
+    }
+    if vis_type == "table":
+        primary_params["customLabel"] = FIELD_LABELS.get(field, field)
     aggs = [
-        {"id": "1", "enabled": True, "type": "count", "schema": "metric", "params": {}},
+        {
+            "id": "1",
+            "enabled": True,
+            "type": metric_type,
+            "schema": "metric",
+            "params": metric_params,
+        },
         {
             "id": "2",
             "enabled": True,
             "type": "terms",
             "schema": "bucket" if vis_type == "table" else "segment",
-            "params": {"field": field, "size": size, "order": "desc", "orderBy": "1"},
+            "params": primary_params,
         },
     ]
     for index, bucket_field in enumerate(extra_buckets or [], start=3):
+        bucket_params = {
+            "field": bucket_field,
+            "size": size,
+            "order": "desc",
+            "orderBy": "1",
+            "missingBucket": True,
+            "missingBucketLabel": "Unknown / private",
+        }
+        if vis_type == "table":
+            bucket_params["customLabel"] = FIELD_LABELS.get(
+                bucket_field, bucket_field
+            )
         aggs.append(
             {
                 "id": str(index),
                 "enabled": True,
                 "type": "terms",
                 "schema": "bucket",
-                "params": {
-                    "field": bucket_field,
-                    "size": size,
-                    "order": "desc",
-                    "orderBy": "1",
-                    "missingBucket": True,
-                    "missingBucketLabel": "Unknown / private",
-                },
+                "params": bucket_params,
             }
         )
     params = (
@@ -240,16 +278,189 @@ def date_series(
     return visualization(
         object_id,
         title,
-        "area",
+        "histogram",
         aggs,
         query,
         description,
         view,
         {
             "addLegend": True,
-            "addTimeMarker": False,
-            "defaultYExtents": False,
-            "scale": "linear",
+            "addTooltip": True,
+            "legendPosition": "right",
+            "type": "histogram",
+            "mode": "stacked",
+        },
+    )
+
+
+def deduplicated_benchmark_metric(object_id, title, field, description, extra_filter=None):
+    """Vega metric that collapses replayed benchmark summaries by event.id."""
+    filters = [
+        "%dashboard_context-filter_clause%",
+        {"term": {"event_type": "benchmark_result"}},
+        {"range": {"@timestamp": {"%timefilter%": True}}},
+    ]
+    if extra_filter:
+        filters.append(extra_filter)
+    metric_agg = {"max": {"field": field}} if field else {"value_count": {"field": "event.id"}}
+    body = {
+        "size": 0,
+        "query": {
+            "bool": {
+                "must": ["%dashboard_context-must_clause%"],
+                "must_not": ["%dashboard_context-must_not_clause%"],
+                "filter": filters,
+            }
+        },
+        "aggs": {
+            "unique_trials": {
+                "terms": {"field": "event.id", "size": 10000},
+                "aggs": {"value": metric_agg},
+            }
+        },
+    }
+    spec = {
+        "$schema": "https://vega.github.io/schema/vega/v5.json",
+        "autosize": {"type": "fit", "contains": "padding"},
+        "padding": 4,
+        "data": [
+            {
+                "name": "deduplicated",
+                "url": {"index": BENCHMARK_PATTERN, "body": body},
+                "format": {"property": "aggregations.unique_trials.buckets"},
+                "transform": [
+                    {
+                        "type": "aggregate",
+                        "ops": ["sum" if field else "count"],
+                        "fields": ["value.value" if field else "key"],
+                        "as": ["total"],
+                    }
+                ],
+            },
+            {
+                "name": "summary",
+                "values": [{}],
+                "transform": [
+                    {
+                        "type": "formula",
+                        "as": "total",
+                        "expr": "length(data('deduplicated')) ? data('deduplicated')[0].total : 0",
+                    }
+                ],
+            },
+        ],
+        "marks": [
+            {
+                "type": "text",
+                "from": {"data": "summary"},
+                "encode": {
+                    "update": {
+                        "x": {"signal": "width / 2"},
+                        "y": {"signal": "height / 2"},
+                        "align": {"value": "center"},
+                        "baseline": {"value": "middle"},
+                        "fontSize": {"value": 32},
+                        "fontWeight": {"value": "bold"},
+                        "fill": {"value": "#E8EDF5"},
+                        "text": {"signal": "format(datum.total, ',.0f')"},
+                    }
+                },
+            }
+        ],
+    }
+    return visualization(
+        object_id,
+        title,
+        "vega",
+        [],
+        "*",
+        description,
+        BENCHMARK_VIEW,
+        {"spec": encoded(spec)},
+    )
+
+
+def protocol_request_timeline(object_id, title, query, description, view=EVENT_VIEW):
+    """Comparable protocol-request lines with dashboard-range-aware buckets."""
+    return visualization(
+        object_id,
+        title,
+        "line",
+        [
+            {
+                "id": "1",
+                "enabled": True,
+                "type": "count",
+                "schema": "metric",
+                "params": {"customLabel": "Requests"},
+            },
+            {
+                "id": "2",
+                "enabled": True,
+                "type": "date_histogram",
+                "schema": "segment",
+                "params": {
+                    "field": "@timestamp",
+                    "interval": "auto",
+                    "min_doc_count": 0,
+                },
+            },
+            {
+                "id": "3",
+                "enabled": True,
+                "type": "terms",
+                "schema": "group",
+                "params": {
+                    "field": "network.protocol",
+                    "size": 8,
+                    "order": "desc",
+                    "orderBy": "1",
+                },
+            },
+        ],
+        query,
+        description,
+        view,
+        {
+            "addLegend": True,
+            "addTooltip": True,
+            "legendPosition": "right",
+            "type": "line",
+            "grid": {"categoryLines": False},
+            "categoryAxes": [
+                {
+                    "id": "CategoryAxis-1",
+                    "type": "category",
+                    "position": "bottom",
+                    "show": True,
+                    "scale": {"type": "linear"},
+                    "labels": {"show": True, "rotate": 0, "filter": True},
+                    "title": {"text": "Time"},
+                }
+            ],
+            "valueAxes": [
+                {
+                    "id": "ValueAxis-1",
+                    "name": "LeftAxis-1",
+                    "type": "value",
+                    "position": "left",
+                    "show": True,
+                    "scale": {"type": "linear", "mode": "normal"},
+                    "labels": {"show": True, "rotate": 0, "filter": False},
+                    "title": {"text": "Request count"},
+                }
+            ],
+            "seriesParams": [
+                {
+                    "show": True,
+                    "type": "line",
+                    "mode": "normal",
+                    "data": {"label": "Requests", "id": "1"},
+                    "valueAxis": "ValueAxis-1",
+                    "lineWidth": 2,
+                    "showCircles": True,
+                }
+            ],
         },
     )
 
@@ -418,6 +629,16 @@ def ai_query(extra=""):
     return f"{base} and ({extra})" if extra else base
 
 
+def ai_protocol_requests(extra=""):
+    """Structured Modbus/S7 plus non-duplicate requests from native Conpot logs."""
+    base = (
+        "(event_type: ics_request or "
+        "(tags: aiconpot_native and conpot.request_raw: * and "
+        "not network.protocol: (modbus or s7comm)))"
+    )
+    return f"{base} and ({extra})" if extra else base
+
+
 def markdown_panel(object_id, title, text, view=EVENT_VIEW):
     return visualization(
         object_id,
@@ -428,22 +649,6 @@ def markdown_panel(object_id, title, text, view=EVENT_VIEW):
         text,
         view,
         {"markdown": text, "openLinksInNewTab": False},
-    )
-
-
-def navigation_panel(variant):
-    links = (
-        "[Original SOC](#/view/conpot-dashboard-original-soc) · "
-        "[AiConpot SOC](#/view/conpot-dashboard-aiconpot-soc) · "
-        "[Benchmark](#/view/conpot-dashboard-comparative-benchmark)"
-    )
-    note = (
-        "Native JSON evidence · Times are received times · GeoIP/ASN need public source IPs."
-        if variant == "orig"
-        else "Structured Modbus/S7 evidence · Writes, actions and observations are distinct records."
-    )
-    return markdown_panel(
-        f"{variant}-navigation", "Conpot observatory", links + "\n\n" + note
     )
 
 
@@ -463,6 +668,7 @@ def activity_panel(variant):
 
 def original_bundle():
     query = "deployment.variant: original"
+    request_query = f"{query} and (event_type: protocol_interaction or conpot.request_raw: *)"
     objects = [
         data_view(
             EVENT_VIEW,
@@ -475,7 +681,7 @@ def original_bundle():
             metric(
                 "orig-protocol-interactions",
                 "Original | Protocol Interactions",
-                f"{query} and (event_type: protocol_interaction or conpot.request_raw: *)",
+                request_query,
                 "Attacker protocol requests, separated from connection lifecycle records.",
             ),
             metric(
@@ -505,55 +711,50 @@ def original_bundle():
             map_visualization(
                 "orig-threat-map",
                 "Original | Source Geography",
-                query,
-                "GeoIP-enriched source locations for stock Conpot.",
+                request_query,
+                "GeoIP-enriched source locations for recorded stock Conpot requests. Connection lifecycle events are excluded.",
             ),
-            date_series(
+            protocol_request_timeline(
                 "orig-event-timeline",
-                "Original | Event Timeline by Protocol",
-                query,
-                "Ingestion-ordered stock Conpot activity.",
-                "network.protocol",
+                "Original | Protocol Requests Over Time",
+                request_query,
+                "Native JSON request events over the selected time range, shown as one line per protocol. Connection lifecycle events are excluded; time buckets adapt automatically.",
             ),
             terms_chart(
                 "orig-protocol-distribution",
                 "Original | Protocol Distribution",
-                query,
+                request_query,
                 "network.protocol",
-                "Traffic share across stock Conpot services.",
+                "Share of recorded protocol requests. Connection lifecycle events are excluded.",
             ),
             terms_chart(
                 "orig-top-attackers",
-                "Original | Top Source IPs",
-                f"{query} and source.ip: *",
+                "Original | Top Source IPs & ASNs",
+                f"{request_query} and source.ip: *",
                 "source.ip",
-                "Highest-volume attacker sources with country and protocol context.",
+                "Highest-volume attacker sources with country, network provider, ASN, and protocol context.",
                 "table",
-                extra_buckets=["source.geo.country_name", "network.protocol"],
-            ),
-            terms_chart(
-                "orig-top-asns",
-                "Original | Top Source ASNs",
-                f"{query} and source.as.organization.name: *",
-                "source.as.organization.name",
-                "Public source organizations from the GeoIP ASN database; private addresses are intentionally absent.",
-                "table",
-                extra_buckets=["source.as.number", "network.protocol"],
+                extra_buckets=[
+                    "source.geo.country_name",
+                    "source.as.organization.name",
+                    "source.as.number",
+                    "network.protocol",
+                ],
             ),
             terms_chart(
                 "orig-destination-ports",
                 "Original | Targeted Destination Ports",
-                f"{query} and destination.port: *",
+                f"{request_query} and destination.port: *",
                 "destination.port",
                 "Most frequently reached decoy service ports.",
                 "histogram",
             ),
             terms_chart(
                 "orig-connection-lifecycle",
-                "Original | Connection Lifecycle",
-                f"{query} and event.action: *",
-                "event.action",
-                "New, lost, quit, terminated, timeout, and protocol interaction events.",
+                "Original | Connection Events",
+                f"{query} and soc.connection_state: *",
+                "soc.connection_state",
+                "Native JSON connection events in the selected time range; counts events, not completed cycles or success rates.",
             ),
             saved_search(
                 "orig-investigation-stream",
@@ -573,7 +774,6 @@ def original_bundle():
         ]
     )
     objects.append(activity_panel("orig"))
-    objects.append(navigation_panel("orig"))
     panels = [
         ("orig-recent-activity", "visualization", 0, 0, 48, 6),
         ("orig-protocol-interactions", "visualization", 0, 6, 12, 5),
@@ -582,15 +782,12 @@ def original_bundle():
         ("orig-targeted-services", "visualization", 36, 6, 12, 5),
         ("orig-event-timeline", "visualization", 0, 11, 24, 14),
         ("orig-threat-map", "visualization", 24, 11, 24, 14),
-        ("orig-top-attackers", "visualization", 0, 25, 24, 12),
-        ("orig-top-asns", "visualization", 24, 25, 24, 12),
+        ("orig-top-attackers", "visualization", 0, 25, 48, 12),
         ("orig-protocol-distribution", "visualization", 0, 37, 16, 12),
         ("orig-destination-ports", "visualization", 16, 37, 16, 12),
         ("orig-connection-lifecycle", "visualization", 32, 37, 16, 12),
         ("orig-investigation-stream", "search", 0, 49, 48, 18),
     ]
-    panels = [(pid, kind, x, y + 5, w, h) for pid, kind, x, y, w, h in panels]
-    panels.insert(0, ("orig-navigation", "visualization", 0, 0, 48, 5))
     objects.append(
         dashboard(
             "conpot-dashboard-original-soc",
@@ -611,7 +808,7 @@ def plant_timeseries(view=TELEMETRY_VIEW):
         "vega",
         [],
         "*",
-        "Mean plant observations in each time bucket. Separate scales preserve degrees C, bar and percent; dashed lines show alarm thresholds. Low water is an alarm below the line. Dashboard time, evidence and source filters apply.",
+        "Recorded plant-wide observations over the dashboard time range. Dashboard query and filter pills intentionally do not remove process context. Separate scales preserve degrees C, bar and percent; dashed lines show alarm thresholds.",
         view,
         {"spec": encoded(plant_spec())},
     )
@@ -626,14 +823,14 @@ def ai_bundle():
         ),
         metric(
             "ai-total-events",
-            "AiConpot | ICS Requests",
-            ai_query("event_type: ics_request"),
-            "Attacker protocol requests only; AI, cache, and plant telemetry are intentionally excluded.",
+            "AiConpot | Protocol Requests",
+            ai_query(ai_protocol_requests()),
+            "Structured Modbus/S7 requests plus requests recorded by AiConpot's native logger for its other protocols. Native Modbus/S7 copies are excluded to prevent double counting.",
         ),
         metric(
             "ai-unique-attackers",
             "AiConpot | Unique Source IPs",
-            ai_query("event_type: ics_request and source.ip: *"),
+            ai_query(ai_protocol_requests("source.ip: *")),
             "Distinct attacker source addresses.",
             "cardinality",
             "source.ip",
@@ -641,7 +838,7 @@ def ai_bundle():
         metric(
             "ai-observed-sessions",
             "AiConpot | Sessions",
-            ai_query("event_type: ics_request and session.id: *"),
+            ai_query(ai_protocol_requests("session.id: *")),
             "Distinct AiConpot sessions.",
             "cardinality",
             "session.id",
@@ -668,14 +865,15 @@ def ai_bundle():
             ),
             "Malformed, rejected, or invalid-address requests that can indicate enumeration or fuzzing.",
         ),
-        metric(
+        visualization(
             "ai-alarm-events",
-            "AiConpot | Alarm Observations",
-            ai_query(
-                "event_type: plant_observation and plant_state.alarm_active: true"
-            ),
-            "Low-rate process observations captured while an alarm threshold is active.",
-            view=TELEMETRY_VIEW,
+            "AiConpot | Current Plant Alarm State",
+            "vega",
+            [],
+            "*",
+            "Latest recorded plant observation in the selected time range. This plant-wide state intentionally ignores dashboard query and filter pills.",
+            TELEMETRY_VIEW,
+            {"spec": encoded(current_alarm_spec())},
         ),
         metric(
             "ai-ai-errors",
@@ -687,33 +885,28 @@ def ai_bundle():
         map_visualization(
             "ai-threat-map",
             "AiConpot | Source Geography",
-            ai_query("event_type: ics_request"),
+            ai_query(ai_protocol_requests()),
             "GeoIP-enriched attacker origins.",
         ),
-        date_series(
+        protocol_request_timeline(
             "ai-event-timeline",
-            "AiConpot | Threat Timeline by Protocol",
-            ai_query("event_type: ics_request"),
-            "Structured interaction timeline split by ICS protocol.",
-            "network.protocol",
+            "AiConpot | Protocol Requests Over Time",
+            ai_query(ai_protocol_requests()),
+            "Structured Modbus/S7 and native other-protocol request events over the selected time range, shown as one line per protocol. Native Modbus/S7 copies and connection lifecycle events are excluded.",
         ),
         terms_chart(
             "ai-top-attackers",
-            "AiConpot | Top Source IPs",
-            ai_query("event_type: ics_request and source.ip: *"),
+            "AiConpot | Top Source IPs & ASNs",
+            ai_query(ai_protocol_requests("source.ip: *")),
             "source.ip",
-            "Highest-volume AiConpot sources with country and protocol.",
+            "Highest-volume AiConpot sources with country, network provider, ASN, and protocol context.",
             "table",
-            extra_buckets=["source.geo.country_name", "network.protocol"],
-        ),
-        terms_chart(
-            "ai-top-asns",
-            "AiConpot | Top Source ASNs",
-            ai_query("event_type: ics_request and source.as.organization.name: *"),
-            "source.as.organization.name",
-            "Public source organizations from ASN enrichment; private source IPs remain unclassified by design.",
-            "table",
-            extra_buckets=["source.as.number", "network.protocol"],
+            extra_buckets=[
+                "source.geo.country_name",
+                "source.as.organization.name",
+                "source.as.number",
+                "network.protocol",
+            ],
         ),
         date_series(
             "ai-hacker-actions",
@@ -722,7 +915,7 @@ def ai_bundle():
                 "event_type: (hacker_action or ICS_TAMPER_ATTACK or "
                 "ICS_WRITE_ATTACK)"
             ),
-            "Write and manipulation activity over time.",
+            "Recorded manipulations per time bucket. Bars keep isolated events visible.",
             "action.target",
         ),
         terms_chart(
@@ -732,8 +925,8 @@ def ai_bundle():
                 "event_type: ics_request and network.protocol: modbus and ics.function_code: *"
             ),
             "soc.operation",
-            "Modbus operations observed by function code.",
-            "histogram",
+            "Modbus operations observed by function code. Compact labels preserve the FC number and action.",
+            "table",
         ),
         terms_chart(
             "ai-register-targets",
@@ -769,7 +962,7 @@ def ai_bundle():
             "ai-investigation-stream",
             "AiConpot | Investigation Stream",
             ai_query(
-                "event_type: (ics_request or hacker_action or plant_state_change)"
+                "event_type: (ics_request or hacker_action or plant_state_change) or tags: aiconpot_native"
             ),
             [
                 "@timestamp",
@@ -780,21 +973,20 @@ def ai_bundle():
                 "soc.change",
                 "soc.result",
             ],
-            "Requests, manipulation and related state changes. Expand rows for session ID, source port, raw request/response and plant snapshot. Before/after values appear only when actually recorded; AI/cache diagnostics are excluded.",
+            "Structured requests, native Conpot protocol events, manipulation and related state changes. What changed shows recorded pump ON/OFF transitions or sensor values with units and signed differences (pp = percentage points). Expand native rows for the original request/response evidence.",
         ),
     ]
     objects.append(activity_panel("ai"))
-    objects.append(navigation_panel("ai"))
     objects.append(
         terms_chart(
             "ai-cache-health",
-            "Cache / provider availability",
+            "Serving mode / AI provider",
             ai_query("event_type: cache_telemetry"),
-            "cache.outcome",
-            "Recorded cache decisions by provider availability. False means deterministic physics is serving cached state without an available AI client; a cache miss is not a failed protocol reply.",
+            "soc.cache_state",
+            "How reads were served and whether AI enrichment was available. Local physics continues when AI is unavailable; this does not mean a protocol failure.",
             "table",
             TELEMETRY_VIEW,
-            extra_buckets=["cache.ai_available"],
+            extra_buckets=["soc.provider_state"],
         )
     )
     panels = [
@@ -808,25 +1000,22 @@ def ai_bundle():
         ("ai-alarm-events", "visualization", 24, 11, 12, 5),
         ("ai-physics-violations", "visualization", 36, 11, 12, 5),
         ("ai-event-timeline", "visualization", 0, 16, 24, 14),
-        ("ai-threat-map", "visualization", 24, 16, 24, 14),
-        ("ai-top-attackers", "visualization", 0, 30, 24, 12),
-        ("ai-top-asns", "visualization", 24, 30, 24, 12),
-        ("ai-modbus-functions", "visualization", 0, 42, 16, 13),
-        ("ai-register-targets", "visualization", 16, 42, 16, 13),
-        ("ai-s7-targets", "visualization", 32, 42, 16, 13),
-        ("ai-hacker-actions", "visualization", 0, 55, 24, 12),
-        ("ai-cache-health", "visualization", 24, 55, 16, 12),
-        ("ai-ai-errors", "visualization", 40, 55, 8, 12),
-        ("ai-plant-state", "visualization", 0, 67, 48, 13),
-        ("ai-investigation-stream", "search", 0, 80, 48, 18),
+        ("ai-hacker-actions", "visualization", 24, 16, 24, 14),
+        ("ai-investigation-stream", "search", 0, 30, 48, 18),
+        ("ai-threat-map", "visualization", 0, 48, 24, 14),
+        ("ai-top-attackers", "visualization", 24, 48, 24, 14),
+        ("ai-cache-health", "visualization", 0, 62, 32, 12),
+        ("ai-ai-errors", "visualization", 32, 62, 16, 12),
+        ("ai-modbus-functions", "visualization", 0, 74, 12, 13),
+        ("ai-register-targets", "visualization", 12, 74, 18, 13),
+        ("ai-s7-targets", "visualization", 30, 74, 18, 13),
+        ("ai-plant-state", "visualization", 0, 87, 48, 13),
     ]
-    panels = [(pid, kind, x, y + 5, w, h) for pid, kind, x, y, w, h in panels]
-    panels.insert(0, ("ai-navigation", "visualization", 0, 0, 48, 5))
     objects.append(
         dashboard(
             "conpot-dashboard-aiconpot-soc",
             "AiConpot - SOC Operations",
-            "ICS investigation, GeoIP/ASN, accepted writes, process impact, physical consistency and AI/cache availability. Performance comparisons are on the Benchmark dashboard.",
+            "All-protocol native evidence plus detailed Modbus/S7 investigation, GeoIP/ASN, accepted writes, process impact, physical consistency and AI/cache availability. Performance comparisons are on the Benchmark dashboard.",
             panels,
             controls=[("source.ip", "Source IP"), ("network.protocol", "Protocol")],
             control_view=EVENT_VIEW,
@@ -836,92 +1025,181 @@ def ai_bundle():
 
 
 def benchmark_bar(
-    object_id, title, field, description, query="event_type: benchmark_result"
+    object_id, title, field, description, resource_samples=False
 ):
-    return visualization(
-        object_id,
-        title,
-        "histogram",
-        [
+    """Grouped Vega bar chart averaging unique trial summaries by event.id."""
+    filters = [
+        "%dashboard_context-filter_clause%",
+        {"term": {"event_type": "benchmark_result"}},
+        {"range": {"@timestamp": {"%timefilter%": True}}},
+    ]
+    if resource_samples:
+        filters.append({"range": {"benchmark.resource_sample_count": {"gt": 0}}})
+    body = {
+        "size": 0,
+        "query": {
+            "bool": {
+                "must": ["%dashboard_context-must_clause%"],
+                "must_not": ["%dashboard_context-must_not_clause%"],
+                "filter": filters,
+            }
+        },
+        "aggs": {
+            "conditions": {
+                "terms": {
+                    "field": "benchmark.condition",
+                    "size": 100,
+                    "order": {"_key": "asc"},
+                },
+                "aggs": {
+                    "variants": {
+                        "terms": {
+                            "field": "deployment.variant",
+                            "size": 2,
+                            "order": {"_key": "asc"},
+                        },
+                        "aggs": {
+                            "unique_trials": {
+                                "terms": {"field": "event.id", "size": 10000},
+                                "aggs": {"value": {"max": {"field": field}}},
+                            },
+                            "mean": {
+                                "avg_bucket": {
+                                    "buckets_path": "unique_trials>value"
+                                }
+                            },
+                        },
+                    }
+                },
+            }
+        },
+    }
+    spec = {
+        "$schema": "https://vega.github.io/schema/vega/v5.json",
+        "autosize": {"type": "fit", "contains": "padding"},
+        "padding": {"left": 58, "right": 12, "top": 12, "bottom": 62},
+        "data": [
             {
-                "id": "1",
-                "enabled": True,
-                "type": "avg",
-                "schema": "metric",
-                "params": {"field": field, "customLabel": title},
+                "name": "series",
+                "url": {"index": BENCHMARK_PATTERN, "body": body},
+                "format": {"property": "aggregations.conditions.buckets"},
+                "transform": [
+                    {
+                        "type": "flatten",
+                        "fields": ["variants.buckets"],
+                        "as": ["variant_bucket"],
+                    },
+                    {"type": "formula", "as": "condition", "expr": "datum.key"},
+                    {
+                        "type": "formula",
+                        "as": "variant",
+                        "expr": "datum.variant_bucket.key",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "value",
+                        "expr": "datum.variant_bucket.mean.value",
+                    },
+                    {"type": "filter", "expr": "isValid(datum.value)"},
+                ],
+            }
+        ],
+        "scales": [
+            {
+                "name": "x",
+                "type": "band",
+                "domain": {"data": "series", "field": "condition"},
+                "range": "width",
+                "padding": 0.18,
             },
             {
-                "id": "2",
-                "enabled": True,
-                "type": "terms",
-                "schema": "segment",
-                "params": {
-                    "field": "benchmark.condition",
-                    "size": 20,
-                    "order": "asc",
-                    "orderBy": "_term",
+                "name": "y",
+                "type": "linear",
+                "domain": {"data": "series", "field": "value"},
+                "range": "height",
+                "zero": True,
+                "nice": True,
+            },
+            {
+                "name": "color",
+                "type": "ordinal",
+                "domain": ["original", "ai"],
+                "range": ["#6092C0", "#54BFC2"],
+            },
+        ],
+        "axes": [
+            {
+                "orient": "bottom",
+                "scale": "x",
+                "labelAngle": -20,
+                "labelLimit": 180,
+                "labelColor": "#A7B3C5",
+                "title": "Workload / concurrent clients",
+                "titleColor": "#A7B3C5",
+            },
+            {
+                "orient": "left",
+                "scale": "y",
+                "grid": True,
+                "gridOpacity": 0.15,
+                "labelColor": "#A7B3C5",
+            },
+        ],
+        "legends": [
+            {
+                "fill": "color",
+                "orient": "top",
+                "title": "Variant",
+                "labelColor": "#A7B3C5",
+                "titleColor": "#A7B3C5",
+            }
+        ],
+        "marks": [
+            {
+                "type": "rect",
+                "from": {"data": "series"},
+                "encode": {
+                    "update": {
+                        "x": {
+                            "signal": "scale('x', datum.condition) + (datum.variant == 'ai' ? bandwidth('x') / 2 : 0)"
+                        },
+                        "width": {"signal": "max(1, bandwidth('x') / 2 - 2)"},
+                        "y": {"scale": "y", "field": "value"},
+                        "y2": {"scale": "y", "value": 0},
+                        "fill": {"scale": "color", "field": "variant"},
+                        "tooltip": {
+                            "signal": "{'Condition': datum.condition, 'Variant': datum.variant, 'Mean': format(datum.value, ',.2f')}"
+                        },
+                    }
                 },
             },
             {
-                "id": "3",
-                "enabled": True,
-                "type": "terms",
-                "schema": "group",
-                "params": {
-                    "field": "deployment.variant",
-                    "size": 2,
-                    "order": "desc",
-                    "orderBy": "_term",
+                "type": "text",
+                "encode": {
+                    "update": {
+                        "x": {"signal": "width / 2"},
+                        "y": {"signal": "height / 2"},
+                        "align": {"value": "center"},
+                        "baseline": {"value": "middle"},
+                        "fill": {"value": "#8493A8"},
+                        "fontSize": {"value": 14},
+                        "text": {
+                            "signal": "length(data('series')) ? '' : 'No matching trial samples'"
+                        },
+                    }
                 },
             },
         ],
-        query,
+    }
+    return visualization(
+        object_id,
+        title,
+        "vega",
+        [],
+        "*",
         description,
         BENCHMARK_VIEW,
-        {
-            "addLegend": True,
-            "addTooltip": True,
-            "legendPosition": "top",
-            "type": "histogram",
-            "grid": {"categoryLines": False},
-            "categoryAxes": [
-                {
-                    "id": "CategoryAxis-1",
-                    "type": "category",
-                    "position": "bottom",
-                    "show": True,
-                    "scale": {"type": "linear"},
-                    "labels": {
-                        "show": True,
-                        "rotate": 0,
-                        "filter": True,
-                        "truncate": 28,
-                    },
-                    "title": {"text": "Workload / concurrent clients"},
-                }
-            ],
-            "valueAxes": [
-                {
-                    "id": "ValueAxis-1",
-                    "name": "LeftAxis-1",
-                    "type": "value",
-                    "position": "left",
-                    "show": True,
-                    "scale": {"type": "linear", "mode": "normal"},
-                    "labels": {"show": True, "rotate": 0, "filter": False},
-                    "title": {"text": ""},
-                }
-            ],
-            "seriesParams": [
-                {
-                    "show": True,
-                    "type": "histogram",
-                    "mode": "normal",
-                    "data": {"label": title, "id": "1"},
-                    "valueAxis": "ValueAxis-1",
-                }
-            ],
-        },
+        {"spec": encoded(spec)},
     )
 
 
@@ -932,48 +1210,40 @@ def benchmark_bundle():
         markdown_panel(
             "bench-evidence-warning",
             "Controlled comparison · thesis workbench",
-            "[Original SOC](#/view/conpot-dashboard-original-soc) · "
-            "[AiConpot SOC](#/view/conpot-dashboard-aiconpot-soc)\n\n"
             "**Select one experiment, then matching workload and concurrency.** "
             "Default: `benchmark.synthetic: false`. For layout preview, replace it with "
             "`benchmark.synthetic: true`; demo rows are never thesis results. "
-            "Smoke/check runs also need excluding from thesis exports.\n\n"
-            "Bars show **means of per-trial summaries**, grouped by protocol/workload/concurrency. "
+            "Smoke/check runs also need excluding from thesis exports. Summary cards collapse "
+            "replayed storage copies by `event.id`; raw tables expose that ID for audit.\n\n"
+            "Bars show **means of unique per-trial summaries**, grouped by protocol/workload/concurrency. "
             "p50 = typical response; p95 = slower-tail response. Compare matching rounds, "
             "request counts and environments in the tables below.",
             BENCHMARK_VIEW,
         ),
-        metric(
+        deduplicated_benchmark_metric(
             "bench-request-count",
             "Measured requests",
-            query,
-            "Sum of measured requests; warm-up is excluded.",
-            "sum",
             "benchmark.request_count",
-            view=BENCHMARK_VIEW,
+            "Sum of unique trial summaries by event ID; warm-up is excluded and ingestion replays are collapsed.",
         ),
-        metric(
+        deduplicated_benchmark_metric(
             "bench-trial-count",
             "Trial summaries",
-            query,
-            "One row per variant, protocol and round. Not a count of paired experiments.",
-            view=BENCHMARK_VIEW,
+            None,
+            "Unique trial summaries by event ID. Not a count of paired experiments.",
         ),
-        metric(
+        deduplicated_benchmark_metric(
             "bench-total-failures",
             "Failed requests",
-            query,
-            "Total failed requests across the selected trials.",
-            "sum",
             "benchmark.error_count",
-            view=BENCHMARK_VIEW,
+            "Failed requests summed once per unique trial event ID.",
         ),
-        metric(
+        deduplicated_benchmark_metric(
             "bench-demo-count",
             "Demo rows · exclude for thesis",
-            query + " and benchmark.synthetic: true",
-            "Must be zero for thesis exports. Non-synthetic smoke runs still require an experiment filter.",
-            view=BENCHMARK_VIEW,
+            None,
+            "Unique synthetic event IDs. Must be zero for thesis exports; non-synthetic smoke runs still require an experiment filter.",
+            {"term": {"benchmark.synthetic": True}},
         ),
     ]
     comparisons = [
@@ -991,14 +1261,13 @@ def benchmark_bundle():
                 f"bench-{suffix}-compare",
                 title,
                 f"benchmark.{field}",
-                "Mean of the per-trial values for each variant and condition. "
+                "Mean of unique per-trial event IDs for each variant and condition. "
                 + (
                     "Only trials with resource samples are included; missing samples are not zero."
                     if resource
                     else "Select one experiment and check matched trial metadata before drawing conclusions."
                 ),
-                query
-                + (" and benchmark.resource_sample_count > 0" if resource else ""),
+                resource,
             )
         )
     objects.extend(
@@ -1015,6 +1284,8 @@ def benchmark_bundle():
                     "benchmark.validation_status",
                     "benchmark.physics_status",
                 ],
+                metric_type="cardinality",
+                metric_field="event.id",
             ),
             saved_search(
                 "bench-results-stream",
@@ -1032,9 +1303,9 @@ def benchmark_bundle():
                     "benchmark.latency_p95_ms",
                     "benchmark.throughput_rps",
                     "benchmark.validation_status",
-                    "benchmark.synthetic",
+                    "event.id",
                 ],
-                "One row per trial. Expand for failures, physical checks, execution order, warm-up and resource counts. Export with provenance.",
+                "Raw stored summaries. Repeated rows with the same event ID are ingestion copies and are counted once by the summary cards. Expand for failures, physical checks, execution order, warm-up and resource counts.",
                 BENCHMARK_VIEW,
             ),
             saved_search(
@@ -1046,6 +1317,7 @@ def benchmark_bundle():
                     "deployment.variant",
                     "benchmark.round",
                     "benchmark.protocol",
+                    "event.id",
                     "provenance.ai_mode",
                     "provenance.ai_model",
                     "provenance.git_commit",

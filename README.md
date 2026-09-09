@@ -137,8 +137,11 @@ concurrency, request-count, and round records.
 
 ## Telemetry
 
-- AiConpot NDJSON: `data/conpot_events.json`
+- AiConpot structured NDJSON: `data/conpot_events.json`
+- AiConpot native Conpot NDJSON: `data/aiconpot_native.json`
+- AiConpot troubleshooting log: `data/aiconpot.log`
 - Original Conpot NDJSON: `data/original/original_conpot.json`
+- Original troubleshooting log: `data/original/original_conpot.log`
 - Paired benchmark results: `data/benchmark/benchmark_results.json`
 - Paired benchmark request samples: `data/benchmark/benchmark_samples.json`
 - Elasticsearch security data stream: `logs-conpot.security-default`
