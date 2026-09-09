@@ -315,7 +315,8 @@ The normalized state shape is:
   "analog_inputs": {"30001": 24.5, "30002": 1.0, "30003": 75.0},
   "coils": {"1": 0, "2": 0},
   "last_update": 0.0,
-  "last_ai_update": 0.0
+  "last_ai_update": 0.0,
+  "recent_history": []
 }
 ```
 
@@ -324,6 +325,14 @@ schema. `STATE_LOCK` protects state access inside the Conpot process.
 `save_permanent_state()` updates `last_update` on every write. State-loading
 and saving intentionally tolerate I/O/JSON failures so a corrupt or missing
 snapshot falls back to defaults instead of crashing protocol servers.
+
+`recent_history` is a bounded 15-entry context window for the AI prompt, not
+an audit log or dashboard time series. It stores a plant snapshot when an
+attacker changes a pump or S7 sensor and after a successful AI update. The
+entries survive a restart with the state file, are trimmed oldest-first, and
+give the model short-term trends and event labels. Structured
+`plant_observation`, attacker-action and AI telemetry remain the durable
+operator evidence.
 
 ### Local physics
 
@@ -355,14 +364,20 @@ Protocol reads never wait for the model. The sequence is:
 3. If stale, an AI client exists, and no request is in flight, mark
    `AI_IN_FLIGHT`, persist the attempt timestamp, and start a daemon worker.
 4. Immediately answer Modbus/S7 from cached state.
-5. The worker asks for strict JSON, clamps the model output, merges it into the
-   latest persisted state, logs latency/tokens/comment/jitter, and clears the
-   in-flight flag.
+5. The worker asks for strict JSON, limits model jitter to ±0.2 from the local
+   physics baseline, and applies each sensor only if it did not change after
+   the worker snapshot. It then records an AI history entry, logs
+   latency/tokens/comment/jitter, and clears the in-flight flag.
 6. On any AI error, log `ai.status=error`; local physics continues.
 
 Marking `last_ai_update` at attempt time prevents an unavailable API from
 being called on every attacker poll. Pump or sensor writes reset it to zero so
 the next sensor read can queue a reaction.
+
+The stale-write guard is deliberately conservative: a changed sensor retains
+its newer value rather than being overwritten by a slow AI response. It compares
+sensor values rather than a write revision, and does not invalidate a result
+calculated before a pump-only change; the next refresh uses the new pump state.
 
 Cache telemetry uses operational freshness, not a separate cache library:
 
@@ -1732,3 +1747,18 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
   Forty-three dashboard/importer tests passed locally; five unrelated protocol/
   schema tests remain blocked by missing host `scapy` and `gevent` dependencies.
   Active branch: `codex/elk-observability-stack`.
+
+### 2026-09-09 — integrated upstream plant-history update
+
+- Created local checkpoint `e5fa08d` for the user's dashboard/observability
+  work, then merged `origin/main` commit `5a2b4cc` on
+  `codex/integrate-main-plant-history`. Runtime `data/factory_state.json` and
+  the untracked configuration file were intentionally left outside Git.
+- Preserved local plant observations, attack context, cache-event deduplication,
+  destination metadata and elapsed-time handling while integrating the bounded
+  `recent_history` prompt context, ±0.2 AI-noise clamp and per-sensor
+  stale-write protection. Resolved `.gitignore` by retaining local ignores and
+  adding the upstream runtime `data/` rule without duplicating `*.log`.
+- Added a focused history test. The dependency-complete container ran all 26
+  protocol/simulation tests successfully. Active branch:
+  `codex/integrate-main-plant-history`; no push was performed.

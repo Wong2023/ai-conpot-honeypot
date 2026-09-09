@@ -9,3 +9,6 @@ __pycache__/
 .pytest_cache/
 .codex/
 _wizard_input.txt
+
+# Runtime honeypot data (should NOT be committed)
+data/

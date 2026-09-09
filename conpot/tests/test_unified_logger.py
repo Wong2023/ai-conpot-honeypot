@@ -502,6 +502,26 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
         self.assertEqual(act["network"]["protocol"], "s7comm")
         self.assertEqual(act["action"]["new_value"], 88.5)
 
+    def test_recent_plant_history_is_bounded_and_reaches_ai_prompt(self):
+        """Attacker writes provide a small, persistent context window for AI."""
+        for index in range(16):
+            value = index % 2
+            process_hacker_action("WRITE", "1", value=value, slave_id=1)
+
+        state = load_permanent_state()
+        history = state["recent_history"]
+        self.assertEqual(len(history), 15)
+        self.assertEqual(history[-1]["event"], "HACKER: coil_1 toggled to 1")
+        self.assertEqual(history[-1]["cooling"], 1)
+        self.assertTrue(
+            {"time", "temp", "pressure", "water", "cooling", "feed", "event"}
+            .issubset(history[-1])
+        )
+
+        prompt = ai_honeypot.generate_ai_physics_prompt(state, 2.0)
+        self.assertIn("RECENT HISTORY", prompt)
+        self.assertIn("HACKER: coil_1 toggled to 1", prompt)
+
     def test_modbus_slave_handle_request_pdu_logging(self):
         slave = MBSlave(1, None)
         session_ctx = {
