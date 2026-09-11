@@ -52,7 +52,7 @@ def verify_key(api_key, model):
         print("   (They are only required inside Docker, this is fine.)")
         return True
     try:
-        client = OpenAI(api_key=api_key, http_client=httpx.Client(trust_env=False),
+        client = OpenAI(base_url="https://api-inference.huggingface.co/v1/", api_key=api_key, http_client=httpx.Client(trust_env=False),#changed for hugging face
                         timeout=20.0)
         client.chat.completions.create(
             model=model,
@@ -93,11 +93,12 @@ def main():
         api_key = ask_secret("Paste your API key and press Enter: ")
         if not api_key:
             print("!  Empty key, try again (or press Ctrl+C to abort).")
-    if not api_key.startswith("sk-"):
-        print("!  Warning: OpenAI keys usually start with 'sk-'.")
-        if ask("   Use it anyway? [y/N]", "n").lower() != "y":
-            print("Aborted.")
-            sys.exit(1)
+    #if not api_key.startswith("sk-"):
+     #   print("!  Warning: OpenAI keys usually start with 'sk-'.")
+      #  if ask("   Use it anyway? [y/N]", "n").lower() != "y":
+       #     print("Aborted.")
+       #     sys.exit(1)
+       #changed for hugging face
 
     print("\n--- Step 2 of 2: AI model ---")
     for i, (name, note) in enumerate(MODELS, start=1):
@@ -119,6 +120,7 @@ def main():
     with open(args.output, "w") as f:
         f.write(f"OPENAI_API_KEY={api_key}\n")
         f.write(f"AI_MODEL={model}\n")
+        f.write(f"OPENAI_BASE_URL=https://api-inference.huggingface.co/v1/\n")#changed for hugging face
     print(f"\n+  Configuration written to {args.output} (gitignored, never committed)")
 
     print("\n" + "=" * 60)
