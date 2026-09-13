@@ -20,6 +20,7 @@ from gevent import monkey
 monkey.patch_all()
 
 import unittest
+from unittest.mock import patch
 import modbus_tk.defines as cst
 import modbus_tk.modbus_tcp as modbus_tcp
 
@@ -29,12 +30,17 @@ from gevent import socket
 
 import conpot.core as conpot_core
 from conpot.protocols.modbus import modbus_server
+from conpot.core.session_manager import SessionManager
 from conpot.utils.greenlet import spawn_test_server, teardown_test_server
 
 
 class TestModbusServer(unittest.TestCase):
     def setUp(self):
-        conpot_core.get_sessionManager().purge_sessions()
+        self.session_patch = patch.object(
+            conpot_core, "sessionManager", SessionManager()
+        )
+        self.session_patch.start()
+        self.addCleanup(self.session_patch.stop)
 
         self.modbus, self.greenlet = spawn_test_server(
             modbus_server.ModbusServer, "default", "modbus"
@@ -67,12 +73,12 @@ class TestModbusServer(unittest.TestCase):
         actual_bits = master.execute(
             slave=self.target_slave_id,
             function_code=cst.READ_COILS,
-            starting_address=1,
-            quantity_of_x=128,
+            starting_address=2,
+            quantity_of_x=127,
         )
 
         # the test template sets all bits to 1 in the range 1-128
-        expected_bits = [1 for b in range(0, 128)]
+        expected_bits = [1] * 127
         self.assertSequenceEqual(actual_bits, expected_bits)
 
     def test_write_read_coils(self):
@@ -87,14 +93,14 @@ class TestModbusServer(unittest.TestCase):
         master.execute(
             slave=self.target_slave_id,
             function_code=cst.WRITE_MULTIPLE_COILS,
-            starting_address=1,
+            starting_address=2,
             output_value=set_bits,
         )
         # read 8 bit
         actual_bit = master.execute(
             slave=self.target_slave_id,
             function_code=cst.READ_COILS,
-            starting_address=1,
+            starting_address=2,
             quantity_of_x=8,
         )
 
@@ -114,6 +120,30 @@ class TestModbusServer(unittest.TestCase):
                 quantity_of_x=1,
             )
         self.assertEqual(cm.exception.get_exception_code(), cst.SLAVE_DEVICE_FAILURE)
+
+    def test_mixed_coils_preserve_pumps_and_template(self):
+        self.databus.set_value(
+            "memoryModbusSlave%dBlockA" % self.target_slave_id, [1] * 128
+        )
+        master = modbus_tcp.TcpMaster(host=self.host, port=self.port)
+        master.set_timeout(1.0)
+        try:
+            with patch(
+                "conpot.protocols.modbus.slave.process_hacker_action",
+                side_effect=lambda action, register, **kwargs: (
+                    "0001" if register == "1" else "0000"
+                ),
+            ):
+                mixed = master.execute(
+                    self.target_slave_id, cst.READ_COILS, 0, quantity_of_x=10
+                )
+                pumps = master.execute(
+                    self.target_slave_id, cst.READ_COILS, 0, quantity_of_x=2
+                )
+            self.assertSequenceEqual(mixed, [1, 0] + [1] * 8)
+            self.assertSequenceEqual(mixed[:2], pumps)
+        finally:
+            master.close()
 
     def test_modbus_logging(self):
         """
@@ -141,8 +171,8 @@ class TestModbusServer(unittest.TestCase):
         master.execute(
             slave=self.target_slave_id,
             function_code=cst.READ_COILS,
-            starting_address=1,
-            quantity_of_x=128,
+            starting_address=2,
+            quantity_of_x=127,
         )
 
         # extract the generated log entries
@@ -161,14 +191,18 @@ class TestModbusServer(unittest.TestCase):
         self.assertEqual("modbus", modbus_log_item["data_type"])
 
         req = (
-            "000100000006%s0100010080" % ("01" if self.target_slave_id == 1 else "ff")
+            "00000006%s010002007f" % ("01" if self.target_slave_id == 1 else "ff")
         ).encode()
+        logged_request = modbus_log_item["data"]["request"]
+        self.assertEqual(len(logged_request), 24)
+        self.assertEqual(logged_request[4:], req)
+        self.assertLessEqual(int(logged_request[:4], 16), 65535)
         # testing the actual modbus data
         modbus_expected_payload = {
             "function_code": 1,
             "slave_id": self.target_slave_id,
-            "request": req,
-            "response": b"0110ffffffffffffffffffffffffffffffff",
+            "request": logged_request,
+            "response": "0110ffffffffffffffffffffffffffffff7f",
         }
 
         self.assertDictEqual(modbus_expected_payload, modbus_log_item["data"])

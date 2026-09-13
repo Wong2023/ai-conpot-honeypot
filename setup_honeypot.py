@@ -5,6 +5,8 @@ import argparse
 import getpass
 import os
 import sys
+import re
+from urllib.parse import urlsplit
 
 OPENAI_MODELS = [
     ("gpt-4o-mini", "fast and cheap - recommended default"),
@@ -20,7 +22,7 @@ def ask_secret(prompt):
     try:
         return getpass.getpass(prompt).strip()
     except (EOFError, KeyboardInterrupt):
-        return ""
+        raise SystemExit("Setup cancelled.")
     except Exception:
         return input(prompt).strip()
 
@@ -30,7 +32,7 @@ def ask(prompt, default=None):
     try:
         answer = input(f"{prompt}{suffix}: ").strip()
     except (EOFError, KeyboardInterrupt):
-        return default
+        raise SystemExit("Setup cancelled.")
     return answer or default
 
 
@@ -40,14 +42,15 @@ def verify_key(api_key, model, base_url):
         import httpx
         from openai import OpenAI
     except ImportError:
-        print("! openai/httpx not installed; skipping key verification.")
-        return True
+        print("! Install openai/httpx or explicitly use --no-verify.")
+        return False
     try:
         client = OpenAI(
             api_key=api_key,
             base_url=base_url,
             http_client=httpx.Client(trust_env=False),
             timeout=20.0,
+            max_retries=0,
         )
         client.chat.completions.create(
             model=model,
@@ -57,8 +60,34 @@ def verify_key(api_key, model, base_url):
         print("+ Key verified: the API answered and the model is available.")
         return True
     except Exception as exc:
-        print(f"! Key test failed: {exc}")
+        print(
+            f"! Key test failed ({type(exc).__name__}). Check model access and endpoint."
+        )
         return ask("   Continue anyway? [y/N]", "n").lower() == "y"
+    finally:
+        if "client" in locals():
+            client.close()
+
+
+def validate_settings(api_key, model, base_url):
+    for value in (api_key, model):
+        if not value or not re.fullmatch(r"[A-Za-z0-9_./:@+-]+", value):
+            raise ValueError(
+                "Key and model must contain only safe single-line identifiers."
+            )
+    endpoint = urlsplit(base_url)
+    if (
+        endpoint.scheme != "https"
+        or not endpoint.hostname
+        or endpoint.username
+        or endpoint.password
+        or endpoint.query
+        or endpoint.fragment
+        or not re.fullmatch(r"https://[A-Za-z0-9./:_-]+", base_url)
+    ):
+        raise ValueError(
+            "Use an HTTPS endpoint without credentials, query or fragment."
+        )
 
 
 def choose_model():
@@ -90,11 +119,13 @@ def main():
     print("  1) OpenAI")
     print("  2) Hugging Face Inference API")
     provider_choice = ask("Choose [1-2]", "1")
+    while provider_choice not in {"1", "2"}:
+        provider_choice = ask("Choose 1 or 2", "1")
     if provider_choice == "2":
         provider = "huggingface"
         base_url = ask(
             "Hugging Face OpenAI-compatible endpoint",
-            "https://api-inference.huggingface.co/v1/",
+            "https://router.huggingface.co/v1",
         )
         model = ask("Hugging Face model or deployed endpoint name")
         while not model:
@@ -115,6 +146,10 @@ def main():
 
     print(f"+ Selected provider: {provider}")
     print(f"+ Selected model: {model}")
+    try:
+        validate_settings(api_key, model, base_url)
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
     if not args.no_verify and not verify_key(api_key, model, base_url):
         print("Aborted, nothing was written.")
         sys.exit(1)
@@ -124,7 +159,8 @@ def main():
         env_file.write(f"OPENAI_API_KEY={api_key}\n")
         env_file.write(f"AI_MODEL={model}\n")
         env_file.write(f"AI_BASE_URL={base_url}\n")
-    print(f"\n+ Configuration written to {args.output} (gitignored, never committed)")
+    print(f"\n+ Configuration written to {args.output}. Keep this file out of Git.")
+    print("Run: docker compose up -d --force-recreate conpot")
 
 
 if __name__ == "__main__":

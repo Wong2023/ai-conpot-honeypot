@@ -31,7 +31,11 @@ try:
     )
 except ImportError:
     try:
-        from ai_honeypot import s7_get_sensor_floats, s7_get_pump_bits, s7_apply_db_write
+        from ai_honeypot import (
+            s7_get_sensor_floats,
+            s7_get_pump_bits,
+            s7_apply_db_write,
+        )
     except Exception as _ai_import_err:
         s7_get_sensor_floats = s7_get_pump_bits = s7_apply_db_write = None
         logger.warning("AI honeypot unavailable for S7comm: %s", _ai_import_err)
@@ -136,7 +140,9 @@ class S7(object):
                     return params, data, 0x07, 0
                 if self.param in (0x04, 0x05):
                     # Read Var / Write Var: Ack_Data response (pdu type 3, no error)
-                    params, data = self.param_mapping[self.param][1](session_context=session_context)
+                    params, data = self.param_mapping[self.param][1](
+                        session_context=session_context
+                    )
                     return params, data, 0x03, 0
                 # direct execution to the correct method based on the param
                 params, data = self.param_mapping[self.param][1]()
@@ -147,7 +153,10 @@ class S7(object):
                 logger.error("S7 handling error for param 0x%02X: %s", self.param, e)
                 return b"", b"", 0x03, 0x8104
         else:
-            logger.warning("Unsupported S7 parameter code: 0x%02X", self.param if self.param is not None else 0)
+            logger.warning(
+                "Unsupported S7 parameter code: 0x%02X",
+                self.param if self.param is not None else 0,
+            )
             return b"", b"", 0x03, 0x8104
 
     def request_not_implemented(self):
@@ -220,7 +229,11 @@ class S7(object):
 
     def request_read_var(self, session_context=None):
         items = self._parse_var_items(self.parameters)
-        image = self._build_db_image(session_context=session_context) if self._ai_available() else None
+        image = (
+            self._build_db_image(session_context=session_context)
+            if self._ai_available()
+            else None
+        )
         resp_data = b""
         src_ip = session_context.get("src_ip") if session_context else None
         src_port = session_context.get("src_port") if session_context else None
@@ -254,9 +267,17 @@ class S7(object):
                     s7_data_type=item.get("transport"),
                     register_address=item.get("byte"),
                     register_count=item.get("count"),
-                    raw_pdu_hex=self.parameters.hex() if isinstance(self.parameters, bytes) else str(self.parameters),
+                    raw_pdu_hex=(
+                        self.parameters.hex()
+                        if isinstance(self.parameters, bytes)
+                        else str(self.parameters)
+                    ),
                     response_pdu_hex=err_resp.hex(),
-                    extra={"error": "S7 read rejected (invalid address or DB)", "is_error": True, "s7_return_code": 0x0A},
+                    extra={
+                        "error": "S7 read rejected (invalid address or DB)",
+                        "is_error": True,
+                        "s7_return_code": 0x0A,
+                    },
                 )
                 continue
 
@@ -266,9 +287,12 @@ class S7(object):
             else:
                 end = min(item["byte"] + size, S7_AI_DB_SIZE)
                 payload = bytes(image[item["byte"] : end]).ljust(size, b"\x00")
-            item_resp = pack(
-                "!BBH", 0xFF, self._read_response_transport(item), len(payload) * 8
-            ) + payload
+            item_resp = (
+                pack(
+                    "!BBH", 0xFF, self._read_response_transport(item), len(payload) * 8
+                )
+                + payload
+            )
             resp_data += item_resp
             if len(payload) % 2:
                 resp_data += b"\x00"  # S7 data fields are word-aligned
@@ -289,7 +313,11 @@ class S7(object):
                 s7_data_type=item.get("transport"),
                 register_address=item.get("byte"),
                 register_count=item.get("count"),
-                raw_pdu_hex=self.parameters.hex() if isinstance(self.parameters, bytes) else str(self.parameters),
+                raw_pdu_hex=(
+                    self.parameters.hex()
+                    if isinstance(self.parameters, bytes)
+                    else str(self.parameters)
+                ),
                 response_pdu_hex=item_resp.hex(),
             )
         return pack("!BB", 0x04, len(items)), resp_data
@@ -317,7 +345,11 @@ class S7(object):
             payload = self.data[start : start + byte_length]
             pos = start + byte_length + (byte_length % 2)  # skip alignment fill
 
-            expected_len = 1 if (data_transport == TRANSPORT_BIT or item["transport"] == "BIT") else (item["width"] * item["count"])
+            expected_len = (
+                1
+                if (data_transport == TRANSPORT_BIT or item["transport"] == "BIT")
+                else (item["width"] * item["count"])
+            )
             ok = (
                 self._ai_available()
                 and item["area"] == AREA_DB
@@ -332,7 +364,9 @@ class S7(object):
                 else:
                     raw = bytes(payload[:expected_len])
                 try:
-                    write_ok = s7_apply_db_write(item["byte"], raw, session_context=session_context)
+                    write_ok = s7_apply_db_write(
+                        item["byte"], raw, session_context=session_context
+                    )
                     if write_ok is False:
                         ok = False
                 except Exception as write_err:
@@ -360,11 +394,20 @@ class S7(object):
                 register_count=item.get("count"),
                 raw_pdu_hex=(
                     (self.parameters + self.data).hex()
-                    if isinstance(self.parameters, bytes) and isinstance(self.data, bytes)
+                    if isinstance(self.parameters, bytes)
+                    and isinstance(self.data, bytes)
                     else None
                 ),
                 response_pdu_hex=item_ret.hex(),
-                extra=None if ok else {"error": "S7 write rejected (invalid address or truncated payload)", "is_error": True, "s7_return_code": 0x0A},
+                extra=(
+                    None
+                    if ok
+                    else {
+                        "error": "S7 write rejected (invalid address or truncated payload)",
+                        "is_error": True,
+                        "s7_return_code": 0x0A,
+                    }
+                ),
             )
         return pack("!BB", 0x05, len(items)), resp_data
 

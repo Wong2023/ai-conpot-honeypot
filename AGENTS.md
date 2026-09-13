@@ -135,6 +135,20 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 
 ## Session log
 
+### PR #2 review continuation
+- Work is isolated in the sibling conpot-pr-review worktree. Original main,
+  .env and runtime data remain untouched; the earlier external backup remains.
+- Provider wizard uses the HF router, explicit AI_BASE_URL, input validation,
+  bounded verification attempts and safe error messages. Six offline/mocked
+  wizard tests pass. No live HF inference has been verified.
+- Retrieved original CI archive successfully: 234 passed, 3 failed, 3 skipped.
+  Failures concerned native coils and log response type, not HF authentication.
+- FC1 now preserves native template coils beyond pump addresses 0/1. Tests
+  exercise native writes/reads and mixed pump/template reads with isolated
+  session managers. Full regression validation remains required before merge.
+- CLOUD_SETUP.md documents provider availability and backup-before-pull state
+  migration. Do not claim Git deletion automatically preserves other checkouts.
+
 ### 2026-08-24
 - Analysis-only session (user asked for read/answers, no code changes).
 - Current local-model status confirmed: transition NOT started. `.env` still
