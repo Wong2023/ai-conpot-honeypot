@@ -135,6 +135,17 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 
 ## Session log
 
+### Minimal cloud wizard change on main
+- User explicitly chose not to merge PR #2 or its Modbus/formatting changes.
+- Only setup_honeypot.py changes behavior: cloud provider selection, selected
+  model/key verification, explicit AI_BASE_URL for the existing runtime.
+- HF defaults to the original colleague endpoint
+  https://api-inference.huggingface.co/v1/ as requested; it remains editable.
+  No particular HF model or live HF access is confirmed. The model ID must be
+  supplied by the operator. The modern router is a separate endpoint choice.
+- Existing .env, runtime JSON, protocol code and local report files are not
+  modified or staged. factory_state.json remains tracked on main.
+
 ### 2026-08-24
 - Analysis-only session (user asked for read/answers, no code changes).
 - Current local-model status confirmed: transition NOT started. `.env` still
