@@ -9,6 +9,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+try:
+    from .import_dashboards import (
+        BUNDLED_DASHBOARD_FILENAMES,
+        RETIRED_AICONPOT_V2_SAVED_OBJECTS,
+    )
+except ImportError:
+    from import_dashboards import (
+        BUNDLED_DASHBOARD_FILENAMES,
+        RETIRED_AICONPOT_V2_SAVED_OBJECTS,
+    )
+
 
 def api(base, path, body=None):
     request = Request(
@@ -22,7 +33,10 @@ def api(base, path, body=None):
 
 def audit(elasticsearch="http://localhost:9200", kibana="http://localhost:5601"):
     expected = {}
-    for path in (Path(__file__).parent / "dashboards").glob("*.ndjson"):
+    dashboards_dir = Path(__file__).parent / "dashboards"
+    for filename in BUNDLED_DASHBOARD_FILENAMES:
+        path = dashboards_dir / filename
+        assert path.is_file(), f"Missing bundled dashboard source: {path}"
         for line in path.read_text(encoding="utf-8").splitlines():
             obj = json.loads(line)
             expected[(obj["type"], obj["id"])] = obj
@@ -43,6 +57,11 @@ def audit(elasticsearch="http://localhost:9200", kibana="http://localhost:5601")
             assert wanted == actual, f"Source/live mismatch: {key} {field}"
         for reference in obj.get("references", []):
             assert (reference["type"], reference["id"]) in live
+    retired_v2 = set(RETIRED_AICONPOT_V2_SAVED_OBJECTS)
+    present_v2 = retired_v2.intersection(live)
+    assert not present_v2, (
+        f"Retired AiConpot SOC V2 objects remain: {sorted(present_v2)}"
+    )
     dashboards = {
         obj["id"]: len(json.loads(obj["attributes"]["panelsJSON"]))
         for obj in live.values()

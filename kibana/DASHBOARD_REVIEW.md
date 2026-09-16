@@ -1,4 +1,4 @@
-# Dashboard review — 2026-09-09
+# Dashboard review — 2026-09-14
 
 Branch: `codex/elk-observability-stack`. Work is local and uncommitted; nothing
 was pushed. The user confirmed the four existing thesis research areas.
@@ -8,17 +8,19 @@ was pushed. The user confirmed the four existing thesis research areas.
 | Dashboard | Panels | Purpose |
 |---|---:|---|
 | [Original Conpot SOC](http://localhost:5601/app/dashboards#/view/conpot-dashboard-original-soc) | 12 | Native stock JSON evidence, unified IP/ASN/geography, services, lifecycle and investigation |
-| [AiConpot SOC](http://localhost:5601/app/dashboards#/view/conpot-dashboard-aiconpot-soc) | 20 | Structured ICS investigation, unified IP/ASN, accepted writes, manipulation, plant impact and AI/cache status |
+| [AiConpot SOC](http://localhost:5601/app/dashboards#/view/conpot-dashboard-aiconpot-soc) | 18 | Unified plant/operator workflow: latest boiler state, selected-range history with write markers, control changes, source/service/ICS triage, serving mode, recaps and raw evidence |
 | [Original vs AiConpot Benchmark](http://localhost:5601/app/dashboards#/view/conpot-dashboard-comparative-benchmark) | 15 | Controlled performance, reliability, resources, validation, provenance and research coverage |
 
-The suite contains 53 saved objects: three dashboards, three data views and
-47 referenced visualization/search objects. The dashboards start directly with
+The suite contains 51 saved objects: three dashboards, three data views and
+45 referenced visualization/search objects. The dashboards start directly with
 their operational content; use Kibana's dashboard list to switch pages.
 
 SOC defaults show recorded evidence over 24 hours, refreshing every 30 seconds.
 For demo preview, replace `recorded` with `demo` in the KQL bar. Preserve the
 variant condition. The fixed five-minute activity strips always show recorded
-traffic regardless of preview/history filters.
+traffic regardless of preview/history filters. The AiConpot latest-boiler card
+also uses a fixed recorded-only operational query, so it correctly stays empty
+when only demo data is selected.
 
 Benchmark defaults show `benchmark.synthetic: false` over seven days. For its
 preview, use `benchmark.synthetic: true`; the Demo rows card shows 24. Restore
@@ -27,10 +29,18 @@ excluding from thesis exports. All current recorded runs are verification runs,
 not a completed thesis dataset.
 
 The 2026-09-09 SOC refinement was followed by removal of the shared navigation
-panels, leaving 12 Original, 20 AiConpot and 15 Benchmark panels. Benchmark
+panels. The 2026-09-14 consolidation then folded the former plant-first preview
+into the AiConpot SOC, leaving 12 Original, 18 AiConpot and 15 Benchmark panels.
+Benchmark
 summary cards, comparison charts and validation counts collapse repeated storage
 copies by `event.id`; raw trial and provenance rows expose that ID. No historical
 record was removed.
+
+The unified AiConpot page starts with a fixed recent-activity strip, compact
+security KPIs and the latest boiler snapshot. It then moves from protocol/source
+triage to selected-range process history, recorded control changes, shared
+Modbus/S7 targets, serving mode, session recaps and raw evidence. The process
+markers are labelled as recorded writes, not causal conclusions.
 
 ## Corrections made
 
@@ -53,13 +63,14 @@ record was removed.
 | Replayed benchmark summaries doubled or biased results | Deduplicated summary cards, comparison means and validation counts by `event.id`; exposed IDs in raw rows |
 | High-value manipulation and investigation evidence sat below overview panels | Moved the manipulation timeline beside request activity and the investigation table directly below |
 | Importer could accept a partial import | Requires success without reported import errors |
+| Plant status and generic SOC counts competed for attention | Folded the live boiler-state card, selected-range process history, write markers and explicit control-change evidence into one AiConpot SOC workflow; retired the separate V2 preview |
 
 Original's protocol-interaction KPI, protocol distribution, top-source and
 destination-port panels count request evidence. Connection lifecycle has its own
 panel and remains in the raw table. No new Original outcome or industrial-state
 evidence is invented. S7 Ai write counts can be per item, not packets or incidents.
-The alarm KPI reports the latest recorded plant state in range; alarm activity
-counts remain samples, not unique alarms.
+The latest boiler card reports the most recent recorded plant state from its
+fixed operational window; alarm activity counts remain samples, not unique alarms.
 
 ## Indices and fields
 
@@ -102,9 +113,10 @@ demo/transform/index definitions and documents. Keep it until review is accepted
 
 ## Verification
 
-- **48 ELK integration tests passed** in the existing Linux image with a
-  read-only source mount. The host lacks some Conpot native dependencies, so the
-  dependency-complete image and standard-library unittest runner were used.
+- **49 ELK integration tests and 9 end-to-end pipeline tests passed** in the
+  existing dependency-complete Linux image with a read-only source mount. The
+  host lacks some Conpot native dependencies, so the standard-library unittest
+  runner was used inside that image.
 - **Live Modbus/S7 verification passed** for both variants, including native
   Original evidence, an invalid request, runtime labels and activity queries.
   The cooling pump was restored after the test.
@@ -112,19 +124,24 @@ demo/transform/index definitions and documents. Keep it until review is accepted
   variants and both protocols; zero failures; Ai consistency/physics preflight
   passed. All four summaries and 80 samples were verified in Elasticsearch under
   `dashboard-review-smoke-20260905`, explicitly named NOT thesis results.
-- **Source/live API audit passed**: all 55 definitions matched, all references
+- **Source/live API audit passed**: all 51 definitions matched, all references
   resolved, all three data views had compatible fields, cluster health was green
   and there were no recent JSON parse failures or Logstash indexing errors.
 - **Live duplicate handling passed**: 16 retained raw benchmark rows represented
   eight event IDs. The dashboard aggregation produced eight trials and 120
   measured requests instead of the raw 16/240, with zero failures.
-- Browser review covers recorded and synthetic filters, side-by-side comparison
-  bars, investigation tables, source attribution, cache availability, the current
-  alarm card and boiler trends. The corrected Ai preview shows 29 accepted writes
-  and five invalid requests; the manipulation timeline is a bar chart and the
-  investigation stream appears directly below it with readable changes.
-  Recorded private-IP attribution and unsampled CPU/memory empty states are
-  expected. No live model inference is claimed from the synthetic preview.
+- The unified AiConpot page keeps source attribution, cache availability, latest
+  boiler state, selected-range boiler history, recorded control changes, session
+  recaps and raw evidence in one investigation flow. Recorded private-IP
+  attribution and unsampled CPU/memory empty states are expected. No live model
+  inference is claimed from a demo preview.
+- **Consolidation deployment check passed**: imported the three retained bundles
+  (14 Original, 20 AiConpot, and 17 Benchmark saved objects), then audited the
+  live Kibana API. All 15 retired V2 object IDs are absent; the resulting three
+  dashboards have 12/18/15 panels. A browser check loaded all 18 unified
+  AiConpot panels without dashboard errors. The live boiler card correctly
+  reports no recent data when the AiConpot runtime is stopped rather than
+  fabricating a process value.
 - Python compilation and `git diff --check` were checked for the dashboard work.
   Pre-existing edits and drifting plant state were preserved.
 
@@ -138,7 +155,7 @@ Rebuild/import dashboard definitions:
 
 ```powershell
 python kibana/build_dashboards.py
-python kibana/import_dashboards.py --no-legacy-cleanup --skip-detection-rules
+python kibana/import_dashboards.py --skip-detection-rules
 ```
 
 Refresh only the local demo datasets:

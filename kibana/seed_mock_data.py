@@ -225,7 +225,11 @@ def build_ai_events(now=None):
     now = now or datetime.now(timezone.utc)
     documents = []
 
-    for sequence in range(64):
+    # Keep the suite at its documented 248 SOC documents while reserving a few
+    # documents for the dashboard's Session Recaps table.  The recap events use
+    # the same schema as the runtime logger, so the preview exercises the panel
+    # without claiming that these synthetic sessions are recorded evidence.
+    for sequence in range(56):
         protocol = "modbus" if sequence % 2 == 0 else "s7comm"
         destination_port = 5020 if protocol == "modbus" else 10201
         timestamp = now - timedelta(minutes=(127 - sequence) * 2)
@@ -269,6 +273,43 @@ def build_ai_events(now=None):
         document["event"]["action"] = "ics_write" if is_write else "ics_read"
         document["event"]["outcome"] = "failure" if is_invalid else "success"
         documents.append((f"mock-ai-request-{sequence:03d}", document))
+
+    for offset in range(8):
+        sequence = 24 + offset * 4
+        timestamp = now - timedelta(minutes=(55 - offset) * 2)
+        document = event_context(sequence, timestamp, "ai", "modbus", 5020)
+        document.update(
+            {
+                "event_type": "session_summary",
+                "message": "Synthetic AiConpot session recap",
+                "summary": {
+                    "text": (
+                        "Synthetic session recap: the source inspected boiler "
+                        "inputs and attempted a simulated control change."
+                    ),
+                    "reason": "session_closed",
+                    "duration_sec": 75.0 + offset * 8.0,
+                    "action_count": 1 + offset % 3,
+                    "read_count": 3 + offset,
+                    "write_count": 1 if offset % 2 else 0,
+                    "protocols": ["modbus", "s7comm"] if offset % 2 else ["modbus"],
+                    "model": "mock-openai-compatible",
+                    "status": "success",
+                },
+                "plant_state": plant_snapshot(sequence),
+            }
+        )
+        document["event"].update(
+            {
+                "id": f"mock-ai-session-summary-{offset:03d}",
+                "kind": "event",
+                "category": ["configuration"],
+                "type": ["info"],
+                "action": "session_summary",
+                "outcome": "success",
+            }
+        )
+        documents.append((f"mock-ai-session-summary-{offset:03d}", document))
 
     targets = ["cooling_pump", "feed_pump", "temperature", "water_level"]
     for offset in range(24):

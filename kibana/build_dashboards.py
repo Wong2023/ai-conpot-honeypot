@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the three reproducible Kibana 8.17 dashboard bundles."""
+"""Build the reproducible Kibana 8.17 dashboard bundles."""
 
 import json
 import os
@@ -9,8 +9,8 @@ try:
         FIELD_LABELS,
         activity_spec,
         configure_data_view,
-        current_alarm_spec,
-        plant_spec,
+        live_plant_spec,
+        plant_history_with_writes_spec,
         polish,
     )
 except ImportError:
@@ -18,8 +18,8 @@ except ImportError:
         FIELD_LABELS,
         activity_spec,
         configure_data_view,
-        current_alarm_spec,
-        plant_spec,
+        live_plant_spec,
+        plant_history_with_writes_spec,
         polish,
     )
 
@@ -53,7 +53,15 @@ def data_view(object_id, title, name):
         "typeMigrationVersion": "8.0.0",
         "coreMigrationVersion": CORE_VERSION,
     }
-    configure_data_view(obj, object_id in {EVENT_VIEW, TELEMETRY_VIEW, BENCHMARK_VIEW})
+    configure_data_view(
+        obj,
+        object_id
+        in {
+            EVENT_VIEW,
+            TELEMETRY_VIEW,
+            BENCHMARK_VIEW,
+        },
+    )
     return obj
 
 
@@ -197,9 +205,7 @@ def terms_chart(
             "missingBucketLabel": "Unknown / private",
         }
         if vis_type == "table":
-            bucket_params["customLabel"] = FIELD_LABELS.get(
-                bucket_field, bucket_field
-            )
+            bucket_params["customLabel"] = FIELD_LABELS.get(bucket_field, bucket_field)
         aggs.append(
             {
                 "id": str(index),
@@ -293,7 +299,9 @@ def date_series(
     )
 
 
-def deduplicated_benchmark_metric(object_id, title, field, description, extra_filter=None):
+def deduplicated_benchmark_metric(
+    object_id, title, field, description, extra_filter=None
+):
     """Vega metric that collapses replayed benchmark summaries by event.id."""
     filters = [
         "%dashboard_context-filter_clause%",
@@ -302,7 +310,9 @@ def deduplicated_benchmark_metric(object_id, title, field, description, extra_fi
     ]
     if extra_filter:
         filters.append(extra_filter)
-    metric_agg = {"max": {"field": field}} if field else {"value_count": {"field": "event.id"}}
+    metric_agg = (
+        {"max": {"field": field}} if field else {"value_count": {"field": "event.id"}}
+    )
     body = {
         "size": 0,
         "query": {
@@ -668,7 +678,9 @@ def activity_panel(variant):
 
 def original_bundle():
     query = "deployment.variant: original"
-    request_query = f"{query} and (event_type: protocol_interaction or conpot.request_raw: *)"
+    request_query = (
+        f"{query} and (event_type: protocol_interaction or conpot.request_raw: *)"
+    )
     objects = [
         data_view(
             EVENT_VIEW,
@@ -801,20 +813,12 @@ def original_bundle():
     return objects
 
 
-def plant_timeseries(view=TELEMETRY_VIEW):
-    return visualization(
-        "ai-plant-state",
-        "Boiler process / alarm thresholds",
-        "vega",
-        [],
-        "*",
-        "Recorded plant-wide observations over the dashboard time range. Dashboard query and filter pills intentionally do not remove process context. Separate scales preserve degrees C, bar and percent; dashed lines show alarm thresholds.",
-        view,
-        {"spec": encoded(plant_spec())},
-    )
-
-
 def ai_bundle():
+    """One operator-focused SOC view for the AI-backed shared boiler plant."""
+    request_query = ai_query(ai_protocol_requests())
+    control_query = ai_query(
+        "event_type: (hacker_action or ICS_TAMPER_ATTACK or ICS_WRITE_ATTACK)"
+    )
     objects = [
         data_view(
             TELEMETRY_VIEW,
@@ -824,14 +828,14 @@ def ai_bundle():
         metric(
             "ai-total-events",
             "AiConpot | Protocol Requests",
-            ai_query(ai_protocol_requests()),
-            "Structured Modbus/S7 requests plus requests recorded by AiConpot's native logger for its other protocols. Native Modbus/S7 copies are excluded to prevent double counting.",
+            request_query,
+            "Structured Modbus/S7 requests plus other native AiConpot protocol requests. Native Modbus/S7 copies are excluded to prevent double counting.",
         ),
         metric(
             "ai-unique-attackers",
             "AiConpot | Unique Source IPs",
             ai_query(ai_protocol_requests("source.ip: *")),
-            "Distinct attacker source addresses.",
+            "Distinct observed attacker source addresses.",
             "cardinality",
             "source.ip",
         ),
@@ -839,23 +843,15 @@ def ai_bundle():
             "ai-observed-sessions",
             "AiConpot | Sessions",
             ai_query(ai_protocol_requests("session.id: *")),
-            "Distinct AiConpot sessions.",
+            "Distinct observed AiConpot sessions.",
             "cardinality",
             "session.id",
-        ),
-        metric(
-            "ai-tamper-events",
-            "AiConpot | Write Operations",
-            ai_query(
-                "event_type: ics_request and (ics.request_type: WRITE or ics.action: write or ics.write_accepted: true or (network.protocol: modbus and ics.function_code: (5 or 6 or 15 or 16 or 21 or 22 or 23)) or (network.protocol: s7comm and ics.function_code: 5))"
-            ),
-            "Recorded write-operation events including rejected writes with an identified write function. Excludes related action/state records. S7 can emit per-item events, so this is not a count of packets or unique attacks.",
         ),
         metric(
             "ai-accepted-writes",
             "AiConpot | Accepted Writes",
             ai_query("event_type: ics_request and ics.write_accepted: true"),
-            "Accepted protocol write events only. Related action/state records are excluded. S7 events can be per item, not per packet.",
+            "Accepted protocol write events only. S7 events can be per item rather than per packet.",
         ),
         metric(
             "ai-invalid-requests",
@@ -865,41 +861,66 @@ def ai_bundle():
             ),
             "Malformed, rejected, or invalid-address requests that can indicate enumeration or fuzzing.",
         ),
+        metric(
+            "ai-ai-errors",
+            "AiConpot | AI Refresh Errors",
+            ai_query("event_type: ai_telemetry and ai.status: error"),
+            "Failed background model refreshes. Protocol replies continue from local state and cached values.",
+            view=TELEMETRY_VIEW,
+        ),
         visualization(
-            "ai-alarm-events",
-            "AiConpot | Current Plant Alarm State",
+            "ai-recorded-boiler-state",
+            "AiConpot | Latest Recorded Boiler State",
             "vega",
             [],
             "*",
-            "Latest recorded plant observation in the selected time range. This plant-wide state intentionally ignores dashboard query and filter pills.",
+            "Latest non-demo boiler observation from the last ten minutes. It intentionally stays visible while the operator investigates historical evidence or a filtered source; freshness and missing data are explicit.",
             TELEMETRY_VIEW,
-            {"spec": encoded(current_alarm_spec())},
-        ),
-        metric(
-            "ai-ai-errors",
-            "AiConpot | AI Errors",
-            ai_query("event_type: ai_telemetry and ai.status: error"),
-            "Failed background model refreshes; protocol responses remain cached.",
-            view=TELEMETRY_VIEW,
-        ),
-        map_visualization(
-            "ai-threat-map",
-            "AiConpot | Source Geography",
-            ai_query(ai_protocol_requests()),
-            "GeoIP-enriched attacker origins.",
+            {"spec": encoded(live_plant_spec())},
         ),
         protocol_request_timeline(
             "ai-event-timeline",
             "AiConpot | Protocol Requests Over Time",
-            ai_query(ai_protocol_requests()),
-            "Structured Modbus/S7 and native other-protocol request events over the selected time range, shown as one line per protocol. Native Modbus/S7 copies and connection lifecycle events are excluded.",
+            request_query,
+            "Recorded attacker request evidence over the selected time range, split by protocol. Native Modbus/S7 copies and connection lifecycle records are excluded.",
+        ),
+        visualization(
+            "ai-plant-history-writes",
+            "AiConpot | Plant History and Recorded Writes",
+            "vega",
+            [],
+            "*",
+            "Plant-wide observations over the selected dashboard time range. Temperature, pressure, and water level use separate scales and threshold lines. Red markers show recorded control writes for context; timing alone does not prove causation.",
+            TELEMETRY_VIEW,
+            {"spec": encoded(plant_history_with_writes_spec())},
+        ),
+        saved_search(
+            "ai-control-changes",
+            "AiConpot | Recorded Control Changes",
+            control_query,
+            [
+                "@timestamp",
+                "source.ip",
+                "network.protocol",
+                "soc.target",
+                "soc.change",
+                "soc.result",
+                "session.id",
+            ],
+            "One row per recorded pump or sensor manipulation. What changed translates pump values into ON/OFF and sensor values into units; expand a row for session and raw evidence.",
+        ),
+        map_visualization(
+            "ai-threat-map",
+            "AiConpot | Source Geography",
+            request_query,
+            "GeoIP-enriched attacker origins for recorded request evidence.",
         ),
         terms_chart(
             "ai-top-attackers",
             "AiConpot | Top Source IPs & ASNs",
             ai_query(ai_protocol_requests("source.ip: *")),
             "source.ip",
-            "Highest-volume AiConpot sources with country, network provider, ASN, and protocol context.",
+            "Highest-volume observed sources with country, provider, ASN, and protocol context.",
             "table",
             extra_buckets=[
                 "source.geo.country_name",
@@ -908,55 +929,50 @@ def ai_bundle():
                 "network.protocol",
             ],
         ),
-        date_series(
-            "ai-hacker-actions",
-            "AiConpot | Plant Manipulation Timeline",
-            ai_query(
-                "event_type: (hacker_action or ICS_TAMPER_ATTACK or "
-                "ICS_WRITE_ATTACK)"
-            ),
-            "Recorded manipulations per time bucket. Bars keep isolated events visible.",
-            "action.target",
-        ),
         terms_chart(
-            "ai-modbus-functions",
-            "AiConpot | Modbus Function Codes",
-            ai_query(
-                "event_type: ics_request and network.protocol: modbus and ics.function_code: *"
-            ),
-            "soc.operation",
-            "Modbus operations observed by function code. Compact labels preserve the FC number and action.",
+            "ai-targeted-services",
+            "AiConpot | Targeted Decoy Services",
+            ai_query(ai_protocol_requests("destination.port: *")),
+            "destination.port",
+            "Observed decoy service ports, grouped with protocol evidence.",
             "table",
+            extra_buckets=["network.protocol"],
         ),
         terms_chart(
-            "ai-register-targets",
-            "AiConpot | Registers and Coils",
+            "ai-ics-targets",
+            "AiConpot | Industrial Targets",
             ai_query(
-                "event_type: ics_request and network.protocol: modbus and ics.register_address: *"
+                "event_type: ics_request and network.protocol: (modbus or s7comm) and soc.target: *"
             ),
             "soc.target",
-            "Frequently accessed or manipulated Modbus targets.",
+            "Shared Modbus registers/coils and S7 DB1 targets, grouped with protocol and operation. Both protocols expose the same simulated boiler process image.",
             "table",
-            extra_buckets=["ics.function_name"],
+            extra_buckets=["network.protocol", "soc.operation"],
         ),
         terms_chart(
-            "ai-s7-targets",
-            "AiConpot | S7 DB and Offset Access",
-            ai_query("network.protocol: s7comm or ics.protocol: s7comm"),
-            "soc.target",
-            "S7 Read Var and Write Var activity grouped by DB and offset.",
+            "ai-cache-health",
+            "AiConpot | Serving Mode and AI Provider",
+            ai_query("event_type: cache_telemetry"),
+            "soc.cache_state",
+            "Read-serving state and optional AI availability. Local physics state means protocol service remains available without AI enrichment.",
             "table",
-            extra_buckets=["ics.function_name"],
+            TELEMETRY_VIEW,
+            extra_buckets=["soc.provider_state"],
         ),
-        plant_timeseries(),
-        metric(
-            "ai-physics-violations",
-            "AiConpot | Physics Coherence Violations",
-            ai_query(
-                "event_type: plant_observation and (plant_state.physics_residual > 0.35 or plant_state.physics_residual < -0.35)"
-            ),
-            "Plant observations whose pressure residual exceeds the configured physics tolerance.",
-            view=TELEMETRY_VIEW,
+        saved_search(
+            "ai-session-recaps",
+            "AiConpot | Session Recaps",
+            ai_query("event_type: session_summary"),
+            [
+                "@timestamp",
+                "source.ip",
+                "network.protocol",
+                "summary.text",
+                "summary.write_count",
+                "summary.action_count",
+                "session.id",
+            ],
+            "One recap per closed recorded session. It can be AI-authored or a deterministic fallback; use the session ID and raw investigation stream as evidence.",
         ),
         saved_search(
             "ai-investigation-stream",
@@ -973,49 +989,35 @@ def ai_bundle():
                 "soc.change",
                 "soc.result",
             ],
-            "Structured requests, native Conpot protocol events, manipulation and related state changes. What changed shows recorded pump ON/OFF transitions or sensor values with units and signed differences (pp = percentage points). Expand native rows for the original request/response evidence.",
+            "Structured requests, native Conpot protocol events, manipulation and related state changes. What changed shows recorded pump ON/OFF transitions or sensor values with units and signed differences (pp = percentage points). Expand native rows for original request/response evidence.",
         ),
+        activity_panel("ai"),
     ]
-    objects.append(activity_panel("ai"))
-    objects.append(
-        terms_chart(
-            "ai-cache-health",
-            "Serving mode / AI provider",
-            ai_query("event_type: cache_telemetry"),
-            "soc.cache_state",
-            "How reads were served and whether AI enrichment was available. Local physics continues when AI is unavailable; this does not mean a protocol failure.",
-            "table",
-            TELEMETRY_VIEW,
-            extra_buckets=["soc.provider_state"],
-        )
-    )
     panels = [
         ("ai-recent-activity", "visualization", 0, 0, 48, 6),
-        ("ai-total-events", "visualization", 0, 6, 12, 5),
-        ("ai-unique-attackers", "visualization", 12, 6, 12, 5),
-        ("ai-observed-sessions", "visualization", 24, 6, 12, 5),
-        ("ai-tamper-events", "visualization", 36, 6, 12, 5),
-        ("ai-accepted-writes", "visualization", 0, 11, 12, 5),
-        ("ai-invalid-requests", "visualization", 12, 11, 12, 5),
-        ("ai-alarm-events", "visualization", 24, 11, 12, 5),
-        ("ai-physics-violations", "visualization", 36, 11, 12, 5),
-        ("ai-event-timeline", "visualization", 0, 16, 24, 14),
-        ("ai-hacker-actions", "visualization", 24, 16, 24, 14),
-        ("ai-investigation-stream", "search", 0, 30, 48, 18),
-        ("ai-threat-map", "visualization", 0, 48, 24, 14),
-        ("ai-top-attackers", "visualization", 24, 48, 24, 14),
-        ("ai-cache-health", "visualization", 0, 62, 32, 12),
-        ("ai-ai-errors", "visualization", 32, 62, 16, 12),
-        ("ai-modbus-functions", "visualization", 0, 74, 12, 13),
-        ("ai-register-targets", "visualization", 12, 74, 18, 13),
-        ("ai-s7-targets", "visualization", 30, 74, 18, 13),
-        ("ai-plant-state", "visualization", 0, 87, 48, 13),
+        ("ai-total-events", "visualization", 0, 6, 8, 5),
+        ("ai-unique-attackers", "visualization", 8, 6, 8, 5),
+        ("ai-observed-sessions", "visualization", 16, 6, 8, 5),
+        ("ai-accepted-writes", "visualization", 24, 6, 8, 5),
+        ("ai-invalid-requests", "visualization", 32, 6, 8, 5),
+        ("ai-ai-errors", "visualization", 40, 6, 8, 5),
+        ("ai-recorded-boiler-state", "visualization", 0, 11, 48, 11),
+        ("ai-event-timeline", "visualization", 0, 22, 24, 14),
+        ("ai-threat-map", "visualization", 24, 22, 24, 14),
+        ("ai-plant-history-writes", "visualization", 0, 36, 48, 19),
+        ("ai-control-changes", "search", 0, 55, 48, 16),
+        ("ai-top-attackers", "visualization", 0, 71, 48, 14),
+        ("ai-targeted-services", "visualization", 0, 85, 24, 13),
+        ("ai-ics-targets", "visualization", 24, 85, 24, 13),
+        ("ai-cache-health", "visualization", 0, 98, 48, 12),
+        ("ai-session-recaps", "search", 0, 110, 48, 16),
+        ("ai-investigation-stream", "search", 0, 126, 48, 18),
     ]
     objects.append(
         dashboard(
             "conpot-dashboard-aiconpot-soc",
             "AiConpot - SOC Operations",
-            "All-protocol native evidence plus detailed Modbus/S7 investigation, GeoIP/ASN, accepted writes, process impact, physical consistency and AI/cache availability. Performance comparisons are on the Benchmark dashboard.",
+            "All-protocol honeypot evidence joined to shared boiler state: start with current state, then inspect recorded control changes, attacker sources, industrial targets, cached/local serving mode, session recaps and raw evidence. Performance comparisons are on the Benchmark dashboard.",
             panels,
             controls=[("source.ip", "Source IP"), ("network.protocol", "Protocol")],
             control_view=EVENT_VIEW,
@@ -1024,9 +1026,7 @@ def ai_bundle():
     return objects
 
 
-def benchmark_bar(
-    object_id, title, field, description, resource_samples=False
-):
+def benchmark_bar(object_id, title, field, description, resource_samples=False):
     """Grouped Vega bar chart averaging unique trial summaries by event.id."""
     filters = [
         "%dashboard_context-filter_clause%",
@@ -1064,9 +1064,7 @@ def benchmark_bar(
                                 "aggs": {"value": {"max": {"field": field}}},
                             },
                             "mean": {
-                                "avg_bucket": {
-                                    "buckets_path": "unique_trials>value"
-                                }
+                                "avg_bucket": {"buckets_path": "unique_trials>value"}
                             },
                         },
                     }
@@ -1403,7 +1401,7 @@ def main():
     write_bundle("conpot_dashboards.ndjson", original_bundle())
     write_bundle("unified_operations.ndjson", ai_bundle())
     write_bundle("comparative_benchmark.ndjson", benchmark_bundle())
-    print("Built 3 Kibana dashboards: Original SOC, AiConpot SOC and Benchmark.")
+    print("Built 3 Kibana dashboards: Original SOC, AiConpot SOC, and Benchmark.")
 
 
 if __name__ == "__main__":

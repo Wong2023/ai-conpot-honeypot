@@ -529,7 +529,14 @@ class TestE2EAttackPipeline(unittest.TestCase):
         dashboard_files = glob.glob(
             os.path.join(PROJECT_ROOT, "kibana", "dashboards", "*.ndjson")
         )
-        self.assertEqual(len(dashboard_files), 3)
+        self.assertEqual(
+            {os.path.basename(path) for path in dashboard_files},
+            {
+                "conpot_dashboards.ndjson",
+                "unified_operations.ndjson",
+                "comparative_benchmark.ndjson",
+            },
+        )
         for kibana_ndjson_path in dashboard_files:
             with open(kibana_ndjson_path, "r", encoding="utf-8") as f:
                 for line in f:

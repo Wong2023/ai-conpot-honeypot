@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Wait for Kibana and import the three Conpot dashboard bundles."""
+"""Wait for Kibana and import the bundled Conpot dashboard definitions."""
 
 import os
 import sys
 import time
 import json
 import argparse
-import glob
 import urllib.request
 import urllib.error
 import urllib.parse
@@ -16,6 +15,11 @@ DEFAULT_NDJSON_PATH = os.path.join(
     os.path.dirname(__file__), "dashboards", "conpot_dashboards.ndjson"
 )
 DEFAULT_DASHBOARDS_DIR = os.path.dirname(DEFAULT_NDJSON_PATH)
+BUNDLED_DASHBOARD_FILENAMES = (
+    "conpot_dashboards.ndjson",
+    "unified_operations.ndjson",
+    "comparative_benchmark.ndjson",
+)
 DEFAULT_DETECTION_RULES_PATH = os.path.join(
     os.path.dirname(__file__), "detection_rules", "aiconpot_rules.json"
 )
@@ -95,6 +99,28 @@ RETIRED_SAVED_OBJECTS = (
     ("visualization", "bench-sample-latency-timeline"),
 )
 
+# The separate V2 preview was folded into the AiConpot SOC. Keep every former
+# object ID explicit so an upgrade removes only that retired dashboard bundle.
+# The dashboard comes first to avoid leaving a saved dashboard with deleted
+# panel references while cleanup is in progress.
+RETIRED_AICONPOT_V2_SAVED_OBJECTS = (
+    ("dashboard", "conpot-dashboard-aiconpot-soc-v2"),
+    ("visualization", "ai-v2-live-boiler-process"),
+    ("visualization", "ai-v2-protocol-distribution"),
+    ("visualization", "ai-v2-targeted-destination-ports"),
+    ("visualization", "ai-v2-recent-activity"),
+    ("visualization", "ai-v2-live-process-and-writes"),
+    ("search", "ai-v2-recent-control-changes"),
+    ("visualization", "ai-v2-protocol-requests-over-time"),
+    ("visualization", "ai-v2-top-attackers"),
+    ("search", "ai-v2-request-evidence"),
+    ("visualization", "ai-v2-modbus-targets"),
+    ("visualization", "ai-v2-s7-targets"),
+    ("visualization", "ai-v2-serving-mode"),
+    ("index-pattern", "aiconpot-v2-events-view"),
+    ("index-pattern", "aiconpot-v2-telemetry-view"),
+)
+
 # Exact former SOC performance-card IDs; their replacement is the Benchmark page.
 RETIRED_SOC_BENCHMARK_CARDS = tuple(
     ("visualization", f"{variant}-benchmark-{suffix}")
@@ -103,7 +129,10 @@ RETIRED_SOC_BENCHMARK_CARDS = tuple(
 ) + (("visualization", "ai-benchmark-validation-physics"),)
 
 OBSOLETE_SAVED_OBJECTS = (
-    LEGACY_SAVED_OBJECTS + RETIRED_SAVED_OBJECTS + RETIRED_SOC_BENCHMARK_CARDS
+    LEGACY_SAVED_OBJECTS
+    + RETIRED_SAVED_OBJECTS
+    + RETIRED_AICONPOT_V2_SAVED_OBJECTS
+    + RETIRED_SOC_BENCHMARK_CARDS
 )
 
 
@@ -333,7 +362,7 @@ def main():
     parser.add_argument(
         "--no-legacy-cleanup",
         action="store_true",
-        help="Keep saved objects from the superseded four-dashboard bundle",
+        help="Keep explicit retired saved objects, including the former V2 preview",
     )
     parser.add_argument(
         "--skip-detection-rules",
@@ -363,7 +392,10 @@ def main():
         files = (
             [args.file]
             if args.file
-            else sorted(glob.glob(os.path.join(DEFAULT_DASHBOARDS_DIR, "*.ndjson")))
+            else [
+                os.path.join(DEFAULT_DASHBOARDS_DIR, filename)
+                for filename in BUNDLED_DASHBOARD_FILENAMES
+            ]
         )
         if not files:
             raise FileNotFoundError(

@@ -37,6 +37,14 @@ FIELD_LABELS = {
     "benchmark.memory_mb": "Memory (MB)",
     "cache.outcome": "Cache decision",
     "cache.ai_available": "AI available",
+    "summary.text": "Session recap",
+    "summary.status": "Recap status",
+    "summary.reason": "Recap trigger",
+    "summary.duration_sec": "Session duration (s)",
+    "summary.action_count": "Plant actions",
+    "summary.read_count": "Reads",
+    "summary.write_count": "Writes",
+    "summary.model": "Recap model",
     "benchmark.request_count": "Requests",
     "benchmark.error_count": "Failed",
     "benchmark.success_rate": "Success (%)",
@@ -201,7 +209,8 @@ else {
     "soc.cache_state": """
 def c = params._source.cache;
 if (c == null || c.outcome == null) return;
-if (c.outcome == 'hit') emit('Fresh cached state');
+if (c.ai_available != true) emit('Local physics state');
+else if (c.outcome == 'hit') emit('Fresh cached state');
 else if (c.refresh_triggered == true) emit('Stale · AI refresh queued');
 else if (c.ai_available == true && c.ai_in_flight == true) emit('Stale · refresh in progress');
 else if (c.ai_available == true) emit('Stale · AI available');
@@ -274,7 +283,12 @@ def activity_spec(variant):
     This is stated on the panel so historical/demo browsing cannot raise alarms.
     """
     if variant == "ai":
-        labels = ["Requests", "Invalid requests", "Manipulations", "Alarm-active samples"]
+        labels = [
+            "Requests",
+            "Invalid requests",
+            "Manipulations",
+            "Alarm-active samples",
+        ]
         queries = [
             "event_type:ics_request OR (tags:aiconpot_native AND _exists_:conpot.request_raw AND NOT network.protocol:(modbus OR s7comm))",
             "event_type:ics_request AND (event.outcome:failure OR ics.address_valid:false)",
@@ -596,7 +610,11 @@ def current_alarm_spec():
     """Latest recorded plant alarm state, independent of attacker filters."""
     body = {
         "size": 1,
-        "_source": ["@timestamp", "plant_state.alarm_active", "plant_state.active_alarms"],
+        "_source": [
+            "@timestamp",
+            "plant_state.alarm_active",
+            "plant_state.active_alarms",
+        ],
         "query": {
             "bool": {
                 "must_not": [{"wildcard": {"_index": "*mock*"}}],
@@ -675,6 +693,607 @@ def current_alarm_spec():
                     }
                 },
             },
+        ],
+    }
+
+
+def live_plant_spec():
+    """Render the latest simulated boiler snapshot as an analyst-facing HMI card.
+
+    This query intentionally ignores the dashboard time range and filters so the
+    card remains a live-status indicator. It only considers the last ten minutes
+    of recorded, non-demo plant observations; stale or missing evidence is shown
+    explicitly instead of being rendered as a safe state.
+    """
+    body = {
+        "size": 1,
+        "_source": [
+            "@timestamp",
+            "plant_state.temperature",
+            "plant_state.pressure",
+            "plant_state.water_level",
+            "plant_state.cooling_pump",
+            "plant_state.feed_pump",
+            "plant_state.alarm_active",
+            "plant_state.active_alarms",
+            "plant_observation.last_action",
+        ],
+        "query": {
+            "bool": {
+                "must_not": [{"wildcard": {"_index": "*mock*"}}],
+                "filter": [
+                    {"term": {"deployment.variant": "ai"}},
+                    {"term": {"event_type": "plant_observation"}},
+                    {"range": {"@timestamp": {"gte": "now-10m", "lte": "now"}}},
+                ],
+            }
+        },
+        "sort": [{"@timestamp": {"order": "desc"}}],
+    }
+    return {
+        "$schema": "https://vega.github.io/schema/vega/v5.json",
+        "autosize": {"type": "fit", "contains": "padding"},
+        "padding": {"left": 8, "right": 8, "top": 4, "bottom": 6},
+        "signals": [
+            {"name": "cardWidth", "update": "(width - 48) / 5"},
+        ],
+        "data": [
+            {
+                "name": "latest",
+                "url": {
+                    "index": "metrics-aiconpot.telemetry-*,conpot-events-*",
+                    "body": body,
+                },
+                "format": {"property": "hits.hits"},
+            },
+            {
+                "name": "summary",
+                "values": [{}],
+                "transform": [
+                    {
+                        "type": "formula",
+                        "as": "has_data",
+                        "expr": "length(data('latest')) > 0",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "timestamp",
+                        "expr": "datum.has_data ? toDate(data('latest')[0]._source['@timestamp']) : null",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "temperature",
+                        "expr": "datum.has_data ? data('latest')[0]._source.plant_state.temperature : null",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "pressure",
+                        "expr": "datum.has_data ? data('latest')[0]._source.plant_state.pressure : null",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "water_level",
+                        "expr": "datum.has_data ? data('latest')[0]._source.plant_state.water_level : null",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "cooling_pump",
+                        "expr": "datum.has_data ? data('latest')[0]._source.plant_state.cooling_pump : false",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "feed_pump",
+                        "expr": "datum.has_data ? data('latest')[0]._source.plant_state.feed_pump : false",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "alarm",
+                        "expr": "datum.has_data && data('latest')[0]._source.plant_state.alarm_active",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "alarms",
+                        "expr": "datum.has_data && data('latest')[0]._source.plant_state.active_alarms != null ? data('latest')[0]._source.plant_state.active_alarms : []",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "fresh",
+                        "expr": "datum.has_data && now() - datum.timestamp <= 90000",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "last_action_target",
+                        "expr": "datum.has_data && data('latest')[0]._source.plant_observation != null && data('latest')[0]._source.plant_observation.last_action != null ? data('latest')[0]._source.plant_observation.last_action.target : null",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "last_action_protocol",
+                        "expr": "datum.has_data && data('latest')[0]._source.plant_observation != null && data('latest')[0]._source.plant_observation.last_action != null ? data('latest')[0]._source.plant_observation.last_action.protocol : null",
+                    },
+                ],
+            },
+        ],
+        "marks": [
+            {
+                "type": "text",
+                "encode": {
+                    "update": {
+                        "x": {"value": 0},
+                        "y": {"value": 14},
+                        "text": {"value": "SIMULATED BOILER · LATEST RECORDED STATE"},
+                        "fill": {"value": "#E8EDF5"},
+                        "fontSize": {"value": 14},
+                        "fontWeight": {"value": "bold"},
+                    }
+                },
+            },
+            {
+                "type": "text",
+                "from": {"data": "summary"},
+                "encode": {
+                    "update": {
+                        "x": {"signal": "width"},
+                        "y": {"value": 14},
+                        "align": {"value": "right"},
+                        "text": {
+                            "signal": "!datum.has_data ? 'NO RECENT PLANT DATA' : datum.alarm ? 'ALARM ACTIVE' : datum.fresh ? 'FRESH · NORMAL' : 'STALE · NORMAL'"
+                        },
+                        "fill": {
+                            "signal": "!datum.has_data ? '#8493A8' : datum.alarm ? '#E76672' : datum.fresh ? '#54BFC2' : '#E6AA50'"
+                        },
+                        "fontSize": {"value": 13},
+                        "fontWeight": {"value": "bold"},
+                    }
+                },
+            },
+            {
+                "type": "text",
+                "from": {"data": "summary"},
+                "encode": {
+                    "update": {
+                        "x": {"value": 0},
+                        "y": {"value": 32},
+                        "text": {
+                            "signal": "datum.has_data ? 'Observed ' + timeFormat(datum.timestamp, '%d %b %Y %H:%M:%S') : 'No non-demo plant observation in the last 10 minutes'"
+                        },
+                        "fill": {"value": "#A7B3C5"},
+                        "fontSize": {"value": 11},
+                    }
+                },
+            },
+            *[
+                {
+                    "type": "rect",
+                    "from": {"data": "summary"},
+                    "encode": {
+                        "update": {
+                            "x": {"signal": f"{index} * (cardWidth + 12)"},
+                            "y": {"value": 44},
+                            "width": {"signal": "cardWidth"},
+                            "height": {"signal": "height - 82"},
+                            "cornerRadius": {"value": 5},
+                            "fill": {
+                                "signal": fill_signal,
+                            },
+                            "fillOpacity": {"value": 0.16},
+                            "stroke": {
+                                "signal": fill_signal,
+                            },
+                            "strokeOpacity": {"value": 0.55},
+                        }
+                    },
+                }
+                for index, fill_signal in enumerate(
+                    [
+                        "!datum.has_data ? '#8493A8' : datum.temperature >= 85 ? '#E76672' : '#E6AA50'",
+                        "!datum.has_data ? '#8493A8' : datum.pressure >= 3.5 ? '#E76672' : '#54BFC2'",
+                        "!datum.has_data ? '#8493A8' : datum.water_level <= 10 ? '#E76672' : '#6092C0'",
+                        "!datum.has_data ? '#8493A8' : datum.cooling_pump ? '#54BFC2' : '#8493A8'",
+                        "!datum.has_data ? '#8493A8' : datum.feed_pump ? '#54BFC2' : '#8493A8'",
+                    ]
+                )
+            ],
+            *[
+                {
+                    "type": "text",
+                    "from": {"data": "summary"},
+                    "encode": {
+                        "update": {
+                            "x": {"signal": f"{index} * (cardWidth + 12) + 12"},
+                            "y": {"value": 63},
+                            "text": {"value": label},
+                            "fill": {"value": "#A7B3C5"},
+                            "fontSize": {"value": 12},
+                        }
+                    },
+                }
+                for index, label in enumerate(
+                    [
+                        "Temperature",
+                        "Pressure",
+                        "Water level",
+                        "Cooling pump",
+                        "Feed pump",
+                    ]
+                )
+            ],
+            *[
+                {
+                    "type": "text",
+                    "from": {"data": "summary"},
+                    "encode": {
+                        "update": {
+                            "x": {"signal": f"{index} * (cardWidth + 12) + 12"},
+                            "y": {"value": 91},
+                            "text": {"signal": signal},
+                            "fill": {"signal": color},
+                            "fontSize": {"value": 21},
+                            "fontWeight": {"value": "bold"},
+                        }
+                    },
+                }
+                for index, signal, color in [
+                    (
+                        0,
+                        "datum.has_data ? format(datum.temperature, '.1f') + ' °C' : '—'",
+                        "!datum.has_data ? '#8493A8' : datum.temperature >= 85 ? '#E76672' : '#E6AA50'",
+                    ),
+                    (
+                        1,
+                        "datum.has_data ? format(datum.pressure, '.2f') + ' bar' : '—'",
+                        "!datum.has_data ? '#8493A8' : datum.pressure >= 3.5 ? '#E76672' : '#54BFC2'",
+                    ),
+                    (
+                        2,
+                        "datum.has_data ? format(datum.water_level, '.1f') + ' %' : '—'",
+                        "!datum.has_data ? '#8493A8' : datum.water_level <= 10 ? '#E76672' : '#6092C0'",
+                    ),
+                    (
+                        3,
+                        "datum.has_data ? (datum.cooling_pump ? 'ON' : 'OFF') : '—'",
+                        "!datum.has_data ? '#8493A8' : datum.cooling_pump ? '#54BFC2' : '#E8EDF5'",
+                    ),
+                    (
+                        4,
+                        "datum.has_data ? (datum.feed_pump ? 'ON' : 'OFF') : '—'",
+                        "!datum.has_data ? '#8493A8' : datum.feed_pump ? '#54BFC2' : '#E8EDF5'",
+                    ),
+                ]
+            ],
+            {
+                "type": "text",
+                "from": {"data": "summary"},
+                "encode": {
+                    "update": {
+                        "x": {"value": 0},
+                        "y": {"signal": "height - 20"},
+                        "text": {
+                            "signal": "!datum.has_data ? 'State unavailable: wait for a recorded plant observation.' : length(datum.alarms) ? 'Active threshold: ' + join(datum.alarms, ' · ') : 'No active alarm thresholds'"
+                        },
+                        "fill": {"signal": "datum.alarm ? '#E76672' : '#A7B3C5'"},
+                        "fontSize": {"value": 11},
+                    }
+                },
+            },
+            {
+                "type": "text",
+                "from": {"data": "summary"},
+                "encode": {
+                    "update": {
+                        "x": {"signal": "width"},
+                        "y": {"signal": "height - 20"},
+                        "align": {"value": "right"},
+                        "text": {
+                            "signal": "datum.last_action_target ? 'Last recorded action: ' + datum.last_action_target + (datum.last_action_protocol ? ' via ' + datum.last_action_protocol : '') : 'No action context in latest observation'"
+                        },
+                        "fill": {"value": "#A7B3C5"},
+                        "fontSize": {"value": 11},
+                    }
+                },
+            },
+        ],
+    }
+
+
+def plant_history_with_writes_spec():
+    """Plot plant-wide observations for the selected range with write markers.
+
+    The panel shows temporal context only. A marker shows that a recorded write
+    occurred at that time; it does not assert that the following state change was
+    caused by that write. The dashboard source/protocol controls intentionally do
+    not hide shared plant context, while the dashboard time range applies to both
+    observations and write markers.
+    """
+    observation_body = {
+        "size": 1000,
+        "_source": [
+            "@timestamp",
+            "plant_state.temperature",
+            "plant_state.pressure",
+            "plant_state.water_level",
+        ],
+        "query": {
+            "bool": {
+                "must_not": [{"wildcard": {"_index": "*mock*"}}],
+                "filter": [
+                    {"term": {"deployment.variant": "ai"}},
+                    {"term": {"event_type": "plant_observation"}},
+                    {"range": {"@timestamp": {"%timefilter%": True}}},
+                ],
+            }
+        },
+        "sort": [{"@timestamp": {"order": "asc"}}],
+    }
+    action_body = {
+        "size": 1000,
+        "_source": [
+            "@timestamp",
+            "action.target",
+            "action.old_value",
+            "action.new_value",
+            "network.protocol",
+        ],
+        "query": {
+            "bool": {
+                "must_not": [{"wildcard": {"_index": "*mock*"}}],
+                "filter": [
+                    {"term": {"deployment.variant": "ai"}},
+                    {"term": {"event_type": "hacker_action"}},
+                    {"range": {"@timestamp": {"%timefilter%": True}}},
+                ],
+            }
+        },
+        "sort": [{"@timestamp": {"order": "asc"}}],
+    }
+    series = [
+        ("temperature", "Temperature (°C)", 100, 85, "#E6AA50"),
+        ("pressure", "Pressure (bar)", 5, 3.5, "#54BFC2"),
+        ("water_level", "Water level (%)", 100, 10, "#6092C0"),
+    ]
+    marks = []
+    for index, (field, title, maximum, threshold, color) in enumerate(series):
+        marks.append(
+            {
+                "type": "group",
+                "encode": {
+                    "update": {
+                        "x": {"value": 46},
+                        "y": {"signal": f"26 + {index} * (plotHeight + 28)"},
+                        "width": {"signal": "plotWidth"},
+                        "height": {"signal": "plotHeight"},
+                    }
+                },
+                "title": {"text": title, "color": color, "fontSize": 12},
+                "signals": [
+                    {"name": "width", "update": "plotWidth"},
+                    {"name": "height", "update": "plotHeight"},
+                ],
+                "scales": [
+                    {
+                        "name": "x",
+                        "type": "time",
+                        "domain": {
+                            "fields": [
+                                {"data": "observations", "field": "timestamp"},
+                                {"data": "actions", "field": "timestamp"},
+                            ]
+                        },
+                        "range": "width",
+                    },
+                    {
+                        "name": "y",
+                        "type": "linear",
+                        "domain": [0, maximum],
+                        "range": "height",
+                        "zero": True,
+                    },
+                ],
+                "axes": [
+                    {
+                        "orient": "bottom",
+                        "scale": "x",
+                        "format": "%H:%M",
+                        "tickCount": 5,
+                        "labelColor": "#A7B3C5",
+                    },
+                    {
+                        "orient": "left",
+                        "scale": "y",
+                        "tickCount": 4,
+                        "grid": True,
+                        "gridOpacity": 0.14,
+                        "labelColor": "#A7B3C5",
+                    },
+                ],
+                "marks": [
+                    {
+                        "type": "rule",
+                        "encode": {
+                            "update": {
+                                "x": {"value": 0},
+                                "x2": {"signal": "width"},
+                                "y": {"scale": "y", "value": threshold},
+                                "stroke": {"value": "#E76672"},
+                                "strokeDash": {"value": [4, 4]},
+                                "tooltip": {
+                                    "value": f"Alarm threshold: {threshold}"
+                                },
+                            }
+                        },
+                    },
+                    {
+                        "type": "rule",
+                        "from": {"data": "actions"},
+                        "encode": {
+                            "update": {
+                                "x": {"scale": "x", "field": "timestamp"},
+                                "y": {"value": 0},
+                                "y2": {"signal": "height"},
+                                "stroke": {"value": "#E76672"},
+                                "strokeOpacity": {"value": 0.6},
+                                "strokeDash": {"value": [3, 3]},
+                                "tooltip": {
+                                    "signal": "timeFormat(datum.timestamp, '%H:%M:%S') + ' · recorded write: ' + datum.target + ' (' + datum.before + ' → ' + datum.after + ')'"
+                                },
+                            }
+                        },
+                    },
+                    {
+                        "type": "symbol",
+                        "from": {"data": "actions"},
+                        "encode": {
+                            "update": {
+                                "x": {"scale": "x", "field": "timestamp"},
+                                "y": {"value": 7},
+                                "shape": {"value": "triangle-down"},
+                                "size": {"value": 70},
+                                "fill": {"value": "#E76672"},
+                                "tooltip": {
+                                    "signal": "timeFormat(datum.timestamp, '%H:%M:%S') + ' · recorded write: ' + datum.target + ' via ' + datum.protocol + ' (' + datum.before + ' → ' + datum.after + ')'"
+                                },
+                            }
+                        },
+                    },
+                    {
+                        "type": "line",
+                        "from": {"data": "observations"},
+                        "encode": {
+                            "update": {
+                                "x": {"scale": "x", "field": "timestamp"},
+                                "y": {"scale": "y", "field": field},
+                                "defined": {"signal": f"isValid(datum.{field})"},
+                                "stroke": {"value": color},
+                                "strokeWidth": {"value": 2},
+                                "tooltip": {
+                                    "signal": f"timeFormat(datum.timestamp, '%H:%M:%S') + ' · {title}: ' + format(datum.{field}, '.2f')"
+                                },
+                            }
+                        },
+                    },
+                    {
+                        "type": "text",
+                        "encode": {
+                            "update": {
+                                "x": {"signal": "width / 2"},
+                                "y": {"signal": "height / 2"},
+                                "align": {"value": "center"},
+                                "baseline": {"value": "middle"},
+                                "fill": {"value": "#8493A8"},
+                                "fontSize": {"value": 12},
+                                "text": {
+                                    "signal": "length(data('observations')) ? '' : 'No recorded plant observations in the selected time range'"
+                                },
+                            }
+                        },
+                    },
+                ],
+            }
+        )
+    return {
+        "$schema": "https://vega.github.io/schema/vega/v5.json",
+        "autosize": {"type": "fit", "contains": "padding"},
+        "padding": 8,
+        "signals": [
+            {"name": "plotWidth", "update": "width - 58"},
+            {"name": "plotHeight", "update": "(height - 118) / 3"},
+        ],
+        "data": [
+            {
+                "name": "observations",
+                "url": {
+                    "index": "metrics-aiconpot.telemetry-*,conpot-events-*",
+                    "body": observation_body,
+                },
+                "format": {"property": "hits.hits"},
+                "transform": [
+                    {
+                        "type": "formula",
+                        "as": "timestamp",
+                        "expr": "toDate(datum._source['@timestamp'])",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "temperature",
+                        "expr": "datum._source.plant_state.temperature",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "pressure",
+                        "expr": "datum._source.plant_state.pressure",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "water_level",
+                        "expr": "datum._source.plant_state.water_level",
+                    },
+                ],
+            },
+            {
+                "name": "actions",
+                "url": {
+                    "index": "logs-conpot.security-*,conpot-events-*",
+                    "body": action_body,
+                },
+                "format": {"property": "hits.hits"},
+                "transform": [
+                    {
+                        "type": "formula",
+                        "as": "timestamp",
+                        "expr": "toDate(datum._source['@timestamp'])",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "target",
+                        "expr": "datum._source.action != null && datum._source.action.target != null ? datum._source.action.target : 'plant target'",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "before",
+                        "expr": "datum._source.action != null && datum._source.action.old_value != null ? datum._source.action.old_value : 'unknown'",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "after",
+                        "expr": "datum._source.action != null && datum._source.action.new_value != null ? datum._source.action.new_value : 'unknown'",
+                    },
+                    {
+                        "type": "formula",
+                        "as": "protocol",
+                        "expr": "datum._source.network != null && datum._source.network.protocol != null ? datum._source.network.protocol : 'unknown'",
+                    },
+                ],
+            },
+        ],
+        "marks": [
+            {
+                "type": "text",
+                "encode": {
+                    "update": {
+                        "x": {"value": 0},
+                        "y": {"value": 14},
+                        "text": {"value": "RECORDED PLANT HISTORY · SELECTED TIME RANGE"},
+                        "fill": {"value": "#E8EDF5"},
+                        "fontSize": {"value": 13},
+                        "fontWeight": {"value": "bold"},
+                    }
+                },
+            },
+            {
+                "type": "text",
+                "encode": {
+                    "update": {
+                        "x": {"signal": "width"},
+                        "y": {"value": 14},
+                        "align": {"value": "right"},
+                        "text": {
+                            "value": "Red markers = recorded writes, not proven causation"
+                        },
+                        "fill": {"value": "#A7B3C5"},
+                        "fontSize": {"value": 11},
+                    }
+                },
+            },
+            *marks,
         ],
     }
 

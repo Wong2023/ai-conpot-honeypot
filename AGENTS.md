@@ -49,9 +49,9 @@ the plant alive continuously. An optional OpenAI-compatible model adds bounded
 sensor jitter and an industrial engineer comment without delaying protocol
 responses. The distributable suite also runs a pinned, unmodified upstream
 Conpot as the experimental baseline. Both security streams and controlled
-benchmark results flow through Logstash and Elasticsearch into compact sections
-on two Kibana SOC dashboards and a dedicated comparative Benchmark dashboard; a standalone HMI provides a lightweight
-live demonstration.
+benchmark results flow through Logstash and Elasticsearch into the Original SOC,
+a unified AiConpot SOC, and a dedicated comparative Benchmark dashboard; a
+standalone HMI provides a lightweight live demonstration.
 
 The central design objective is believable PLC behavior under attack:
 
@@ -240,8 +240,10 @@ overlay, a source edit needs only `docker compose restart aiconpot`.
   explicit `--with-transforms`; it never deletes, reindexes, or rolls over data.
 - `kibana/dashboards/conpot_dashboards.ndjson`: Original native-evidence SOC,
   12 panels including activity, GeoIP/ASN and investigation.
-- `kibana/dashboards/unified_operations.ndjson`: AiConpot SOC, 20 panels
-  including accepted writes, physical impact and cache/provider availability.
+- `kibana/dashboards/unified_operations.ndjson`: unified AiConpot SOC, 18
+  panels: current boiler state, selected-range plant history with recorded-write
+  markers, control changes, source/service/ICS triage, serving mode, session
+  recaps and raw evidence.
 - `kibana/dashboards/comparative_benchmark.ndjson`: 15-panel bachelor-thesis
   comparison workbench with performance, validation, resources, provenance
   and RQ1–RQ4 coverage/limitations.
@@ -545,13 +547,14 @@ structured error evidence in both TCP and serial modes.
 
 ### Kibana saved objects
 
-The importer deploys 53 unique saved objects across exactly three dashboards:
+The importer deploys 51 unique saved objects across three dashboards:
 
 - `conpot-dashboard-original-soc`: 12 panels, native JSON evidence plus GeoIP/ASN,
   lifecycle, source/port/protocol views and investigation.
-- `conpot-dashboard-aiconpot-soc`: 20 panels, structured ICS investigation,
-  write/accepted/invalid counts, current alarm/physics observations, GeoIP/ASN, protocol
-  targets, plant impact, cache/provider availability and AI errors.
+- `conpot-dashboard-aiconpot-soc`: 18 panels. It combines the latest recorded
+  boiler state, selected-range separate-unit plant history and recorded-write
+  markers with control changes, protocol/source/service/industrial-target triage,
+  cache/provider state, session recaps and raw investigation evidence.
 - `conpot-dashboard-comparative-benchmark`: 15 panels, trial/request/failure/demo
   counts, side-by-side p50/p95/success/throughput/CPU/memory, quality checks,
   trial results, provenance and RQ1–RQ4 coverage/limitations. The SOC benchmark
@@ -572,11 +575,11 @@ response-presence evidence. It does not join separate events or infer a state
 change from write acceptance.
 Expanded documents retain raw evidence. Accepted Writes counts only
 `event_type:ics_request AND ics.write_accepted:true`, excluding related action
-records. S7 events can be per item, not packets. The alarm card shows the latest
-recorded plant state in the selected time range; the activity strip counts
-alarm-active samples in its fixed five-minute window. Boiler trends have
-independent °C/bar/% scales and dashed alarm thresholds; they follow the dashboard
-time range but stay plant-wide under the dashboard query and all filter pills.
+records. S7 events can be per item, not packets. The latest boiler card uses a
+fixed ten-minute operational window, while the plant-history view has independent
+°C/bar/% scales, dashed alarm thresholds, the selected dashboard time range and
+plant-wide context under dashboard query/filter pills. Red markers are recorded
+writes, not causal claims.
 
 The Benchmark dashboard restores seven days without auto-refresh and defaults to
 `benchmark.synthetic:false`. Select one experiment and matched conditions. Charts
@@ -893,13 +896,19 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
 - The Black CI workflow has historically exposed formatting drift in the PR
   branch. Run formatting checks before publishing further commits.
 
-## Current workspace snapshot — 2026-09-06
+## Current workspace snapshot — 2026-09-15
 
 - Active branch: `codex/elk-observability-stack`; extensive pre-existing changes
-  remain uncommitted. No commit, merge or push was performed for dashboard review.
-- Current source and live Kibana contain exactly three dashboards with 14/22/15
-  panels and 57 saved objects. The two SOC dashboards focus on security evidence;
-  the standalone Benchmark dashboard supports the four confirmed thesis areas.
+  remain uncommitted. No commit, merge or push was performed for dashboard work.
+- Current source and live Kibana contain three dashboards with 12/18/15 panels
+  and 51 saved objects: Original SOC, unified AiConpot SOC, and Benchmark. The
+  normal importer explicitly removes the 15 saved objects from the former V2
+  preview, without touching unrelated Kibana content.
+- The unified AiConpot SOC combines current boiler state, selected-range
+  plant-history/write context, recorded control changes, protocol/source/service
+  triage, shared Modbus/S7 industrial targets, serving mode, session recaps and
+  raw evidence. The live boiler card remains intentionally separate from
+  historical/source filters; process history uses the selected time range.
 - Compose now separates the loopback HMI bind from public decoy binds and uses
   Ai FTP port 2120 by default after port 21 prevented container startup. Logstash
   uses bounded persistent/dead-letter queues and honeypot stdout log rotation.
@@ -908,9 +917,13 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
   summaries and 80 samples at 100% response success; it is not thesis evidence.
 - The AI client reports unavailable in recorded cache evidence. Local physics
   continues. Live AI inference/cost/adversarial outcomes are not established.
-- Demo data is isolated to two current mock indices (248 events / 24 summaries).
-  Stale demo mappings were rebuilt from current templates; all three data views
-  now have no mapping conflicts. Real telemetry and all four data streams remain.
+- Demo data is isolated to two current mock indices (248 SOC events, including
+  eight session recaps, and 24 benchmark summaries). The `--dashboards-only`
+  seeder refreshes only those indices; set a SOC dashboard's KQL to
+  `soc.evidence: demo` to inspect it. The live-only five-minute activity strip
+  and latest boiler state deliberately exclude mock data. Stale demo mappings
+  were rebuilt from current templates; the three current data views have no
+  mapping conflicts. Real telemetry and all four data streams remain.
 - Removed the obsolete 224-row historical mock preview and two failed empty
   entity transforms/indices after local backup. Bootstrap now leaves those
   optional resources absent unless `--with-transforms` is requested.
@@ -919,6 +932,9 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
   refresh elapsed time is captured before persistence updates the state clock.
 - The read-only API audit and isolated Linux unittest workflow are documented in
   `kibana/DASHBOARD_REVIEW.md`. Generated audits/smoke data remain Git-ignored.
+- Elasticsearch and Kibana are running locally, but the AiConpot, Original and
+  Logstash containers are stopped. The unified latest-boiler card therefore
+  correctly reports no recent plant data until recorded observations resume.
 
 ## Roadmap / likely next steps
 
@@ -1763,3 +1779,76 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
   container ran all 27 protocol/simulation tests successfully. The tested merge
   was fast-forwarded to `codex/elk-observability-stack`; the separate integration
   branch remains as a local safety reference. No push was performed.
+
+### 2026-09-10 — separate AiConpot SOC v2.0 preview
+
+- Added `conpot-dashboard-aiconpot-soc-v2` as an independent 12-panel dashboard
+  with separate V2 event/telemetry data views and saved-object IDs. It puts the
+  latest recorded boiler state first, then raw one-hour process observations with
+  clearly labelled recorded-write markers, control-change evidence and practical
+  protocol triage. The three existing dashboard bundles and dashboard IDs remain
+  unchanged.
+- Regenerated all four deterministic bundles. Updated the importer description,
+  audit expectations, dashboard tests and operator documentation. The source/live
+  audit reports 68 saved objects, four dashboards (12/20/12/15 panels), five
+  compatible data views and no audit errors.
+- Verification: Python compilation, Black and `git diff --check` passed; the
+  final combined Docker run passed all 49 `test_elk_integration.py` tests plus
+  the focused end-to-end dashboard configuration test. Imported only
+  `aiconpot_soc_v2.ndjson` into local Kibana (15 saved objects) and opened it
+  in the browser without dashboard errors. Elasticsearch/Kibana were
+  healthy, while AiConpot/Original/Logstash were already stopped; V2 therefore
+  correctly reports no recent recorded plant data. Runtime state and the
+  pre-existing untracked `config/` directory were preserved. Active branch:
+  `codex/elk-observability-stack`; nothing committed, merged or pushed.
+
+### 2026-09-14 — consolidated AiConpot SOC
+
+- Retired the separate AiConpot SOC v2.0 source bundle and folded its useful
+  plant-first evidence into `conpot-dashboard-aiconpot-soc`. The retained
+  18-panel page now has a latest boiler snapshot, selected-range three-unit
+  history with explicitly non-causal write markers, control-change evidence,
+  shared Modbus/S7 targets, service/source triage, serving mode, session recaps
+  and raw investigation records. Original (12 panels) and Benchmark (15 panels)
+  remain separate and unchanged in purpose.
+- The deterministic generator and importer now use an exact three-bundle
+  manifest. The importer explicitly removes all 15 former V2 saved objects, and
+  the read-only audit fails if any survive. Session-recap field labels and a
+  clear `Local physics state` cache label were added for the unified workflow.
+- Verification: regenerated the bundles; Python compiled dashboard/import/audit
+  modules; 21 focused dashboard/importer tests, all 49 ELK integration tests and
+  all 9 in-process end-to-end pipeline tests passed; `git diff --check` passed.
+  The dependency-complete local image ran the latter two suites from a read-only
+  source mount because the host Python lacks `scapy` and `gevent`. The live
+  normal import plus API audit confirmed exactly 51 saved objects, three
+  dashboards with 12/18/15 panels, no retired V2 objects, no mapping conflicts,
+  no recent JSON parse failures, and a green cluster. A browser check loaded all
+  18 unified AiConpot panels without dashboard errors; empty/zero panels are
+  expected while AiConpot and Logstash are stopped. `uv run --locked` reports a
+  stale lockfile, so no dependency or lockfile change was made.
+- Active branch: `codex/elk-observability-stack`. Runtime
+  `data/factory_state.json` and the pre-existing untracked `config/` directory
+  were preserved. Nothing was committed, merged or pushed.
+
+### 2026-09-15 — AiConpot SOC mock preview
+
+- Updated the deterministic dashboard-only mock fixture so its fixed 248 SOC
+  events include eight runtime-schema `session_summary` records. This populates
+  the retained Session Recaps table as well as the existing request, action,
+  plant, AI, cache, source, service, target, and investigation panels.
+- Seeded only `conpot-events-mock-suite-v1` and
+  `conpot-benchmarks-mock-suite-v1` locally with
+  `kibana/seed_mock_data.py --dashboards-only`. Eight obsolete synthetic request
+  IDs from the older fixture shape were verified and removed from the same
+  mock-only index, restoring the expected 248 documents. No recorded telemetry,
+  data stream, benchmark sample, session-summary transform, or source-summary
+  index was changed.
+- Verification: focused mock-fixture tests passed (4 tests), the seeder dry run
+  validated 248 events, Elasticsearch was green after seeding, and the live
+  AiConpot saved object remains the 18-panel `AiConpot - SOC Operations`
+  dashboard with its recorded-evidence default. The fixed live activity strip
+  and latest-boiler card intentionally remain empty until real recorded traffic
+  resumes; use `soc.evidence: demo` for the synthetic evidence panels.
+- Active branch: `codex/elk-observability-stack`; nothing was committed, merged
+  or pushed. Pre-existing runtime state and untracked configuration were
+  preserved.

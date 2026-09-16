@@ -5,12 +5,14 @@ AiConpot is a cyber-physical industrial boiler honeypot based on
 packages a reproducible stock Conpot baseline, the AI-augmented fork, and a
 shared Elastic/Kibana analytics tier as one Docker Compose application.
 
-The default installation creates exactly three Kibana dashboards:
+The default installation creates three Kibana dashboards:
 
 1. **Original Conpot - SOC Operations** — native stock JSON evidence, source IPs,
    sessions, protocols, services, connection lifecycle, GeoIP/ASN and investigation.
-2. **AiConpot - SOC Operations** — structured ICS requests, accepted writes,
-   register/coil and S7 targets, process impact, alarms and AI/cache availability.
+2. **AiConpot - SOC Operations** — the unified operator page: latest boiler
+   state, selected-range plant history with recorded-write markers, control
+   changes, source/service/ICS-target triage, serving mode, session recaps and
+   raw evidence.
 3. **Original Conpot vs AiConpot - Benchmark** — controlled response time,
    reliability, throughput, CPU/memory, validation and reproducibility evidence,
    with a practical guide to the four thesis research areas.

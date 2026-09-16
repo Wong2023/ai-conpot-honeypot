@@ -47,15 +47,16 @@ to four managed data streams: `logs-conpot.security-default`,
 | `aiconpot` | `aiconpot-honeypot` | AI boiler, Modbus/S7 shared state, other decoys, HMI | `./data:/data` |
 | `conpot-original` | `conpot-original` | Pinned unmodified upstream baseline | `./data/original:/data` |
 | `elasticsearch` | `conpot-elasticsearch` | Security and benchmark indices | `es_data` |
-| `logstash` | `conpot-logstash` | Four exact file inputs, ECS normalization, GeoIP and ASN | `logstash_sincedb` |
+| `logstash` | `conpot-logstash` | Five exact file inputs, ECS normalization, GeoIP and ASN | `logstash_sincedb` |
 | `kibana` | `conpot-kibana` | Saved dashboards and investigations | Elasticsearch |
 | `dashboard-importer` | `aiconpot-dashboard-importer` | Installs three version-controlled dashboard bundles and disabled rules | One-shot container |
 
 `elastic-bootstrap` runs once before Logstash. It creates or updates the ILM
 policies and data-stream templates. Session/source summary transforms are
 optional and are skipped by the normal Compose startup because none of the
-dashboards use them. The importer installs the two SOC dashboards and the
-Benchmark dashboard plus disabled-by-default Elastic Security rules.
+dashboards use them. The importer installs the Original SOC, the unified
+AiConpot SOC, and the Benchmark dashboard plus disabled-by-default Elastic
+Security rules.
 
 The original image is built from upstream commit
 `32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044`. Its JSON logger is enabled by the
@@ -160,7 +161,7 @@ both variants from accidentally claiming the same wildcard host ports.
 
 ## Dashboard import
 
-`dashboard-importer` waits for the Kibana healthcheck, imports both bundled
+`dashboard-importer` waits for the Kibana healthcheck, imports the three bundled
 `*.ndjson` files with overwrite enabled, and deletes only explicitly listed
 saved objects from superseded dashboard layouts. It never prunes unrelated
 Kibana content. Check it with:
@@ -244,44 +245,37 @@ connection records remain in the dedicated Connection Events panel and raw table
 
 ## Dashboard 2: AiConpot - SOC Operations
 
-ID: `conpot-dashboard-aiconpot-soc` — 20 panels.
+ID: `conpot-dashboard-aiconpot-soc` — 18 panels.
 
-Eight readable KPI cards show protocol requests, source IPs, sessions, write operations,
-accepted writes, invalid requests, alarm-active samples and physics residuals.
-The rest shows GeoIP/ASN, activity over time, Modbus operations and targets,
-S7 targets, manipulation, AI errors, cache/provider availability, boiler trends
-and a seven-column investigation table with expandable raw evidence.
+This is the single operator dashboard for the AI-backed boiler honeypot. The
+top strip is a fixed five-minute activity view; the six compact KPIs show
+protocol requests, source IPs, sessions, accepted writes, invalid requests, and
+AI refresh errors. The latest boiler-state card is a deliberately independent
+ten-minute operational snapshot, so it remains visible while an analyst changes
+the historical time range or filters an attacker source.
 
-The general request, source, map and timeline views combine structured Modbus/S7
-events with native request evidence from the remaining Conpot protocols. Native
-Modbus/S7 request copies are excluded from those counts to prevent duplication.
-The investigation stream retains all native records, including connection
-lifecycle entries. Native rows fall back to the recorded event action, service
-port and response-presence labels while preserving the original payload on expand.
+The plant-history panel uses the selected dashboard time range. It preserves
+shared-plant context during attacker triage, shows temperature (°C), pressure
+(bar), and water level (%) on separate scales, and includes dashed alarm
+thresholds. Red markers are recorded control writes only: they give timing
+context and do not prove that a write caused a subsequent plant value. The
+recorded-control-changes table gives the time, source, protocol, target,
+before/after value, result, and session for each manipulation.
 
-The investigation table's **What changed** column translates recorded pump
-values into ON/OFF transitions and sensor values into units plus signed changes.
-Water-level differences use percentage points (`pp`). Repeated values are marked
-unchanged. Reads show `Read only`; native requests state that no plant delta was
-recorded; connection records are labelled as connection events, and rejected
-requests are explicit. This presentation does not join separate events or infer
-a physical change from an accepted write.
+The request timeline, map, top-source table, targeted-service table, and one
+combined industrial-target table cover all protocol evidence without duplicating
+native Modbus/S7 copies. The industrial-target view joins Modbus registers/coils
+and S7 DB1 targets because both expose the same simulated boiler process image.
+The serving-mode table makes explicit when local physics is serving reads without
+optional AI enrichment. Session recaps and the raw investigation stream retain
+the narrative and expand-to-evidence path for a closed session.
 
 Accepted Writes counts only `ics_request` records with `ics.write_accepted=true`;
-related action/state records are excluded. S7 may log per item, so this is not a
-packet or incident count. The Current Plant Alarm State card shows the latest
-recorded plant observation in range; the fixed activity strip still counts
-alarm-active samples in its five-minute window. AI errors alone are not LLM
-security failures.
-
-The boiler chart has separate temperature (°C), pressure (bar) and water-level (%)
-scales, with dashed alarm thresholds. It shows bucket means of recorded plant
-observations; gaps and empty results are not invented as zero. It follows the
-dashboard time range but intentionally ignores the dashboard query and all filter
-pills so plant-wide impact remains visible during attacker triage. Mock
-observations are excluded from this operational context panel. The serving-mode table translates
-cache/provider booleans into plain language and makes clear when local physics is
-active without an AI client.
+S7 may log per item, so it is not a packet or incident count. The investigation
+table's **What changed** column translates pump values into ON/OFF transitions
+and sensor values into units plus signed changes. Water-level differences use
+percentage points (`pp`). This presentation never invents missing process values
+or infers causation from an accepted write.
 
 Both SOC pages default to their own variant plus `soc.evidence: recorded`.
 For preview, change only `recorded` to `demo` in the KQL bar. Private Docker IPs

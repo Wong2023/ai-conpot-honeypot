@@ -74,6 +74,19 @@ class TestMockDashboardData(unittest.TestCase):
             sum(document["event_type"] == "plant_observation" for document in payloads),
             24,
         )
+        session_recaps = [
+            document
+            for document in payloads
+            if document["event_type"] == "session_summary"
+        ]
+        self.assertEqual(len(session_recaps), 8)
+        self.assertTrue(
+            all(
+                document["summary"]["text"]
+                and document["summary"]["reason"] == "session_closed"
+                for document in session_recaps
+            )
+        )
         self.assertTrue(all("id" in document["event"] for document in payloads))
         self.assertTrue(
             all(document["@timestamp"].endswith("Z") for document in payloads)
@@ -599,9 +612,7 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
         """Verify input, filter, and output blocks in logstash.conf."""
         self.assertIn("input {", self.conf)
         self.assertIn("/usr/share/logstash/ingest/conpot_events.json", self.conf)
-        self.assertIn(
-            "/usr/share/logstash/ingest/aiconpot_native.json", self.conf
-        )
+        self.assertIn("/usr/share/logstash/ingest/aiconpot_native.json", self.conf)
         self.assertIn(
             "/usr/share/logstash/ingest/original/original_conpot.json", self.conf
         )
@@ -687,7 +698,14 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         self.assertTrue(
             os.path.exists(self.ndjson_path), "conpot_dashboards.ndjson must exist"
         )
-        self.assertEqual(len(self.ndjson_paths), 3)
+        self.assertEqual(
+            {os.path.basename(path) for path in self.ndjson_paths},
+            {
+                "conpot_dashboards.ndjson",
+                "unified_operations.ndjson",
+                "comparative_benchmark.ndjson",
+            },
+        )
 
         self.objects = []
         for ndjson_path in self.ndjson_paths:
@@ -704,7 +722,7 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         )
 
     def test_index_pattern_present(self):
-        """Verify only the data views used by the three dashboards."""
+        """Verify the data views used by the three retained dashboards."""
         index_patterns = {
             o.get("id"): o for o in self.objects if o.get("type") == "index-pattern"
         }
@@ -733,8 +751,8 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             "@timestamp",
         )
 
-    def test_exactly_three_dashboards_present(self):
-        """Verify the final product contains two SOC views and a focused benchmark workbench."""
+    def test_exactly_three_dashboards_are_present(self):
+        """Verify the two SOC views and the comparative Benchmark dashboard."""
         dashboards = {
             o.get("id"): o for o in self.objects if o.get("type") == "dashboard"
         }
@@ -748,7 +766,7 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         )
         expected = {
             "conpot-dashboard-original-soc": ("Original Conpot - SOC Operations", 12),
-            "conpot-dashboard-aiconpot-soc": ("AiConpot - SOC Operations", 20),
+            "conpot-dashboard-aiconpot-soc": ("AiConpot - SOC Operations", 18),
             "conpot-dashboard-comparative-benchmark": (
                 "Original Conpot vs AiConpot - Benchmark",
                 15,
@@ -772,8 +790,8 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
                 panel_count,
             )
 
-    def test_ai_dashboard_keeps_approved_security_and_physics_panels(self):
-        """Keep the user-approved security and physical-consistency evidence."""
+    def test_ai_dashboard_combines_security_plant_and_ai_evidence(self):
+        """Keep one concise AiConpot SOC with its operational investigation flow."""
         by_id = {o["id"]: o for o in self.objects}
         dashboard_object = next(
             item
@@ -781,30 +799,44 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             if item.get("id") == "conpot-dashboard-aiconpot-soc"
         )
         panel_ids = {ref["id"] for ref in dashboard_object["references"]}
-        removed = {
-            "ai-total-tokens",
-            "ai-p95-ingest-delay",
-            "ai-protocol-distribution",
-            "ai-engine-status",
-            "ai-cache-availability",
-            "ai-session-summary",
-            "ai-source-summary",
-            "ai-p95-latency",
-            "ai-top-asns",
-            "ai-navigation",
+        expected = {
+            "ai-recent-activity",
+            "ai-total-events",
+            "ai-unique-attackers",
+            "ai-observed-sessions",
+            "ai-accepted-writes",
+            "ai-invalid-requests",
+            "ai-ai-errors",
+            "ai-recorded-boiler-state",
+            "ai-plant-history-writes",
+            "ai-control-changes",
+            "ai-event-timeline",
+            "ai-threat-map",
+            "ai-top-attackers",
+            "ai-targeted-services",
+            "ai-ics-targets",
+            "ai-session-recaps",
+            "ai-cache-health",
+            "ai-investigation-stream",
         }
-        self.assertFalse(panel_ids.intersection(removed))
-        self.assertFalse(removed.intersection({item["id"] for item in self.objects}))
-        self.assertTrue(
-            {
-                "ai-threat-map",
-                "ai-top-attackers",
-                "ai-ai-errors",
-                "ai-accepted-writes",
+        self.assertEqual(panel_ids, expected)
+        self.assertFalse(
+            any(item["id"].startswith("ai-v2-") for item in self.objects)
+        )
+        self.assertNotIn("aiconpot-v2-events-view", by_id)
+        self.assertNotIn("aiconpot-v2-telemetry-view", by_id)
+        self.assertNotIn("conpot-dashboard-aiconpot-soc-v2", by_id)
+        self.assertFalse(
+            panel_ids
+            & {
+                "ai-alarm-events",
                 "ai-physics-violations",
+                "ai-hacker-actions",
+                "ai-modbus-functions",
+                "ai-register-targets",
+                "ai-s7-targets",
                 "ai-plant-state",
-                "ai-investigation-stream",
-            }.issubset(panel_ids)
+            }
         )
         ai_attackers = by_id["ai-top-attackers"]
         ai_state = json.loads(ai_attackers["attributes"]["visState"])
@@ -815,6 +847,76 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         ]
         self.assertIn("source.as.organization.name", ai_bucket_fields)
         self.assertIn("source.as.number", ai_bucket_fields)
+
+    def test_unified_ai_dashboard_keeps_plant_and_control_context_readable(self):
+        """Plant state, writes, targets, and AI recaps remain inspectable together."""
+        by_id = {o["id"]: o for o in self.objects}
+        live_state = json.loads(
+            by_id["ai-recorded-boiler-state"]["attributes"]["visState"]
+        )
+        live_spec = json.loads(live_state["params"]["spec"])
+        live_body = live_spec["data"][0]["url"]["body"]
+        self.assertEqual(live_body["size"], 1)
+        self.assertIn(
+            {"term": {"event_type": "plant_observation"}},
+            live_body["query"]["bool"]["filter"],
+        )
+        self.assertIn(
+            {"range": {"@timestamp": {"gte": "now-10m", "lte": "now"}}},
+            live_body["query"]["bool"]["filter"],
+        )
+        self.assertIn("SIMULATED BOILER", json.dumps(live_spec))
+
+        process_state = json.loads(
+            by_id["ai-plant-history-writes"]["attributes"]["visState"]
+        )
+        process_spec = json.loads(process_state["params"]["spec"])
+        self.assertEqual(process_state["type"], "vega")
+        process_text = json.dumps(process_spec).lower()
+        self.assertIn("recorded write", process_text)
+        self.assertIn("hacker_action", process_text)
+        self.assertIn("plant_observation", process_text)
+        self.assertIn("%timefilter%", process_text)
+        self.assertNotIn("now-60m", process_text)
+
+        control_columns = by_id["ai-control-changes"]["attributes"]["columns"]
+        self.assertEqual(
+            control_columns,
+            [
+                "@timestamp",
+                "source.ip",
+                "network.protocol",
+                "soc.target",
+                "soc.change",
+                "soc.result",
+                "session.id",
+            ],
+        )
+
+        recaps = by_id["ai-session-recaps"]
+        self.assertEqual(recaps["type"], "search")
+        self.assertIn("session.id", recaps["attributes"]["columns"])
+
+        services = json.loads(by_id["ai-targeted-services"]["attributes"]["visState"])
+        self.assertEqual(services["type"], "table")
+        service_fields = [
+            agg["params"]["field"]
+            for agg in services["aggs"]
+            if agg["schema"] == "bucket"
+        ]
+        self.assertIn("network.protocol", service_fields)
+        self.assertIn("destination.port", service_fields)
+
+        targets = json.loads(by_id["ai-ics-targets"]["attributes"]["visState"])
+        self.assertEqual(targets["type"], "table")
+        target_fields = [
+            agg["params"]["field"]
+            for agg in targets["aggs"]
+            if agg["schema"] == "bucket"
+        ]
+        self.assertIn("soc.target", target_fields)
+        self.assertIn("network.protocol", target_fields)
+        self.assertIn("soc.operation", target_fields)
 
     def test_dashboard_layouts_have_no_overlapping_panels(self):
         """Repacking a dashboard must preserve valid, non-overlapping grid cells."""
@@ -883,14 +985,18 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         self.assertEqual(state["aggs"][2]["params"]["field"], "network.protocol")
         self.assertEqual(state["params"]["seriesParams"][0]["mode"], "normal")
         self.assertEqual(state["params"]["categoryAxes"][0]["title"]["text"], "Time")
-        self.assertEqual(state["params"]["valueAxes"][0]["title"]["text"], "Request count")
+        self.assertEqual(
+            state["params"]["valueAxes"][0]["title"]["text"], "Request count"
+        )
         original_query = json.loads(
             timeline["attributes"]["kibanaSavedObjectMeta"]["searchSourceJSON"]
         )["query"]["query"]
         self.assertIn("event_type: protocol_interaction", original_query)
 
         ai_timeline = by_id["ai-event-timeline"]
-        self.assertEqual(ai_timeline["attributes"]["title"], "Protocol Requests Over Time")
+        self.assertEqual(
+            ai_timeline["attributes"]["title"], "Protocol Requests Over Time"
+        )
         ai_state = json.loads(ai_timeline["attributes"]["visState"])
         self.assertEqual(ai_state["type"], "line")
         self.assertEqual(ai_state["aggs"][1]["params"]["interval"], "auto")
@@ -918,21 +1024,11 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         self.assertEqual(runtime["outcome"]["type"], "keyword")
         self.assertIn("params._source.outcome", runtime["outcome"]["script"]["source"])
         self.assertIn("code == 5", runtime["soc.target"]["script"]["source"])
-        self.assertIn(
-            "s.event.action", runtime["soc.operation"]["script"]["source"]
-        )
-        self.assertIn(
-            "Service port", runtime["soc.target"]["script"]["source"]
-        )
-        self.assertIn(
-            "Native request", runtime["soc.change"]["script"]["source"]
-        )
-        self.assertIn(
-            "Response recorded", runtime["soc.result"]["script"]["source"]
-        )
-        self.assertIn(
-            "Outcome not recorded", runtime["soc.result"]["script"]["source"]
-        )
+        self.assertIn("s.event.action", runtime["soc.operation"]["script"]["source"])
+        self.assertIn("Service port", runtime["soc.target"]["script"]["source"])
+        self.assertIn("Native request", runtime["soc.change"]["script"]["source"])
+        self.assertIn("Response recorded", runtime["soc.result"]["script"]["source"])
+        self.assertIn("Outcome not recorded", runtime["soc.result"]["script"]["source"])
         self.assertIn(
             "CONNECTION_CLOSED", runtime["soc.connection_state"]["script"]["source"]
         )
@@ -1034,7 +1130,7 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         self.assertIn("Connection Events", original_objects[0])
         self.assertIn("soc.connection_state", original_objects[0])
         self.assertNotIn(
-            'deployment.variant: original and event.action: *', original_objects[0]
+            "deployment.variant: original and event.action: *", original_objects[0]
         )
         self.assertNotIn("benchmark_result", original_objects[0])
         self.assertNotIn("original-benchmark-p95", original_objects[0])
@@ -1044,13 +1140,17 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         self.assertIn("ICS_TAMPER_ATTACK", ai_objects[0])
         self.assertIn("ICS_WRITE_ATTACK", ai_objects[0])
         for object_id in (
-            "ai-alarm-events",
-            "ai-ai-errors",
             "ai-accepted-writes",
-            "ai-physics-violations",
+            "ai-recorded-boiler-state",
+            "ai-plant-history-writes",
+            "ai-control-changes",
+            "ai-targeted-services",
+            "ai-ics-targets",
+            "ai-session-recaps",
             "ai-cache-health",
         ):
             self.assertIn(object_id, ai_objects[0])
+        self.assertNotIn("ai-v2-", ai_objects[0])
 
     def test_benchmark_evidence_defaults_and_aggregation_meaning(self):
         by_id = {o["id"]: o for o in self.objects}
@@ -1126,15 +1226,16 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
 
     def test_only_relevant_runtime_helpers_on_benchmark_and_telemetry(self):
         by_id = {o["id"]: o for o in self.objects}
+        telemetry_helpers = {
+            "soc.evidence",
+            "outcome",
+            "cache.result",
+            "soc.cache_state",
+            "soc.provider_state",
+        }
         for view, expected in {
             "conpot-benchmarks-view": {"soc.evidence", "benchmark.condition"},
-            "aiconpot-telemetry-view": {
-                "soc.evidence",
-                "outcome",
-                "cache.result",
-                "soc.cache_state",
-                "soc.provider_state",
-            },
+            "aiconpot-telemetry-view": telemetry_helpers,
         }.items():
             fields = json.loads(by_id[view]["attributes"]["runtimeFieldMap"])
             self.assertEqual(set(fields), expected)
@@ -1155,72 +1256,47 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             )
             self.assertIn(request_clause, source["query"]["query"])
 
-        manipulation = json.loads(by_id["ai-hacker-actions"]["attributes"]["visState"])
-        self.assertEqual(manipulation["type"], "histogram")
-        self.assertEqual(manipulation["params"]["mode"], "stacked")
-        self.assertEqual(manipulation["aggs"][1]["params"]["min_doc_count"], 1)
-        self.assertEqual(manipulation["aggs"][2]["params"]["field"], "action.target")
-        self.assertIn("isolated events", by_id["ai-hacker-actions"]["attributes"]["description"])
-
-        alarm = by_id["ai-alarm-events"]["attributes"]
-        self.assertEqual(alarm["title"], "Current Plant Alarm State")
-        alarm_state = json.loads(alarm["visState"])
-        self.assertEqual(alarm_state["type"], "vega")
-        alarm_spec = json.loads(alarm_state["params"]["spec"])
-        alarm_query = alarm_spec["data"][0]["url"]["body"]["query"]["bool"]
-        self.assertNotIn("%dashboard_context", json.dumps(alarm_query))
-        self.assertIn({"wildcard": {"_index": "*mock*"}}, alarm_query["must_not"])
-        self.assertIn("ALARM ACTIVE", json.dumps(alarm_spec))
-
         plant = json.loads(
-            json.loads(by_id["ai-plant-state"]["attributes"]["visState"])["params"][
-                "spec"
-            ]
+            json.loads(
+                by_id["ai-plant-history-writes"]["attributes"]["visState"]
+            )["params"]["spec"]
         )
-        plant_query = plant["data"][0]["url"]["body"]["query"]["bool"]
-        serialized_plant_query = json.dumps(plant_query)
-        self.assertNotIn("%dashboard_context", serialized_plant_query)
-        self.assertNotIn("source.ip", serialized_plant_query)
-        self.assertNotIn("network.protocol", serialized_plant_query)
-        self.assertIn({"term": {"deployment.variant": "ai"}}, plant_query["filter"])
-        self.assertIn({"term": {"event_type": "plant_observation"}}, plant_query["filter"])
-        self.assertIn(
-            {"range": {"@timestamp": {"%timefilter%": True}}},
-            plant_query["filter"],
-        )
-        self.assertIn({"wildcard": {"_index": "*mock*"}}, plant_query["must_not"])
+        serialized_plant_spec = json.dumps(plant).lower()
+        self.assertNotIn("%dashboard_context", serialized_plant_spec)
+        self.assertNotIn("now-60m", serialized_plant_spec)
+        self.assertIn("deployment", serialized_plant_spec)
+        self.assertIn("plant_observation", serialized_plant_spec)
+        self.assertIn("hacker_action", serialized_plant_spec)
+        self.assertIn("%timefilter%", serialized_plant_spec)
+        self.assertIn("recorded write", serialized_plant_spec)
 
         cache = json.loads(by_id["ai-cache-health"]["attributes"]["visState"])
         self.assertEqual(cache["aggs"][1]["params"]["field"], "soc.cache_state")
         self.assertEqual(cache["aggs"][2]["params"]["field"], "soc.provider_state")
 
-        functions = json.loads(by_id["ai-modbus-functions"]["attributes"]["visState"])
-        self.assertEqual(functions["type"], "table")
-        self.assertEqual(functions["aggs"][1]["params"]["field"], "soc.operation")
+        targets = json.loads(by_id["ai-ics-targets"]["attributes"]["visState"])
+        self.assertEqual(targets["type"], "table")
+        self.assertEqual(targets["aggs"][1]["params"]["field"], "soc.target")
 
         investigation_query = json.loads(
-            by_id["ai-investigation-stream"]["attributes"][
-                "kibanaSavedObjectMeta"
-            ]["searchSourceJSON"]
+            by_id["ai-investigation-stream"]["attributes"]["kibanaSavedObjectMeta"][
+                "searchSourceJSON"
+            ]
         )["query"]["query"]
         self.assertIn("tags: aiconpot_native", investigation_query)
-
-        dashboard = by_id["conpot-dashboard-aiconpot-soc"]
-        panel_by_ref = {
-            panel["panelRefName"]: panel["gridData"]
-            for panel in json.loads(dashboard["attributes"]["panelsJSON"])
-        }
-        ref_ids = {ref["name"]: ref["id"] for ref in dashboard["references"]}
-        positions = {ref_ids[name]: grid for name, grid in panel_by_ref.items()}
-        self.assertLess(
-            positions["ai-investigation-stream"]["y"],
-            positions["ai-threat-map"]["y"],
-        )
 
     def test_legacy_cleanup_ids_do_not_overlap_current_bundle(self):
         current = {(item["type"], item["id"]) for item in self.objects}
         self.assertEqual(len(LEGACY_SAVED_OBJECTS), 24)
         self.assertFalse(current.intersection(OBSOLETE_SAVED_OBJECTS))
+        self.assertTrue(
+            {
+                ("dashboard", "conpot-dashboard-aiconpot-soc-v2"),
+                ("visualization", "ai-v2-live-boiler-process"),
+                ("index-pattern", "aiconpot-v2-events-view"),
+                ("index-pattern", "aiconpot-v2-telemetry-view"),
+            }.issubset(OBSOLETE_SAVED_OBJECTS)
+        )
 
 
 class TestKibanaImportScript(unittest.TestCase):
@@ -1324,7 +1400,7 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
 
     def test_modbus_event_schema_alignment(self):
         """Verify Modbus write attack event keys align with template properties."""
-        self.log_ics_request(
+        event = self.log_ics_request(
             session_id="test-session-modbus-1",
             src_ip="203.0.113.50",
             src_port=49152,
@@ -1347,9 +1423,7 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
                 "feed_pump": 0,
             },
         )
-        recent = self.unified_logger.get_recent_events(1)
-        self.assertTrue(len(recent) > 0)
-        event = recent[-1]
+        self.assertIsNotNone(event)
         self.assertIn("@timestamp", event)
         self.assertIn("session_id", event)
         self.assertEqual(event["event_type"], "ics_request")
@@ -1359,7 +1433,7 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
 
     def test_s7_event_schema_alignment(self):
         """Verify S7comm read process image event keys align with template properties."""
-        self.log_ics_request(
+        event = self.log_ics_request(
             session_id="test-session-s7-1",
             src_ip="198.51.100.22",
             src_port=52000,
@@ -1379,15 +1453,13 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
                 "feed_pump": 0,
             },
         )
-        recent = self.unified_logger.get_recent_events(1)
-        self.assertTrue(len(recent) > 0)
-        event = recent[-1]
+        self.assertIsNotNone(event)
         self.assertEqual(event["ics"]["s7_db"], 1)
         self.assertEqual(event["network"]["protocol"], "s7comm")
 
     def test_ai_telemetry_schema_alignment(self):
         """Verify AI inference telemetry event keys align with template properties."""
-        self.log_ai_telemetry(
+        event = self.log_ai_telemetry(
             session_id="test-session-ai-1",
             src_ip="203.0.113.50",
             src_port=49152,
@@ -1400,9 +1472,7 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
             jitter_delta=0.15,
             status="success",
         )
-        recent = self.unified_logger.get_recent_events(1)
-        self.assertTrue(len(recent) > 0)
-        event = recent[-1]
+        self.assertIsNotNone(event)
         self.assertIn("ai", event)
         self.assertEqual(event["ai"]["model"], "gpt-4o-mini")
         self.assertEqual(event["ai"]["latency_ms"], 750.2)
@@ -1413,7 +1483,7 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
 
     def test_cache_telemetry_schema_alignment(self):
         """Verify cache hit/miss telemetry aligns with template properties."""
-        self.log_cache_telemetry(
+        event = self.log_cache_telemetry(
             session_id="test-session-cache-1",
             src_ip="203.0.113.50",
             src_port=49152,
@@ -1427,7 +1497,7 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
             ai_available=True,
             ai_in_flight=True,
         )
-        event = self.unified_logger.get_recent_events(1)[-1]
+        self.assertIsNotNone(event)
         self.assertEqual(event["event_type"], "cache_telemetry")
         self.assertEqual(event["cache"]["outcome"], "miss")
         self.assertEqual(event["cache"]["age_ms"], 17250.0)
