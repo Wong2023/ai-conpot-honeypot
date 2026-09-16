@@ -32,8 +32,8 @@ docker compose pull
 docker compose up -d
 ```
 
-If published GHCR packages are unavailable or private, build the same images
-from the checkout:
+To run the dashboard version in this checkout, including branch changes that
+have not yet been published as GHCR images, build locally:
 
 ```bash
 docker compose up -d --build
@@ -118,7 +118,7 @@ preflight checks, and appends paired summaries, per-request latency samples,
 and provenance for Logstash. It requires 100% successful validated responses
 by default.
 
-## Preview both dashboards with mock data
+## Preview the dashboards with mock data
 
 For dashboard design or screenshots without generating live attacks or thesis
 measurements, seed the deterministic mock-only suite:

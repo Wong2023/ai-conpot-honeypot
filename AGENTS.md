@@ -269,6 +269,8 @@ overlay, a source edit needs only `docker compose restart aiconpot`.
 - `docker-compose.yml`: authoritative local multi-container topology.
 - `docker-compose.dev.yml`: local source-bind overlay.
 - `docker-compose.deploy.yml`: dedicated-host restart-policy overlay.
+- `config/aiconpot.cfg`: version-controlled, credential-free native Conpot
+  logger configuration required by the base Compose bind mount.
 - `Dockerfile`: Python 3.12 two-stage Conpot build; runtime uses non-root user
   `conpot` and strips inherited proxy variables through `sitecustomize.py`.
 - `Dockerfile.original`: reproducible stock Conpot image pinned to upstream
@@ -901,8 +903,8 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
 
 - Active branch: `codex/elk-observability-stack`. Dashboard work has been
   committed locally, and the two 2026-09-13 commits from `origin/main` have
-  been integrated for a pull request. Runtime state and local configuration
-  remain outside the commit.
+  been integrated for a pull request. Runtime state and secrets remain outside
+  the commit; the required native logger configuration is version-controlled.
 - Current source and live Kibana contain three dashboards with 12/18/15 panels
   and 51 saved objects: Original SOC, unified AiConpot SOC, and Benchmark. The
   normal importer explicitly removes the 15 saved objects from the former V2
@@ -1877,9 +1879,15 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
   integrated both main commits. The sole merge overlap was this documentation;
   both histories and the current setup-wizard behavior were retained.
 - Stopped tracking `data/factory_state.json` on the branch while leaving the
-  local runtime file in place. Kept the untracked `config/aiconpot.cfg` and all
-  generated telemetry out of the commit. The source dashboard importer still
-  packages three NDJSON bundles; a PR build does not publish GHCR images.
+  local runtime file in place. Kept generated telemetry and secrets out of the
+  commit. The source dashboard importer still packages three NDJSON bundles;
+  a PR build does not publish GHCR images.
+- A fresh-checkout audit found the base Compose file bind-mounted an untracked
+  `config/aiconpot.cfg`, which would prevent another contributor's AiConpot
+  container from starting. The file matches the committed Original config
+  except for the sensor ID and native JSON filename; its optional remote
+  integrations are disabled and it contains no credentials. Added this required
+  file to Git so a source build can start all services.
 - Verification: `docker compose config --quiet`, Python compilation, staged
   whitespace checks, 49 Elastic integration tests and nine in-process pipeline
   tests passed. The complete tests ran from a read-only source mount in the
