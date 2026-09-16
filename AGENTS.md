@@ -280,7 +280,8 @@ overlay, a source edit needs only `docker compose restart aiconpot`.
   Conpot, and dashboard importer on main/tags; pull requests build only.
 - `pyproject.toml` and `uv.lock`: Python package/dependency lock. Runtime needs
   Python 3.12 or later; CI and Docker use 3.12.
-- `setup_honeypot.py`: interactive `.env` wizard for OpenAI key and model.
+- `setup_honeypot.py`: interactive `.env` wizard for OpenAI or Hugging Face
+  provider, model, key, and HTTPS endpoint.
 - `test_modbus.py`: live host Modbus FC4/FC5/FC1 smoke test.
 - `test_s7.py`: live host S7 DB1 read/write/error smoke test.
 - `conpot/tests/test_unified_logger.py`: structured logging and protocol
@@ -634,11 +635,12 @@ project file.
 | `CONPOT_S7_PORT` | S7 client port override, default 102 |
 | `KIBANA_URL` | Dashboard importer base URL, default `http://localhost:5601` |
 
-`setup_honeypot.py` writes `OPENAI_API_KEY` and `AI_MODEL`, optionally verifies
-them with a one-token request, and supports `--output` and `--no-verify`. It
-does not configure `AI_BASE_URL`; local models require a manual `.env` edit as
-documented in `OLLAMA.md`. When stdin is piped on Windows it uses visible
-`input()` instead of `getpass` to avoid a console deadlock.
+`setup_honeypot.py` selects OpenAI or Hugging Face, writes `AI_PROVIDER`,
+`OPENAI_API_KEY`, `AI_MODEL`, and `AI_BASE_URL`, optionally verifies the chosen
+model with a minimal request, and supports `--output` and `--no-verify`.
+The wizard requires an HTTPS endpoint; local model servers still require a
+manual `.env` edit as documented in `OLLAMA.md`. When stdin is piped on Windows
+it uses visible `input()` instead of `getpass` to avoid a console deadlock.
 
 Never print `.env`. If configuration must be diagnosed, report only whether a
 secret is missing, a placeholder, or configured. A key beginning with the
@@ -882,24 +884,25 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
 - Logstash has bounded persistent/dead-letter queues and Docker stdout rotates,
   but the two host-mounted raw NDJSON journals still require an external archive
   and disk-capacity policy for long-running Internet collection.
-- The GHCR workflow exists, but the three packages are not available to users
-  until this branch is committed/pushed and the workflow succeeds on GitHub;
-  local `docker compose up -d --build` is the verified fallback.
+- The GHCR workflow builds pull requests without publishing images. The latest
+  dashboard bundles reach pullable images only after a successful `main` or tag
+  publish workflow; `docker compose up -d --build` uses the current checkout.
 - `benchmark_conpot.py` measures identical Modbus FC4 connect/read/close and
   S7comm connection/PDU-negotiation workloads. It validates AiConpot's
   Modbus/S7 process image and pressure coupling before measurement. Protocol
   write/persistence workloads, long-lived sessions, and automated AI
   disabled/success/slow/unavailable matrices remain future modules.
-- `data/factory_state.json` is tracked in the current repository history even
-  though it drifts at runtime. Treat changes cautiously; a future migration
-  could replace it with a committed example plus an ignored runtime file.
+- `data/factory_state.json` remains a local runtime snapshot but is no longer
+  tracked in the branch or current `main`; `.gitignore` excludes `data/`.
 - The Black CI workflow has historically exposed formatting drift in the PR
   branch. Run formatting checks before publishing further commits.
 
-## Current workspace snapshot — 2026-09-15
+## Current workspace snapshot — 2026-09-16
 
-- Active branch: `codex/elk-observability-stack`; extensive pre-existing changes
-  remain uncommitted. No commit, merge or push was performed for dashboard work.
+- Active branch: `codex/elk-observability-stack`. Dashboard work has been
+  committed locally, and the two 2026-09-13 commits from `origin/main` have
+  been integrated for a pull request. Runtime state and local configuration
+  remain outside the commit.
 - Current source and live Kibana contain three dashboards with 12/18/15 panels
   and 51 saved objects: Original SOC, unified AiConpot SOC, and Benchmark. The
   normal importer explicitly removes the 15 saved objects from the former V2
@@ -940,7 +943,8 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
 
 - Configure a real OpenAI key or local Ollama/vLLM endpoint and capture live AI
   success/error, latency, token, response, and cache metrics.
-- Make the setup wizard support `AI_BASE_URL` and local-model presets.
+- Add local-model presets to the wizard; it already writes `AI_BASE_URL` for
+  the supported cloud providers.
 - Add model-aware cost estimation and cache metrics to the standalone HMI.
 - Extend the paired runner with S7, cross-protocol consistency, and automated
   physics-coherence workloads before collecting final thesis data.
@@ -1116,6 +1120,18 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
   services on the integrated code. Compose/Python/JSON validation and 39 tests
   passed; live Modbus -> cache telemetry -> Elasticsearch succeeded, cluster
   health was green, HMI returned 200, and the unified dashboard had nine panels.
+
+### 2026-09-13 — minimal cloud wizard change on main
+- User explicitly chose not to merge PR #2 or its Modbus/formatting changes.
+- Only setup_honeypot.py changes behavior: cloud provider selection, selected
+  model/key verification, explicit AI_BASE_URL for the existing runtime.
+- HF defaults to the original colleague endpoint
+  https://api-inference.huggingface.co/v1/ as requested; it remains editable.
+  No particular HF model or live HF access is confirmed. The model ID must be
+  supplied by the operator. The modern router is a separate endpoint choice.
+- That commit did not modify `.env`, runtime JSON, protocol code or local
+  report files. The following main commit stopped tracking
+  `data/factory_state.json` without deleting the local runtime snapshot.
 
 ### 2026-08-24
 - Analysis-only session (user asked for read/answers, no code changes).
@@ -1852,3 +1868,22 @@ This laptop currently has Python 3.12.10 and `httpx`, but not host `openai`,
 - Active branch: `codex/elk-observability-stack`; nothing was committed, merged
   or pushed. Pre-existing runtime state and untracked configuration were
   preserved.
+
+### 2026-09-16 — prepare dashboard branch for pull request
+
+- Fetched `origin/main` at `f89dd86`; it added cloud-provider selection to
+  `setup_honeypot.py` and stopped tracking the runtime plant snapshot. Committed
+  the accumulated three-dashboard consolidation and preview changes, then
+  integrated both main commits. The sole merge overlap was this documentation;
+  both histories and the current setup-wizard behavior were retained.
+- Stopped tracking `data/factory_state.json` on the branch while leaving the
+  local runtime file in place. Kept the untracked `config/aiconpot.cfg` and all
+  generated telemetry out of the commit. The source dashboard importer still
+  packages three NDJSON bundles; a PR build does not publish GHCR images.
+- Verification: `docker compose config --quiet`, Python compilation, staged
+  whitespace checks, 49 Elastic integration tests and nine in-process pipeline
+  tests passed. The complete tests ran from a read-only source mount in the
+  dependency-complete Docker image; five host-only imports fail because Windows
+  Python lacks `scapy` and `gevent`. No live dashboard redeployment or protocol
+  traffic was needed for this Git integration. Active branch:
+  `codex/elk-observability-stack`.

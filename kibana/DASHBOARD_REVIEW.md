@@ -1,7 +1,7 @@
 # Dashboard review — 2026-09-14
 
-Branch: `codex/elk-observability-stack`. Work is local and uncommitted; nothing
-was pushed. The user confirmed the four existing thesis research areas.
+Branch: `codex/elk-observability-stack`. The dashboard source is committed on
+this branch. The user confirmed the four existing thesis research areas.
 
 ## Review links
 
