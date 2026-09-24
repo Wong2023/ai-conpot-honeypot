@@ -10,13 +10,14 @@ Log records are written to `/data/conpot_events.json` (shared volume), ingested 
 
 ## 2. Event Types & Taxonomy
 
-All events belong to one of six core taxonomies defined by the `event_type` field. Every event also carries a top-level `outcome` field (`success` / `failure`).
+All events belong to one of seven core taxonomies defined by the `event_type` field. Every event also carries a top-level `outcome` field (`success` / `failure`).
 
 | `event_type` | Description | Emitted By |
 | :--- | :--- | :--- |
 | **`ics_request`** | Inbound ICS protocol request/response (Modbus FC1/4/5 or Siemens S7comm Read/Write Var). | `slave.py`, `s7.py`, `unified_logger.py` |
 | **`hacker_action`** | Attacker state tampering event (pump override, sensor spoofing, coil modification). | `ai_honeypot.py` |
-| **`plant_state_change`**| Physical thermodynamic plant state transition (delta-time math or AI adjustment). | `ai_honeypot.py` |
+| **`plant_state_change`**| State record associated with an attacker pump or sensor write. It is not emitted on every physics tick. | `ai_honeypot.py` |
+| **`plant_observation`** | Plant snapshot after the first physics tick, at alarm transitions, and every 30 seconds by default. No attacker source is implied. | `ai_honeypot.py` |
 | **`ai_telemetry`** | LLM inference metrics, response latency, token consumption, and engineer comments. | `ai_honeypot.py` |
 | **`cache_telemetry`** | Cache hit/miss on the attacker read path: cache age, cooldown, AI availability, in-flight status, whether a refresh was triggered. Proves protocol responses never wait for the AI. | `ai_honeypot.py` |
 | **`session_summary`** | AI-authored plain-English recap of an attacker session for the SOC/blue team, emitted once on session close (deterministic fallback if the AI is unavailable). | `ai_honeypot.py`, `slave.py`, `s7_server.py` |
@@ -39,6 +40,8 @@ All events belong to one of six core taxonomies defined by the `event_type` fiel
 | `source.port` | `integer` | Remote attacker TCP/UDP source port. | `49812` |
 | `source.geo.location` | `geo_point` | Latitude and longitude enriched by Logstash GeoIP. | `{"lat": 37.751, "lon": -122.42}` |
 | `source.geo.country_name`| `keyword` | Country name enriched by Logstash GeoIP. | `"United States"` |
+| `source.as.number` | `long` | Public source IP autonomous-system number, when the GeoIP ASN database has a match. | `64500` |
+| `source.as.organization.name` | `keyword` | Public source IP network/provider name, when available. | `"Example Network"` |
 | `destination.ip` | `ip` | Honeypot internal / interface IP address. | `"172.20.0.5"` |
 | `destination.port` | `integer` | Target decoy service port (`5020`, `102`, `161`, etc.). | `5020` |
 | `network.protocol` | `keyword` | Application-layer protocol (`modbus`, `s7comm`, `ai_engine`, `snmp`). | `"modbus"` |
@@ -51,6 +54,7 @@ All events belong to one of six core taxonomies defined by the `event_type` fiel
 | `ics.function_code` | `integer` | Modbus Function Code (1, 4, 5, 6, 16) or S7comm PDU type. | `5` |
 | `ics.function_name` | `keyword` | Human-readable function name (`WRITE_SINGLE_COIL`, `READ_VAR`). | `"WRITE_SINGLE_COIL"` |
 | `ics.request_type` | `keyword` | High-level request intent (`READ`, `WRITE`, `DIAGNOSTIC`). | `"WRITE"` |
+| `ics.write_accepted` | `boolean` | `true` for a successful protocol write response, `false` for a rejected write; absent/null on reads. Acceptance does not prove a plant value changed. | `true` |
 | `ics.register_address` | `integer` | Target register or coil address (e.g. `30001`, `1`). | `1` |
 | `ics.register_count` | `integer` | Number of registers/coils requested. | `1` |
 | `ics.coil_value` | `boolean` | Boolean state for coil write operations (`true`=ON, `false`=OFF). | `true` |
@@ -78,6 +82,14 @@ All events belong to one of six core taxonomies defined by the `event_type` fiel
 | `plant_state.feed_pump` | `integer` / `boolean`| Status of water feed pump (1=ON, 0=OFF). | `0` |
 | `plant_state.alarm_state` | `keyword` | Overall alarm status (`NORMAL`, `ALARM`). | `"NORMAL"` |
 | `plant_state.active_alarms`| `keyword[]` | List of active threshold alarms. | `["HIGH BOILER TEMPERATURE"]` |
+
+`plant_observation.reason` is `startup`, `interval`, or `alarm_transition`.
+`plant_observation.sequence` counts observations since process start and
+`plant_observation.interval_seconds` records the configured periodic cadence.
+The physics loop still runs every two seconds; these records are lower-rate
+monitoring samples, not a complete tick-by-tick history. Set
+`CONPOT_PLANT_TELEMETRY_INTERVAL=0` to disable periodic samples while retaining
+startup and alarm-transition records.
 
 ### 3.6 AI Engine Telemetry Fields (`ai.*`)
 | Field Name | Type | Description | Example |

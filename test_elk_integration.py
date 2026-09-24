@@ -104,6 +104,15 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
         geo_props = source_props.get("geo", {}).get("properties", {})
         self.assertEqual(geo_props.get("location", {}).get("type"), "geo_point")
         self.assertEqual(geo_props.get("country_name", {}).get("type"), "keyword")
+        as_props = source_props.get("as", {}).get("properties", {})
+        self.assertEqual(as_props.get("number", {}).get("type"), "long")
+        self.assertEqual(
+            as_props.get("organization", {})
+            .get("properties", {})
+            .get("name", {})
+            .get("type"),
+            "keyword",
+        )
 
         # ICS protocol mappings
         ics_props = props.get("ics", {}).get("properties", {})
@@ -111,6 +120,7 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
         self.assertEqual(ics_props.get("function_code", {}).get("type"), "integer")
         self.assertEqual(ics_props.get("register_address", {}).get("type"), "integer")
         self.assertEqual(ics_props.get("coil_value", {}).get("type"), "boolean")
+        self.assertEqual(ics_props.get("write_accepted", {}).get("type"), "boolean")
 
         # Plant state telemetry mappings
         plant_props = props.get("plant_state", {}).get("properties", {})
@@ -119,6 +129,14 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
         self.assertEqual(plant_props.get("water_level", {}).get("type"), "float")
         self.assertEqual(plant_props.get("cooling_pump", {}).get("type"), "boolean")
         self.assertEqual(plant_props.get("feed_pump", {}).get("type"), "boolean")
+        observation_props = props.get("plant_observation", {}).get("properties", {})
+        self.assertEqual(observation_props.get("reason", {}).get("type"), "keyword")
+        self.assertEqual(observation_props.get("sequence", {}).get("type"), "integer")
+
+        with open(self.template_path, "rb") as source, open(
+            self.pipeline_template_path, "rb"
+        ) as pipeline:
+            self.assertEqual(source.read(), pipeline.read())
 
         # AI telemetry mappings
         ai_props = props.get("ai", {}).get("properties", {})
@@ -158,13 +176,16 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
         self.assertIn("date {", self.conf)
         self.assertIn('target => "@timestamp"', self.conf)
         self.assertIn("geoip {", self.conf)
-        self.assertIn('target => "[source][geo]"', self.conf)
+        self.assertIn('target => "source"', self.conf)
+        self.assertIn('default_database_type => "ASN"', self.conf)
 
         # ECS & type coercion
         self.assertIn('rename => { "src_ip" => "[source][ip]" }', self.conf)
         self.assertIn('"[ai][latency_ms]" => "float"', self.conf)
         self.assertIn('"[ai][total_tokens]" => "integer"', self.conf)
         self.assertIn('"[plant_state][temperature]" => "float"', self.conf)
+        self.assertIn('"[ics][write_accepted]" => "boolean"', self.conf)
+        self.assertIn('"[plant_observation][sequence]" => "integer"', self.conf)
 
         # Sensitive field sanitization
         self.assertIn('remove_field => [ "OPENAI_API_KEY"', self.conf)
