@@ -15,6 +15,7 @@ try:
         log_ai_telemetry,
         log_cache_telemetry,
         log_session_summary,
+        log_plant_observation,
         get_plant_state_snapshot,
     )
 except ImportError:
@@ -29,6 +30,7 @@ except ImportError:
         log_ai_telemetry,
         log_cache_telemetry,
         log_session_summary,
+        log_plant_observation,
         get_plant_state_snapshot,
     )
 
@@ -55,6 +57,12 @@ STATE_FILE = os.environ.get("STATE_FILE_PATH", "/data/factory_state.json")
 # Model is configurable via the setup wizard / .env; empty string falls back.
 AI_MODEL = os.environ.get("AI_MODEL") or "gpt-4o-mini"
 AI_COOLDOWN = 15.0  # Seconds between OpenAI calls; reads in between are served from cache
+try:
+    PLANT_TELEMETRY_INTERVAL = max(
+        0.0, float(os.environ.get("CONPOT_PLANT_TELEMETRY_INTERVAL", "30"))
+    )
+except ValueError:
+    PLANT_TELEMETRY_INTERVAL = 30.0
 STATE_LOCK = threading.Lock()
 AI_IN_FLIGHT = False  # True while a background OpenAI request is running
 
@@ -223,8 +231,12 @@ def fallback_if_ai_failed_or_throttled(state, time_delta):
 # tokens and keeps the plant alive even when nobody is attacking.
 def physics_simulation_loop():
     print(" [PHYSICS ENGINE] Delta-time simulation loop started", flush=True)
+    last_observation_at = 0.0
+    last_alarm_state = None
+    observation_sequence = 0
     while True:
         time.sleep(2.0)
+        observation = None
         with STATE_LOCK:
             state = load_permanent_state()
             now = time.time()
@@ -236,6 +248,32 @@ def physics_simulation_loop():
 
             fallback_if_ai_failed_or_throttled(state, dt)
             save_permanent_state(state)
+            snapshot = get_plant_state_snapshot(state)
+            alarm_state = snapshot["alarm_state"]
+            reason = None
+            if last_alarm_state is None:
+                reason = "startup"
+            elif alarm_state != last_alarm_state:
+                reason = "alarm_transition"
+            elif (
+                PLANT_TELEMETRY_INTERVAL > 0
+                and now - last_observation_at >= PLANT_TELEMETRY_INTERVAL
+            ):
+                reason = "interval"
+            last_alarm_state = alarm_state
+            if reason:
+                observation_sequence += 1
+                observation = (snapshot, reason, observation_sequence)
+                last_observation_at = now
+
+        if observation:
+            snapshot, reason, sequence = observation
+            log_plant_observation(
+                plant_state=snapshot,
+                reason=reason,
+                sequence=sequence,
+                interval_seconds=PLANT_TELEMETRY_INTERVAL,
+            )
 
 
 if os.environ.get("CONPOT_DISABLE_PHYSICS_THREAD", "").strip().lower() not in {

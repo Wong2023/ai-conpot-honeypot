@@ -466,3 +466,21 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   cache_telemetry + session_summary), outcome on every event, correct JSON
   types. session_summary is the Beelzebub-differentiator feature the SOC
   collaborator asked for.
+
+### 2026-09-24 — focused AiConpot SOC telemetry PR
+- Added low-rate `plant_observation` events after the first physics tick, on
+  alarm transitions, and every 30 seconds by default. The two-second local
+  physics loop and protocol reply timing remain unchanged. Set
+  `CONPOT_PLANT_TELEMETRY_INTERVAL=0` to disable periodic samples only.
+- Added `ics.write_accepted` on protocol request records so the dashboard can
+  distinguish accepted writes from reads and rejected writes. Acceptance does
+  not prove a changed plant value. Added public-source ASN enrichment and typed
+  Elasticsearch/Logstash mappings needed by the dashboard attribution table.
+- Updated the schema guide and focused tests. The isolated image passed 44
+  logger/Elastic/telemetry tests; Logstash 8.17.0 reported `Configuration OK`.
+  The two template copies are byte-identical and valid JSON. Live ingestion and
+  the optional dashboard import were not performed on this branch. Existing
+  indices may retain old mappings; new fields are guaranteed only for newly
+  created indices after the template is installed.
+- Active branch: `codex/aiconpot-telemetry`, based on `origin/main`. The main
+  working tree, runtime state, and original Conpot are unchanged.
