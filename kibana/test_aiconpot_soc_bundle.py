@@ -4,7 +4,6 @@ import json
 import unittest
 from pathlib import Path
 
-
 BUNDLE = Path(__file__).parent / "dashboards" / "aiconpot_soc.ndjson"
 EXISTING_BUNDLE = Path(__file__).parent / "dashboards" / "conpot_dashboards.ndjson"
 
@@ -40,12 +39,11 @@ class TestAiConpotSocBundle(unittest.TestCase):
             {obj["id"] for obj in self.objects if obj["type"] == "index-pattern"},
             {"aiconpot-events-view", "aiconpot-telemetry-view"},
         )
-        controls = json.loads(dashboard["attributes"]["controlGroupInput"]["panelsJSON"])
+        controls = json.loads(
+            dashboard["attributes"]["controlGroupInput"]["panelsJSON"]
+        )
         self.assertEqual(
-            {
-                panel["explicitInput"]["dataViewId"]
-                for panel in controls.values()
-            },
+            {panel["explicitInput"]["dataViewId"] for panel in controls.values()},
             {"aiconpot-events-view"},
         )
 
