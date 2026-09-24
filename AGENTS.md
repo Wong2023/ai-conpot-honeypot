@@ -466,3 +466,18 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   cache_telemetry + session_summary), outcome on every event, correct JSON
   types. session_summary is the Beelzebub-differentiator feature the SOC
   collaborator asked for.
+
+### 2026-09-24 — isolated AiConpot SOC dashboard preview PR
+
+- Added the eight-panel AiConpot SOC saved-object bundle with dedicated event
+  and telemetry data views. It can be imported with the existing importer's
+  `--file` option without replacing the three existing dashboard objects.
+- The PR changes dashboard artifacts, their focused structural test, and the
+  operator guide only. It does not change protocol, physics, AI, logger, or
+  Logstash code. On this main branch, periodic `plant_observation` and
+  `ics.write_accepted` are not emitted; the related panels need a separate
+  telemetry change before this is a complete live operator dashboard. Native
+  extra-protocol and ASN evidence are also not available here.
+- Verified 13 unique saved objects, resolved references, eight panels, own
+  data views, `Request rows` labels, three focused tests, and clean diff
+  whitespace. Active branch: `codex/aiconpot-soc-dashboard`.
