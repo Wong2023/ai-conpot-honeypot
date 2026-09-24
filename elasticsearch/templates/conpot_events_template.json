@@ -87,6 +87,16 @@
                 "type": "keyword"
               }
             }
+          },
+          "as": {
+            "properties": {
+              "number": { "type": "long" },
+              "organization": {
+                "properties": {
+                  "name": { "type": "keyword" }
+                }
+              }
+            }
           }
         }
       },
@@ -132,6 +142,9 @@
           },
           "function_name": {
             "type": "keyword"
+          },
+          "write_accepted": {
+            "type": "boolean"
           },
           "register_address": {
             "type": "integer"
@@ -234,6 +247,13 @@
           "alarm_active": {
             "type": "boolean"
           }
+        }
+      },
+      "plant_observation": {
+        "properties": {
+          "reason": { "type": "keyword" },
+          "sequence": { "type": "integer" },
+          "interval_seconds": { "type": "float" }
         }
       },
       "ai": {

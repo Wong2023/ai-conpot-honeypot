@@ -234,6 +234,7 @@ def log_ics_request(
     s7_offset=None,
     s7_data_type=None,
     outcome=None,
+    write_accepted=None,
     plant_state=None,
     extra=None,
 ):
@@ -249,6 +250,10 @@ def log_ics_request(
 
         if outcome is None:
             outcome = "failure" if str(request_type).upper() == "ERROR" else "success"
+        if write_accepted is None and str(request_type).upper() in {"WRITE", "ERROR"}:
+            write_accepted = (
+                str(request_type).upper() == "WRITE" and outcome == "success"
+            )
         event = {
             "@timestamp": format_timestamp(),
             "session_id": str(session_id) if session_id else None,
@@ -262,6 +267,7 @@ def log_ics_request(
                 "function_code": function_code,
                 "function_name": function_name,
                 "request_type": request_type,
+                "write_accepted": write_accepted,
                 "register_address": register_address,
                 "register_count": register_count,
                 "raw_pdu_hex": raw_pdu_hex,
@@ -359,6 +365,28 @@ def log_plant_state_change(
         unified_logger.write_event(event)
     except Exception as e:
         logger.error("Failed to log plant_state_change: %s", e)
+
+
+def log_plant_observation(
+    plant_state=None, reason="interval", sequence=None, interval_seconds=None
+):
+    """Record a low-rate plant snapshot independent of attacker requests."""
+    try:
+        event = {
+            "@timestamp": format_timestamp(),
+            "event_type": "plant_observation",
+            "outcome": "success",
+            "network": {"protocol": "physics_engine"},
+            "plant_state": plant_state or get_plant_state_snapshot(),
+            "plant_observation": {
+                "reason": reason,
+                "sequence": sequence,
+                "interval_seconds": interval_seconds,
+            },
+        }
+        unified_logger.write_event(event)
+    except Exception as e:
+        logger.error("Failed to log plant_observation: %s", e)
 
 
 def log_ai_telemetry(
