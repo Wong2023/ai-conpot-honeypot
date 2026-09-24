@@ -137,6 +137,32 @@ The stack provides three purpose-built Kibana dashboards located in `kibana/dash
 - **LLM Token Consumption Metrics (Metric Panels):** Cumulative prompt tokens, completion tokens, and total token count.
 - **AI Plant Engineer Commentary Feed:** Real-time log stream of AI reasoning comments describing plant health and detected anomalies.
 
+### Optional AiConpot SOC dashboard preview
+
+`kibana/dashboards/aiconpot_soc.ndjson` adds the eight-panel
+`conpot-dashboard-aiconpot-soc` view with its own data views. Import it separately:
+
+```powershell
+python kibana/import_dashboards.py --file kibana/dashboards/aiconpot_soc.ndjson
+```
+
+The overview shows the latest recorded boiler state, request activity, plant
+history and write markers, five recent pump/sensor write records, source
+geography and attribution, services, and industrial targets. The three summary
+tables count **request rows**, not unique attackers, connections, or incidents;
+S7 may log one row per requested item. Closed Connection Recaps and the
+Investigation Stream remain saved searches for Discover.
+
+This is a dashboard preview against the current `main` telemetry contract.
+The current runtime emits structured requests, actions, and write-linked plant
+state changes, but it does not emit periodic `plant_observation` events or
+`ics.write_accepted`. Therefore the latest-state/history panels and accepted-write
+series need a separate telemetry change before they can represent the intended
+continuous plant view. The current stack also lacks the native extra-protocol
+stream and ASN enrichment used by some source/service context. Do not treat
+empty preview panels as evidence of plant health or zero attacks. The saved
+objects do not change protocol handling, physics, AI calls, or stored records.
+
 ---
 
 ## 6. Custom SCADA HMI Dashboard Guide
