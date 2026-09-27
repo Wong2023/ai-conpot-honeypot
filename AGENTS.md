@@ -135,6 +135,18 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 
 ## Session log
 
+### CI cleanup branch (after PRs 4 and 5)
+- Work is isolated on codex/fix-ci-modbus-tests; main is not merged or changed.
+- Black-only changes preserve Python ASTs outside the explicit Modbus fix/tests.
+- Restored FC1 native/template coil reads beyond pump addresses 0/1; tests
+  retain FC15 round-trip coverage and exact logging payload checks.
+- Added mixed pump/native, pump-only and invalid-range coverage; 61 focused
+  tests pass in an isolated container with disposable state and no API key.
+- No dashboard objects were changed or imported. The import helper receives
+  formatting only. Full CI results must be checked on the submitted PR.
+- Dependency audit reported existing vulnerabilities in the image; dependency
+  upgrades are outside this focused compatibility/formatting change.
+
 ### Minimal cloud wizard change on main
 - User explicitly chose not to merge PR #2 or its Modbus/formatting changes.
 - Only setup_honeypot.py changes behavior: cloud provider selection, selected

@@ -58,13 +58,15 @@ class ComprehensiveMilestone2AdversarialSuite(unittest.TestCase):
         self.orig_state_file = ai_honeypot.STATE_FILE
         ai_honeypot.STATE_FILE = self.state_file
 
-        save_permanent_state({
-            "holding_registers": {"40001": 0},
-            "analog_inputs": {"30001": 50.0, "30002": 2.0, "30003": 75.0},
-            "coils": {"1": 0, "2": 0},
-            "last_update": time.time(),
-            "last_ai_update": time.time(),
-        })
+        save_permanent_state(
+            {
+                "holding_registers": {"40001": 0},
+                "analog_inputs": {"30001": 50.0, "30002": 2.0, "30003": 75.0},
+                "coils": {"1": 0, "2": 0},
+                "last_update": time.time(),
+                "last_ai_update": time.time(),
+            }
+        )
 
     def tearDown(self):
         os.environ.pop("CONPOT_EVENTS_LOG_PATH", None)
@@ -86,7 +88,9 @@ class ComprehensiveMilestone2AdversarialSuite(unittest.TestCase):
                 try:
                     obj = json.loads(line)
                 except Exception as e:
-                    self.fail(f"Strict JSON parse error on line {line_no}: {e}\nRaw line: {line}")
+                    self.fail(
+                        f"Strict JSON parse error on line {line_no}: {e}\nRaw line: {line}"
+                    )
 
                 self.assertNotIn(": NaN", line)
                 self.assertNotIn(": Infinity", line)
@@ -108,7 +112,11 @@ class ComprehensiveMilestone2AdversarialSuite(unittest.TestCase):
 
         # Injected in session_id
         for k in fake_keys:
-            log_ics_request(session_id=f"sess_{k}", function_code=4, function_name="READ_INPUT_REGISTERS")
+            log_ics_request(
+                session_id=f"sess_{k}",
+                function_code=4,
+                function_name="READ_INPUT_REGISTERS",
+            )
 
         # Injected in client IP & port
         log_ics_request(src_ip=self.active_api_key, src_port=5020, function_code=4)
@@ -128,19 +136,21 @@ class ComprehensiveMilestone2AdversarialSuite(unittest.TestCase):
         )
 
         # Injected in nested dictionary with various sensitive key names
-        log_event({
-            "credentials": {
-                "api_key": self.active_api_key,
-                "openai_api_key": fake_keys[1],
-                "secret": "hidden_pass",
-                "password": "p@ssw0rd123!",
-                "auth_token": "token_abc",
-                "access_token": "token_def",
-                "api_token": "token_ghi",
-                "session_token": "token_jkl",
-                "token": "token_mno",
+        log_event(
+            {
+                "credentials": {
+                    "api_key": self.active_api_key,
+                    "openai_api_key": fake_keys[1],
+                    "secret": "hidden_pass",
+                    "password": "p@ssw0rd123!",
+                    "auth_token": "token_abc",
+                    "access_token": "token_def",
+                    "api_token": "token_ghi",
+                    "session_token": "token_jkl",
+                    "token": "token_mno",
+                }
             }
-        })
+        )
 
         with open(self.log_file, "r", encoding="utf-8") as f:
             raw_text = f.read()
@@ -262,12 +272,23 @@ class ComprehensiveMilestone2AdversarialSuite(unittest.TestCase):
             parsed_dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
             self.assertEqual(parsed_dt.tzinfo, timezone.utc)
             self.assertIn("session_id", ev)
-            self.assertIn(ev["event_type"], ["ics_request", "hacker_action", "plant_state_change", "ai_telemetry"])
+            self.assertIn(
+                ev["event_type"],
+                ["ics_request", "hacker_action", "plant_state_change", "ai_telemetry"],
+            )
             if "network" in ev and ev["network"]:
                 self.assertIn("protocol", ev["network"])
             if "plant_state" in ev and ev["plant_state"]:
                 ps = ev["plant_state"]
-                for expected_k in ["temperature", "pressure", "water_level", "cooling_pump", "feed_pump", "alarm_state", "active_alarms"]:
+                for expected_k in [
+                    "temperature",
+                    "pressure",
+                    "water_level",
+                    "cooling_pump",
+                    "feed_pump",
+                    "alarm_state",
+                    "active_alarms",
+                ]:
                     self.assertIn(expected_k, ps)
 
     # =========================================================================
@@ -303,7 +324,9 @@ class ComprehensiveMilestone2AdversarialSuite(unittest.TestCase):
         s7_ctx["dst_port"] = 102
         s7_read = S7()
         s7_read.param = 0x04
-        spec_r = bytes([0x12, 0x0A, 0x10, 0x08, 0x00, 0x03, 0x00, 0x01, 0x84, 0x00, 0x00, 0x00])
+        spec_r = bytes(
+            [0x12, 0x0A, 0x10, 0x08, 0x00, 0x03, 0x00, 0x01, 0x84, 0x00, 0x00, 0x00]
+        )
         s7_read.parameters = bytes([0x04, 0x01]) + spec_r
         params_r, data_r, pdu_type_r, _ = s7_read.handle(session_context=s7_ctx)
         self.assertEqual(pdu_type_r, 3)
@@ -311,7 +334,9 @@ class ComprehensiveMilestone2AdversarialSuite(unittest.TestCase):
         # Step 4: Attacker writes S7comm DB1 temperature to 92.0 degC
         s7_write = S7()
         s7_write.param = 0x05
-        spec_w = bytes([0x12, 0x0A, 0x10, 0x08, 0x00, 0x01, 0x00, 0x01, 0x84, 0x00, 0x00, 0x00])
+        spec_w = bytes(
+            [0x12, 0x0A, 0x10, 0x08, 0x00, 0x01, 0x00, 0x01, 0x84, 0x00, 0x00, 0x00]
+        )
         s7_write.parameters = bytes([0x05, 0x01]) + spec_w
         s7_write.data = bytes([0x00, 0x04, 0x00, 0x20]) + struct.pack(">f", 92.0)
         params_w, data_w, pdu_type_w, _ = s7_write.handle(session_context=s7_ctx)
@@ -319,7 +344,9 @@ class ComprehensiveMilestone2AdversarialSuite(unittest.TestCase):
 
         # Step 5: Verify all correlated events in NDJSON log
         events = self._read_and_strictly_parse_ndjson()
-        correlated = [e[1] for e in events if e[1].get("session_id") == shared_session_id]
+        correlated = [
+            e[1] for e in events if e[1].get("session_id") == shared_session_id
+        ]
 
         self.assertGreaterEqual(len(correlated), 4)
         types = [e["event_type"] for e in correlated]
@@ -381,7 +408,9 @@ class ComprehensiveMilestone2AdversarialSuite(unittest.TestCase):
         self.assertLessEqual(len(recent), 200)
 
         eps = len(events) / t_elapsed
-        print(f"\n[BENCHMARK] Ingested {len(events)} events across {num_threads} threads in {t_elapsed:.3f}s ({eps:.1f} events/sec)")
+        print(
+            f"\n[BENCHMARK] Ingested {len(events)} events across {num_threads} threads in {t_elapsed:.3f}s ({eps:.1f} events/sec)"
+        )
 
 
 if __name__ == "__main__":

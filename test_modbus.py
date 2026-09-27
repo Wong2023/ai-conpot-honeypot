@@ -15,8 +15,10 @@ if client.connect():
         print("[*] Reading analog inputs 30001-30003 (Input Registers, unit 1)...")
         response = client.read_input_registers(address=30001, count=3, device_id=1)
         if not response.isError():
-            print(f"[+] Temperature={response.registers[0]}  "
-                  f"Pressure={response.registers[1]}  Level={response.registers[2]}")
+            print(
+                f"[+] Temperature={response.registers[0]}  "
+                f"Pressure={response.registers[1]}  Level={response.registers[2]}"
+            )
         else:
             print(f"[-] Read error: {response}")
 

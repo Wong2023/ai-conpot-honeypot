@@ -20,6 +20,7 @@ from gevent import monkey
 monkey.patch_all()
 
 import unittest
+from unittest.mock import patch
 import modbus_tk.defines as cst
 import modbus_tk.modbus_tcp as modbus_tcp
 
@@ -29,12 +30,15 @@ from gevent import socket
 
 import conpot.core as conpot_core
 from conpot.protocols.modbus import modbus_server
+from conpot.protocols.modbus import slave as modbus_slave
 from conpot.utils.greenlet import spawn_test_server, teardown_test_server
 
 
 class TestModbusServer(unittest.TestCase):
     def setUp(self):
-        conpot_core.get_sessionManager().purge_sessions()
+        previous_sessions = conpot_core.sessionManager
+        conpot_core.sessionManager = conpot_core.SessionManager()
+        self.addCleanup(setattr, conpot_core, "sessionManager", previous_sessions)
 
         self.modbus, self.greenlet = spawn_test_server(
             modbus_server.ModbusServer, "default", "modbus"
@@ -57,22 +61,18 @@ class TestModbusServer(unittest.TestCase):
         Objective: Test if we can extract the expected bits from a slave using the modbus protocol.
         """
         self.databus.set_value(
-            "memoryModbusSlave%dBlockA" % self.target_slave_id,
-            [1 for b in range(0, 128)],
+            "memoryModbusSlave%dBlockA" % self.target_slave_id, [1] * 128
         )
-
-        # create READ_COILS request
         master = modbus_tcp.TcpMaster(host=self.host, port=self.port)
         master.set_timeout(1.0)
         actual_bits = master.execute(
             slave=self.target_slave_id,
             function_code=cst.READ_COILS,
-            starting_address=1,
-            quantity_of_x=128,
+            starting_address=2,
+            quantity_of_x=127,
         )
 
-        # the test template sets all bits to 1 in the range 1-128
-        expected_bits = [1 for b in range(0, 128)]
+        expected_bits = [1] * 127
         self.assertSequenceEqual(actual_bits, expected_bits)
 
     def test_write_read_coils(self):
@@ -81,20 +81,19 @@ class TestModbusServer(unittest.TestCase):
         """
         master = modbus_tcp.TcpMaster(host=self.host, port=self.port)
         master.set_timeout(1.0)
-        set_bits = [1, 0, 0, 1, 0, 0, 1, 1]
+        set_bits = (1, 0, 0, 1, 0, 0, 1, 1)
 
-        # write 8 bits
         master.execute(
             slave=self.target_slave_id,
             function_code=cst.WRITE_MULTIPLE_COILS,
-            starting_address=1,
+            starting_address=2,
             output_value=set_bits,
         )
-        # read 8 bit
+
         actual_bit = master.execute(
             slave=self.target_slave_id,
             function_code=cst.READ_COILS,
-            starting_address=1,
+            starting_address=2,
             quantity_of_x=8,
         )
 
@@ -114,6 +113,39 @@ class TestModbusServer(unittest.TestCase):
                 quantity_of_x=1,
             )
         self.assertEqual(cm.exception.get_exception_code(), cst.SLAVE_DEVICE_FAILURE)
+
+    def test_mixed_pump_and_native_coils(self):
+        self.databus.set_value(
+            "memoryModbusSlave%dBlockA" % self.target_slave_id, [1] * 128
+        )
+        master = modbus_tcp.TcpMaster(host=self.host, port=self.port)
+        self.addCleanup(master.close)
+        master.set_timeout(1.0)
+        with patch.object(
+            modbus_slave, "process_hacker_action", side_effect=["0001", "0000"]
+        ):
+            actual = master.execute(self.target_slave_id, cst.READ_COILS, 0, 10)
+        self.assertEqual(actual, (1, 0) + (1,) * 8)
+
+    def test_pump_only_coils(self):
+        master = modbus_tcp.TcpMaster(host=self.host, port=self.port)
+        self.addCleanup(master.close)
+        master.set_timeout(1.0)
+        with patch.object(
+            modbus_slave, "process_hacker_action", side_effect=["0000", "0001"]
+        ):
+            actual = master.execute(self.target_slave_id, cst.READ_COILS, 0, 2)
+        self.assertEqual(actual, (0, 1))
+
+    def test_invalid_coil_range(self):
+        master = modbus_tcp.TcpMaster(host=self.host, port=self.port)
+        self.addCleanup(master.close)
+        master.set_timeout(1.0)
+        with self.assertRaises(ModbusError) as raised:
+            master.execute(self.target_slave_id, cst.READ_COILS, 128, 2)
+        self.assertEqual(
+            raised.exception.get_exception_code(), cst.ILLEGAL_DATA_ADDRESS
+        )
 
     def test_modbus_logging(self):
         """
@@ -137,12 +169,13 @@ class TestModbusServer(unittest.TestCase):
         master = modbus_tcp.TcpMaster(host=self.host, port=self.port)
         master.set_timeout(1.0)
 
+        transaction_id = (modbus_tcp.TcpQuery._last_transaction_id + 1) % 65536
         # issue request to modbus server
         master.execute(
             slave=self.target_slave_id,
             function_code=cst.READ_COILS,
-            starting_address=1,
-            quantity_of_x=128,
+            starting_address=2,
+            quantity_of_x=127,
         )
 
         # extract the generated log entries
@@ -161,14 +194,14 @@ class TestModbusServer(unittest.TestCase):
         self.assertEqual("modbus", modbus_log_item["data_type"])
 
         req = (
-            "000100000006%s0100010080" % ("01" if self.target_slave_id == 1 else "ff")
+            "%04x00000006%02x010002007f" % (transaction_id, self.target_slave_id)
         ).encode()
         # testing the actual modbus data
         modbus_expected_payload = {
             "function_code": 1,
             "slave_id": self.target_slave_id,
             "request": req,
-            "response": b"0110ffffffffffffffffffffffffffffffff",
+            "response": "0110ffffffffffffffffffffffffffffff7f",
         }
 
         self.assertDictEqual(modbus_expected_payload, modbus_log_item["data"])

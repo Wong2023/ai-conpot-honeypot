@@ -18,7 +18,9 @@ logger = logging.getLogger(__name__)
 
 # Primary path in Docker container: /data/conpot_events.json
 # Fallback for host/Windows execution: ./data/conpot_events.json
-DEFAULT_LOG_PATH = os.environ.get("CONPOT_EVENTS_LOG_PATH") or "/data/conpot_events.json"
+DEFAULT_LOG_PATH = (
+    os.environ.get("CONPOT_EVENTS_LOG_PATH") or "/data/conpot_events.json"
+)
 FALLBACK_LOG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..", "..", "data", "conpot_events.json")
 )
@@ -97,7 +99,9 @@ def resolve_log_path():
                 pass
             return FALLBACK_LOG_PATH
         except Exception as e:
-            logger.warning("Could not create fallback log dir %s: %s", FALLBACK_LOG_PATH, e)
+            logger.warning(
+                "Could not create fallback log dir %s: %s", FALLBACK_LOG_PATH, e
+            )
             return "conpot_events.json"
 
 
@@ -133,6 +137,7 @@ def get_plant_state_snapshot(raw_state=None):
     if raw_state is None:
         try:
             from conpot.protocols.modbus.ai_honeypot import load_permanent_state
+
             raw_state = load_permanent_state()
         except Exception:
             raw_state = {}
