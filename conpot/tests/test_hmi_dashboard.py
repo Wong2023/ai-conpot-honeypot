@@ -52,27 +52,31 @@ class TestHMIDashboardServer(unittest.TestCase):
         ai_honeypot.STATE_FILE = cls.state_file
 
         # Initialize clean state file
-        save_permanent_state({
-            "holding_registers": {"40001": 0},
-            "analog_inputs": {
-                "30001": 72.4,
-                "30002": 2.90,
-                "30003": 68.5,
-            },
-            "coils": {
-                "1": 1,
-                "2": 0,
-            },
-            "last_update": time.time(),
-            "last_ai_update": time.time(),
-        })
+        save_permanent_state(
+            {
+                "holding_registers": {"40001": 0},
+                "analog_inputs": {
+                    "30001": 72.4,
+                    "30002": 2.90,
+                    "30003": 68.5,
+                },
+                "coils": {
+                    "1": 1,
+                    "2": 0,
+                },
+                "last_update": time.time(),
+                "last_ai_update": time.time(),
+            }
+        )
 
         # Start an ephemeral test HTTP server on port 0 (OS picks a free port)
         cls.httpd = HTTPServer(("127.0.0.1", 0), SCADAHttpHandler)
         cls.port = cls.httpd.server_port
         cls.base_url = f"http://127.0.0.1:{cls.port}"
 
-        cls.server_thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
+        cls.server_thread = threading.Thread(
+            target=cls.httpd.serve_forever, daemon=True
+        )
         cls.server_thread.start()
         time.sleep(0.1)
 
@@ -308,20 +312,22 @@ class TestHMIDashboardServer(unittest.TestCase):
 
     def test_dynamic_alarm_state_update(self):
         # Update plant state to trigger a critical overpressure and high temp alarm
-        save_permanent_state({
-            "holding_registers": {"40001": 0},
-            "analog_inputs": {
-                "30001": 92.5,
-                "30002": 3.70,
-                "30003": 8.0,
-            },
-            "coils": {
-                "1": 0,
-                "2": 0,
-            },
-            "last_update": time.time(),
-            "last_ai_update": time.time(),
-        })
+        save_permanent_state(
+            {
+                "holding_registers": {"40001": 0},
+                "analog_inputs": {
+                    "30001": 92.5,
+                    "30002": 3.70,
+                    "30003": 8.0,
+                },
+                "coils": {
+                    "1": 0,
+                    "2": 0,
+                },
+                "last_update": time.time(),
+                "last_ai_update": time.time(),
+            }
+        )
 
         status, headers, body = self._get("/api/state")
         self.assertEqual(status, 200)

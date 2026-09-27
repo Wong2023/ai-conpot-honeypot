@@ -57,7 +57,6 @@ from conpot.protocols.modbus.ai_honeypot import (
 from conpot.protocols.modbus.slave import SCADAHttpHandler
 from kibana.import_dashboards import check_kibana_health, import_saved_objects
 
-
 # ANSI color formatting for CLI output
 GREEN = "\033[92m"
 RED = "\033[91m"
@@ -91,7 +90,9 @@ class E2EAttackPipelineHarness:
         self.httpd = HTTPServer(("127.0.0.1", 0), SCADAHttpHandler)
         self.hmi_port = self.httpd.server_port
         self.hmi_base_url = f"http://127.0.0.1:{self.hmi_port}"
-        self.server_thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.server_thread = threading.Thread(
+            target=self.httpd.serve_forever, daemon=True
+        )
         self.server_thread.start()
         time.sleep(0.05)
 
@@ -168,9 +169,15 @@ class TestE2EAttackPipeline(unittest.TestCase):
             "dst_ip": "172.20.0.5",
             "dst_port": 5020,
         }
-        temp_hex = process_hacker_action("READ_ANALOG", "30001", session_context=session_ctx)
-        press_hex = process_hacker_action("READ_ANALOG", "30002", session_context=session_ctx)
-        level_hex = process_hacker_action("READ_ANALOG", "30003", session_context=session_ctx)
+        temp_hex = process_hacker_action(
+            "READ_ANALOG", "30001", session_context=session_ctx
+        )
+        press_hex = process_hacker_action(
+            "READ_ANALOG", "30002", session_context=session_ctx
+        )
+        level_hex = process_hacker_action(
+            "READ_ANALOG", "30003", session_context=session_ctx
+        )
 
         self.assertEqual(int(temp_hex, 16), 65)
         self.assertEqual(int(press_hex, 16), 3)
@@ -217,14 +224,18 @@ class TestE2EAttackPipeline(unittest.TestCase):
         }
 
         # Attack: Switch cooling pump ON (Coil 1 -> 1)
-        resp_hex = process_hacker_action("WRITE", "1", value=1, slave_id=1, session_context=session_ctx)
+        resp_hex = process_hacker_action(
+            "WRITE", "1", value=1, slave_id=1, session_context=session_ctx
+        )
         self.assertEqual(resp_hex, "01")
 
         state_after = get_plant_state_snapshot()
         self.assertEqual(state_after.get("cooling_pump"), 1)
 
         # Read back coil status (FC1)
-        coil_read_hex = process_hacker_action("READ", "1", slave_id=1, session_context=session_ctx)
+        coil_read_hex = process_hacker_action(
+            "READ", "1", slave_id=1, session_context=session_ctx
+        )
         self.assertEqual(coil_read_hex, "01")
 
         events = self.harness.read_logged_events()
@@ -267,10 +278,14 @@ class TestE2EAttackPipeline(unittest.TestCase):
         self.assertEqual(int(modbus_temp_hex, 16), int(round(88.5)))  # round(88.5) = 88
 
         events = self.harness.read_logged_events()
-        s7_hacker = [e for e in events if e.get("session_id") == "s7-attack-session-003"]
+        s7_hacker = [
+            e for e in events if e.get("session_id") == "s7-attack-session-003"
+        ]
         self.assertGreater(len(s7_hacker), 0)
         self.assertEqual(s7_hacker[0]["network"]["protocol"], "s7comm")
-        self.assertAlmostEqual(s7_hacker[0]["plant_state"]["temperature"], 88.5, places=1)
+        self.assertAlmostEqual(
+            s7_hacker[0]["plant_state"]["temperature"], 88.5, places=1
+        )
 
     def test_04_s7comm_pump_write_and_db_boundary(self):
         """Simulate S7comm DBX12.0 pump override and check DB boundary handling."""
@@ -284,15 +299,21 @@ class TestE2EAttackPipeline(unittest.TestCase):
         # Attack: Override cooling pump via DB1.DBX12.0 (pump byte = 1)
         s7_apply_db_write(12, b"\x01", session_context=session_ctx)
         pump_bits = s7_get_pump_bits()
-        self.assertEqual(pump_bits[0], 1, "Cooling pump bit must be 1 in S7 process image")
+        self.assertEqual(
+            pump_bits[0], 1, "Cooling pump bit must be 1 in S7 process image"
+        )
 
         # Modbus coil check: coil 1 must be 1
         modbus_coils_hex = process_hacker_action("READ", "1")
-        self.assertEqual(modbus_coils_hex, "01", "Modbus must reflect S7 pump bit write")
+        self.assertEqual(
+            modbus_coils_hex, "01", "Modbus must reflect S7 pump bit write"
+        )
 
         # Verify invalid DB write (e.g. out of bounds) is safely handled without crash
         invalid_offset = 999
-        res = s7_apply_db_write(invalid_offset, b"\x00\x00", session_context=session_ctx)
+        res = s7_apply_db_write(
+            invalid_offset, b"\x00\x00", session_context=session_ctx
+        )
         self.assertFalse(res)
         # Plant remains stable
         t, _, _ = s7_get_sensor_floats()
@@ -380,7 +401,9 @@ class TestE2EAttackPipeline(unittest.TestCase):
         # Verify zero leakage of secret keys
         with open(self.harness.events_file, "r", encoding="utf-8") as f:
             raw_log_content = f.read()
-        self.assertNotIn(fake_api_key, raw_log_content, "API Key must NEVER appear in log files!")
+        self.assertNotIn(
+            fake_api_key, raw_log_content, "API Key must NEVER appear in log files!"
+        )
         self.assertNotIn(fake_api_key, raw_log_content)
 
     # --------------------------------------------------------------------------
@@ -388,14 +411,20 @@ class TestE2EAttackPipeline(unittest.TestCase):
     # --------------------------------------------------------------------------
     def test_07_elasticsearch_template_mapping_compliance(self):
         """Validate that all generated NDJSON event records conform to ES index template types."""
-        template_path = os.path.join(PROJECT_ROOT, "elasticsearch", "templates", "conpot_events_template.json")
+        template_path = os.path.join(
+            PROJECT_ROOT, "elasticsearch", "templates", "conpot_events_template.json"
+        )
         self.assertTrue(os.path.exists(template_path))
         with open(template_path, "r", encoding="utf-8") as f:
             template = json.load(f)
 
         props = template.get("mappings", {}).get("properties", {})
         events = self.harness.read_logged_events()
-        self.assertGreater(len(events), 0, "There must be logged events to validate against ES template")
+        self.assertGreater(
+            len(events),
+            0,
+            "There must be logged events to validate against ES template",
+        )
 
         iso_regex = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
 
@@ -444,16 +473,31 @@ class TestE2EAttackPipeline(unittest.TestCase):
     def test_08_hmi_rest_endpoints_full_pipeline(self):
         """Validate all Custom HMI REST endpoints return HTTP 200 and schema-valid JSON."""
         endpoints = [
-            ("/api/state", ["temperature", "pressure", "water_level", "cooling_pump", "feed_pump", "alarm_status"]),
+            (
+                "/api/state",
+                [
+                    "temperature",
+                    "pressure",
+                    "water_level",
+                    "cooling_pump",
+                    "feed_pump",
+                    "alarm_status",
+                ],
+            ),
             ("/api/events", ["status", "count", "summary", "events"]),
             ("/api/ai_metrics", ["status", "engine", "telemetry", "physics_coherence"]),
-            ("/api/thesis_eval", ["status", "evaluation_title", "dimensions", "summary"]),
+            (
+                "/api/thesis_eval",
+                ["status", "evaluation_title", "dimensions", "summary"],
+            ),
         ]
 
         for path, required_keys in endpoints:
             req = urllib.request.Request(f"{self.harness.hmi_base_url}{path}")
             with urllib.request.urlopen(req, timeout=5) as resp:
-                self.assertEqual(resp.status, 200, f"Endpoint {path} must return HTTP 200")
+                self.assertEqual(
+                    resp.status, 200, f"Endpoint {path} must return HTTP 200"
+                )
                 self.assertIn("application/json", resp.headers.get("Content-Type", ""))
                 payload = json.loads(resp.read().decode("utf-8"))
                 for k in required_keys:
@@ -477,7 +521,9 @@ class TestE2EAttackPipeline(unittest.TestCase):
         self.assertIn("elasticsearch {", ls_content)
 
         # 2. Kibana saved objects check
-        kibana_ndjson_path = os.path.join(PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson")
+        kibana_ndjson_path = os.path.join(
+            PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson"
+        )
         self.assertTrue(os.path.exists(kibana_ndjson_path))
 
         objects = []
@@ -493,11 +539,19 @@ class TestE2EAttackPipeline(unittest.TestCase):
         self.assertIn("conpot-dashboard-ai-telemetry", dashboards)
 
 
-def run_e2e_cli(mode="auto", host="localhost", modbus_port=5020, s7_port=102, hmi_port=8080):
+def run_e2e_cli(
+    mode="auto", host="localhost", modbus_port=5020, s7_port=102, hmi_port=8080
+):
     """CLI runner executing and printing full end-to-end attack simulation report."""
-    print(f"\n{BOLD}{CYAN}========================================================================{RESET}")
-    print(f"{BOLD}{CYAN}       AiConpot MVP — End-to-End Attack Pipeline Verification           {RESET}")
-    print(f"{BOLD}{CYAN}========================================================================{RESET}\n")
+    print(
+        f"\n{BOLD}{CYAN}========================================================================{RESET}"
+    )
+    print(
+        f"{BOLD}{CYAN}       AiConpot MVP — End-to-End Attack Pipeline Verification           {RESET}"
+    )
+    print(
+        f"{BOLD}{CYAN}========================================================================{RESET}\n"
+    )
 
     results = []
 
@@ -517,8 +571,12 @@ def run_e2e_cli(mode="auto", host="localhost", modbus_port=5020, s7_port=102, hm
         except (socket.error, OSError):
             live_available = False
 
-    print(f"{BOLD}[*] Execution Mode:{RESET} {'LIVE CONTAINER' if live_available else 'OFFLINE TEST HARNESS'}")
-    print(f"{BOLD}[*] Target Host:{RESET} {host} (Modbus: {modbus_port}, S7: {s7_port}, HMI: {hmi_port})\n")
+    print(
+        f"{BOLD}[*] Execution Mode:{RESET} {'LIVE CONTAINER' if live_available else 'OFFLINE TEST HARNESS'}"
+    )
+    print(
+        f"{BOLD}[*] Target Host:{RESET} {host} (Modbus: {modbus_port}, S7: {s7_port}, HMI: {hmi_port})\n"
+    )
 
     # Run unittest suite against harness
     print(f"{BOLD}[+] Executing Pipeline Verification Stages:{RESET}")
@@ -531,7 +589,10 @@ def run_e2e_cli(mode="auto", host="localhost", modbus_port=5020, s7_port=102, hm
     for test_name in test_method_names:
         method = getattr(TestE2EAttackPipeline, test_name)
         doc = method.__doc__ or test_name
-        is_fail = any(f[0]._testMethodName == test_name for f in test_result.failures + test_result.errors)
+        is_fail = any(
+            f[0]._testMethodName == test_name
+            for f in test_result.failures + test_result.errors
+        )
         log_step(doc.strip(), not is_fail)
 
     # Summary
@@ -539,24 +600,49 @@ def run_e2e_cli(mode="auto", host="localhost", modbus_port=5020, s7_port=102, hm
     passed = sum(1 for _, s, _ in results if s)
     failed = total - passed
 
-    print(f"\n{BOLD}{CYAN}========================================================================{RESET}")
-    print(f"{BOLD}Pipeline Summary:{RESET} {passed}/{total} stages passed ({passed/total*100:.1f}%)")
+    print(
+        f"\n{BOLD}{CYAN}========================================================================{RESET}"
+    )
+    print(
+        f"{BOLD}Pipeline Summary:{RESET} {passed}/{total} stages passed ({passed/total*100:.1f}%)"
+    )
     if failed == 0:
-        print(f"{BOLD}{GREEN}ALL E2E ATTACK PIPELINE TESTS PASSED SUCCESSFULLY (100%){RESET}")
+        print(
+            f"{BOLD}{GREEN}ALL E2E ATTACK PIPELINE TESTS PASSED SUCCESSFULLY (100%){RESET}"
+        )
     else:
         print(f"{BOLD}{RED}{failed} STAGES FAILED!{RESET}")
-    print(f"{BOLD}{CYAN}========================================================================{RESET}\n")
+    print(
+        f"{BOLD}{CYAN}========================================================================{RESET}\n"
+    )
 
     return 0 if failed == 0 else 1
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="AiConpot E2E Attack Pipeline Verification")
-    parser.add_argument("--mode", choices=["auto", "live", "offline"], default="auto", help="Execution mode")
-    parser.add_argument("--host", default=os.environ.get("CONPOT_HOST", "localhost"), help="Target host")
+    parser = argparse.ArgumentParser(
+        description="AiConpot E2E Attack Pipeline Verification"
+    )
+    parser.add_argument(
+        "--mode",
+        choices=["auto", "live", "offline"],
+        default="auto",
+        help="Execution mode",
+    )
+    parser.add_argument(
+        "--host", default=os.environ.get("CONPOT_HOST", "localhost"), help="Target host"
+    )
     parser.add_argument("--modbus-port", type=int, default=5020, help="Modbus TCP port")
     parser.add_argument("--s7-port", type=int, default=102, help="Siemens S7 port")
     parser.add_argument("--hmi-port", type=int, default=8080, help="Custom HMI port")
 
     args = parser.parse_args()
-    sys.exit(run_e2e_cli(mode=args.mode, host=args.host, modbus_port=args.modbus_port, s7_port=args.s7_port, hmi_port=args.hmi_port))
+    sys.exit(
+        run_e2e_cli(
+            mode=args.mode,
+            host=args.host,
+            modbus_port=args.modbus_port,
+            s7_port=args.s7_port,
+            hmi_port=args.hmi_port,
+        )
+    )

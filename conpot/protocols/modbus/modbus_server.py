@@ -205,6 +205,7 @@ class ModbusServer(modbus.Server):
             # AI recap of this session for the SOC/blue team (background, never blocks).
             try:
                 from conpot.protocols.modbus.ai_honeypot import trigger_session_summary
+
                 trigger_session_summary(
                     summary_ctx,
                     reason="session_closed",

@@ -16,6 +16,7 @@
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 import time
+
 try:
     from gevent.server import StreamServer
 except ImportError:
@@ -30,6 +31,7 @@ from conpot.protocols.s7comm.cotp import COTP_ConnectionConfirm
 from conpot.protocols.s7comm.s7 import S7
 import conpot.core as conpot_core
 from conpot.core.protocol_wrapper import conpot_protocol
+
 try:
     from lxml import etree
 except ImportError:
@@ -46,7 +48,10 @@ except ImportError:
     try:
         from unified_logger import log_ics_request
     except ImportError:
-        def log_ics_request(*args, **kwargs): pass
+
+        def log_ics_request(*args, **kwargs):
+            pass
+
 
 logger = logging.getLogger(__name__)
 
@@ -244,9 +249,17 @@ class S7Server(object):
                                             "dst_port": sock.getsockname()[1],
                                         }
                                         try:
-                                            res = S7_packet.handle(address[0], session_context=session_context)
+                                            res = S7_packet.handle(
+                                                address[0],
+                                                session_context=session_context,
+                                            )
                                             if res is None:
-                                                response_param, response_data, response_pdu_type, response_result_info = b"", b"", 0x03, 0x8104
+                                                (
+                                                    response_param,
+                                                    response_data,
+                                                    response_pdu_type,
+                                                    response_result_info,
+                                                ) = (b"", b"", 0x03, 0x8104)
                                             else:
                                                 (
                                                     response_param,
@@ -255,8 +268,15 @@ class S7Server(object):
                                                     response_result_info,
                                                 ) = res
                                         except Exception as s7_err:
-                                            logger.warning("S7 packet handle exception: %s", s7_err)
-                                            response_param, response_data, response_pdu_type, response_result_info = b"", b"", 0x03, 0x8104
+                                            logger.warning(
+                                                "S7 packet handle exception: %s", s7_err
+                                            )
+                                            (
+                                                response_param,
+                                                response_data,
+                                                response_pdu_type,
+                                                response_result_info,
+                                            ) = (b"", b"", 0x03, 0x8104)
                                             log_ics_request(
                                                 session_id=str(session.id),
                                                 src_ip=address[0],
@@ -265,11 +285,21 @@ class S7Server(object):
                                                 dst_port=sock.getsockname()[1],
                                                 protocol="s7comm",
                                                 unit_id=1,
-                                                function_code=getattr(S7_packet, "param", None),
+                                                function_code=getattr(
+                                                    S7_packet, "param", None
+                                                ),
                                                 request_type="ERROR",
-                                                raw_pdu_hex=data.hex() if isinstance(data, bytes) else str(data),
+                                                raw_pdu_hex=(
+                                                    data.hex()
+                                                    if isinstance(data, bytes)
+                                                    else str(data)
+                                                ),
                                                 response_pdu_hex="",
-                                                extra={"error": f"S7 exception: {s7_err}", "is_error": True, "result_info": 0x8104},
+                                                extra={
+                                                    "error": f"S7 exception: {s7_err}",
+                                                    "is_error": True,
+                                                    "result_info": 0x8104,
+                                                },
                                             )
                                         s7_resp_ssl_packet = S7(
                                             response_pdu_type,
@@ -346,6 +376,7 @@ class S7Server(object):
             # AI recap of this session for the SOC/blue team (background, never blocks).
             try:
                 from conpot.protocols.modbus.ai_honeypot import trigger_session_summary
+
                 trigger_session_summary(
                     {
                         "session_id": str(session.id),

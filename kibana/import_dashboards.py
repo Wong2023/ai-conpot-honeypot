@@ -28,7 +28,11 @@ def check_kibana_health(kibana_url="http://localhost:5601", timeout=5):
                 body = response.read().decode("utf-8")
                 try:
                     data = json.loads(body)
-                    overall_state = data.get("status", {}).get("overall", {}).get("level", "available")
+                    overall_state = (
+                        data.get("status", {})
+                        .get("overall", {})
+                        .get("level", "available")
+                    )
                     return True, f"Kibana status: {overall_state}"
                 except Exception:
                     return True, "Kibana HTTP 200 OK"
@@ -54,7 +58,9 @@ def wait_for_kibana(kibana_url="http://localhost:5601", max_retries=30, retry_de
     return False
 
 
-def import_saved_objects(kibana_url="http://localhost:5601", ndjson_path=None, overwrite=True):
+def import_saved_objects(
+    kibana_url="http://localhost:5601", ndjson_path=None, overwrite=True
+):
     """Import saved objects NDJSON into Kibana via POST /api/saved_objects/_import."""
     if not ndjson_path or not os.path.exists(ndjson_path):
         raise FileNotFoundError(f"Saved objects file not found: {ndjson_path}")
@@ -68,7 +74,11 @@ def import_saved_objects(kibana_url="http://localhost:5601", ndjson_path=None, o
     # Construct multipart/form-data
     body = bytearray()
     body.extend(f"--{boundary}\r\n".encode("utf-8"))
-    body.extend(f'Content-Disposition: form-data; name="file"; filename="{os.path.basename(ndjson_path)}"\r\n'.encode("utf-8"))
+    body.extend(
+        f'Content-Disposition: form-data; name="file"; filename="{os.path.basename(ndjson_path)}"\r\n'.encode(
+            "utf-8"
+        )
+    )
     # Kibana's multipart parser accepts the uploaded saved-objects file as a
     # generic binary form part.  application/x-ndjson is rejected with HTTP
     # 415 by Kibana 8.17's import route.
@@ -83,7 +93,9 @@ def import_saved_objects(kibana_url="http://localhost:5601", ndjson_path=None, o
         "Content-Length": str(len(body)),
     }
 
-    req = urllib.request.Request(import_url, data=bytes(body), headers=headers, method="POST")
+    req = urllib.request.Request(
+        import_url, data=bytes(body), headers=headers, method="POST"
+    )
 
     try:
         with urllib.request.urlopen(req, timeout=30) as response:
@@ -106,15 +118,32 @@ def import_saved_objects(kibana_url="http://localhost:5601", ndjson_path=None, o
 
 def main():
     parser = argparse.ArgumentParser(description="Import AiConpot Kibana Dashboards")
-    parser.add_argument("--url", default=DEFAULT_KIBANA_URL, help="Kibana Base URL (e.g. http://localhost:5601)")
-    parser.add_argument("--file", default=DEFAULT_NDJSON_PATH, help="Path to saved objects NDJSON file")
-    parser.add_argument("--no-wait", action="store_true", help="Do not wait for Kibana availability")
-    parser.add_argument("--retries", type=int, default=30, help="Max retry attempts when waiting for Kibana")
-    parser.add_argument("--delay", type=int, default=5, help="Delay in seconds between retries")
+    parser.add_argument(
+        "--url",
+        default=DEFAULT_KIBANA_URL,
+        help="Kibana Base URL (e.g. http://localhost:5601)",
+    )
+    parser.add_argument(
+        "--file", default=DEFAULT_NDJSON_PATH, help="Path to saved objects NDJSON file"
+    )
+    parser.add_argument(
+        "--no-wait", action="store_true", help="Do not wait for Kibana availability"
+    )
+    parser.add_argument(
+        "--retries",
+        type=int,
+        default=30,
+        help="Max retry attempts when waiting for Kibana",
+    )
+    parser.add_argument(
+        "--delay", type=int, default=5, help="Delay in seconds between retries"
+    )
     args = parser.parse_args()
 
     if not args.no_wait:
-        if not wait_for_kibana(args.url, max_retries=args.retries, retry_delay=args.delay):
+        if not wait_for_kibana(
+            args.url, max_retries=args.retries, retry_delay=args.delay
+        ):
             print("[!] Kibana did not become available in time.")
             sys.exit(1)
 

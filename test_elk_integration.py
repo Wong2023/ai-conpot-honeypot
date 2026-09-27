@@ -16,7 +16,11 @@ import urllib.error
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
 
-from kibana.import_dashboards import check_kibana_health, import_saved_objects, wait_for_kibana
+from kibana.import_dashboards import (
+    check_kibana_health,
+    import_saved_objects,
+    wait_for_kibana,
+)
 
 
 class TestDockerComposeConfiguration(unittest.TestCase):
@@ -24,18 +28,26 @@ class TestDockerComposeConfiguration(unittest.TestCase):
 
     def setUp(self):
         self.compose_path = os.path.join(PROJECT_ROOT, "docker-compose.yml")
-        self.assertTrue(os.path.exists(self.compose_path), "docker-compose.yml must exist")
+        self.assertTrue(
+            os.path.exists(self.compose_path), "docker-compose.yml must exist"
+        )
         with open(self.compose_path, "r", encoding="utf-8") as f:
             self.content = f.read()
 
     def test_required_services_present(self):
         """Verify all 4 core services are declared."""
         for service in ["conpot:", "elasticsearch:", "logstash:", "kibana:"]:
-            self.assertIn(service, self.content, f"Service '{service}' missing from docker-compose.yml")
+            self.assertIn(
+                service,
+                self.content,
+                f"Service '{service}' missing from docker-compose.yml",
+            )
 
     def test_elasticsearch_configuration(self):
         """Verify Elasticsearch 8.17.0 single-node, healthcheck, and memory limits."""
-        self.assertIn("docker.elastic.co/elasticsearch/elasticsearch:8.17.0", self.content)
+        self.assertIn(
+            "docker.elastic.co/elasticsearch/elasticsearch:8.17.0", self.content
+        )
         self.assertIn("discovery.type=single-node", self.content)
         self.assertIn("xpack.security.enabled=false", self.content)
         self.assertIn("ES_JAVA_OPTS=-Xms512m -Xmx512m", self.content)
@@ -48,7 +60,9 @@ class TestDockerComposeConfiguration(unittest.TestCase):
         self.assertIn("docker.elastic.co/logstash/logstash:8.17.0", self.content)
         self.assertIn("ELASTICSEARCH_HOSTS=http://elasticsearch:9200", self.content)
         self.assertIn("LS_JAVA_OPTS=-Xms256m -Xmx256m", self.content)
-        self.assertIn("./logstash/pipeline:/usr/share/logstash/pipeline:ro", self.content)
+        self.assertIn(
+            "./logstash/pipeline:/usr/share/logstash/pipeline:ro", self.content
+        )
         self.assertIn("./logstash/config:/usr/share/logstash/config:ro", self.content)
         self.assertIn("./data:/usr/share/logstash/ingest:ro", self.content)
         self.assertIn("logstash_sincedb:/usr/share/logstash/data", self.content)
@@ -72,10 +86,19 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
     """Verifies Elasticsearch index template mappings and types."""
 
     def setUp(self):
-        self.template_path = os.path.join(PROJECT_ROOT, "elasticsearch", "templates", "conpot_events_template.json")
-        self.pipeline_template_path = os.path.join(PROJECT_ROOT, "logstash", "pipeline", "conpot_events_template.json")
-        self.assertTrue(os.path.exists(self.template_path), "ES index template must exist")
-        self.assertTrue(os.path.exists(self.pipeline_template_path), "Logstash pipeline ES template copy must exist")
+        self.template_path = os.path.join(
+            PROJECT_ROOT, "elasticsearch", "templates", "conpot_events_template.json"
+        )
+        self.pipeline_template_path = os.path.join(
+            PROJECT_ROOT, "logstash", "pipeline", "conpot_events_template.json"
+        )
+        self.assertTrue(
+            os.path.exists(self.template_path), "ES index template must exist"
+        )
+        self.assertTrue(
+            os.path.exists(self.pipeline_template_path),
+            "Logstash pipeline ES template copy must exist",
+        )
 
         with open(self.template_path, "r", encoding="utf-8") as f:
             self.template = json.load(f)
@@ -89,9 +112,7 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
         # Elasticsearch 8 composable index templates keep mappings below the
         # top-level ``template`` object (PUT /_index_template/<name>).
         props = (
-            self.template.get("template", {})
-            .get("mappings", {})
-            .get("properties", {})
+            self.template.get("template", {}).get("mappings", {}).get("properties", {})
         )
         self.assertEqual(props.get("@timestamp", {}).get("type"), "date")
         self.assertEqual(props.get("session_id", {}).get("type"), "keyword")
@@ -133,9 +154,10 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
         self.assertEqual(observation_props.get("reason", {}).get("type"), "keyword")
         self.assertEqual(observation_props.get("sequence", {}).get("type"), "integer")
 
-        with open(self.template_path, "rb") as source, open(
-            self.pipeline_template_path, "rb"
-        ) as pipeline:
+        with (
+            open(self.template_path, "rb") as source,
+            open(self.pipeline_template_path, "rb") as pipeline,
+        ):
             self.assertEqual(source.read(), pipeline.read())
 
         # AI telemetry mappings
@@ -154,7 +176,9 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
     """Verifies Logstash configuration files."""
 
     def setUp(self):
-        self.conf_path = os.path.join(PROJECT_ROOT, "logstash", "pipeline", "logstash.conf")
+        self.conf_path = os.path.join(
+            PROJECT_ROOT, "logstash", "pipeline", "logstash.conf"
+        )
         self.yml_path = os.path.join(PROJECT_ROOT, "logstash", "config", "logstash.yml")
         self.assertTrue(os.path.exists(self.conf_path), "logstash.conf must exist")
         self.assertTrue(os.path.exists(self.yml_path), "logstash.yml must exist")
@@ -192,7 +216,9 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
 
         # Output assertions
         self.assertIn("output {", self.conf)
-        self.assertIn('hosts => ["${ELASTICSEARCH_HOSTS:http://elasticsearch:9200}"]', self.conf)
+        self.assertIn(
+            'hosts => ["${ELASTICSEARCH_HOSTS:http://elasticsearch:9200}"]', self.conf
+        )
         self.assertIn('index => "conpot-events-%{+YYYY.MM.dd}"', self.conf)
         self.assertIn('template_name => "conpot-events"', self.conf)
 
@@ -206,8 +232,12 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
     """Verifies Kibana dashboards and visualizations in conpot_dashboards.ndjson."""
 
     def setUp(self):
-        self.ndjson_path = os.path.join(PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson")
-        self.assertTrue(os.path.exists(self.ndjson_path), "conpot_dashboards.ndjson must exist")
+        self.ndjson_path = os.path.join(
+            PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson"
+        )
+        self.assertTrue(
+            os.path.exists(self.ndjson_path), "conpot_dashboards.ndjson must exist"
+        )
 
         self.objects = []
         with open(self.ndjson_path, "r", encoding="utf-8") as f:
@@ -218,7 +248,9 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
 
     def test_ndjson_valid_json_lines(self):
         """Verify all lines in ndjson are valid JSON objects."""
-        self.assertGreater(len(self.objects), 5, "NDJSON must contain multiple saved objects")
+        self.assertGreater(
+            len(self.objects), 5, "NDJSON must contain multiple saved objects"
+        )
 
     def test_index_pattern_present(self):
         """Verify Data View / Index Pattern object."""
@@ -231,7 +263,9 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
 
     def test_three_core_dashboards_present(self):
         """Verify all 3 required analytical dashboards exist with correct metadata."""
-        dashboards = {o.get("id"): o for o in self.objects if o.get("type") == "dashboard"}
+        dashboards = {
+            o.get("id"): o for o in self.objects if o.get("type") == "dashboard"
+        }
 
         # Dashboard 1
         self.assertIn("conpot-dashboard-threat-intel", dashboards)
@@ -241,16 +275,25 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
         # Dashboard 2
         self.assertIn("conpot-dashboard-ics-analytics", dashboards)
         d2 = dashboards["conpot-dashboard-ics-analytics"]
-        self.assertIn("ICS Protocol & Attack Analytics", d2.get("attributes", {}).get("title", ""))
+        self.assertIn(
+            "ICS Protocol & Attack Analytics", d2.get("attributes", {}).get("title", "")
+        )
 
         # Dashboard 3
         self.assertIn("conpot-dashboard-ai-telemetry", dashboards)
         d3 = dashboards["conpot-dashboard-ai-telemetry"]
-        self.assertIn("AI Physics Simulation & SCADA Telemetry", d3.get("attributes", {}).get("title", ""))
+        self.assertIn(
+            "AI Physics Simulation & SCADA Telemetry",
+            d3.get("attributes", {}).get("title", ""),
+        )
 
     def test_visualizations_and_searches_integrity(self):
         """Verify referenced panels and visualizations exist."""
-        vis_ids = {o.get("id") for o in self.objects if o.get("type") in ("visualization", "search")}
+        vis_ids = {
+            o.get("id")
+            for o in self.objects
+            if o.get("type") in ("visualization", "search")
+        }
         expected_visualizations = {
             "vis-threat-geo-map",
             "vis-top-attackers",
@@ -267,7 +310,11 @@ class TestKibanaDashboardsSavedObjects(unittest.TestCase):
             "vis-ai-engineer-feed",
         }
         for v_id in expected_visualizations:
-            self.assertIn(v_id, vis_ids, f"Required visualization '{v_id}' not found in saved objects")
+            self.assertIn(
+                v_id,
+                vis_ids,
+                f"Required visualization '{v_id}' not found in saved objects",
+            )
 
 
 class TestKibanaImportScript(unittest.TestCase):
@@ -278,7 +325,9 @@ class TestKibanaImportScript(unittest.TestCase):
         """Test healthy status response parsing."""
         mock_resp = MagicMock()
         mock_resp.status = 200
-        mock_resp.read.return_value = json.dumps({"status": {"overall": {"level": "available"}}}).encode("utf-8")
+        mock_resp.read.return_value = json.dumps(
+            {"status": {"overall": {"level": "available"}}}
+        ).encode("utf-8")
         mock_urlopen.return_value.__enter__.return_value = mock_resp
 
         healthy, msg = check_kibana_health("http://localhost:5601")
@@ -299,10 +348,14 @@ class TestKibanaImportScript(unittest.TestCase):
         """Test multipart import execution and response validation."""
         mock_resp = MagicMock()
         mock_resp.status = 200
-        mock_resp.read.return_value = json.dumps({"success": True, "successCount": 17, "errors": []}).encode("utf-8")
+        mock_resp.read.return_value = json.dumps(
+            {"success": True, "successCount": 17, "errors": []}
+        ).encode("utf-8")
         mock_urlopen.return_value.__enter__.return_value = mock_resp
 
-        ndjson_path = os.path.join(PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson")
+        ndjson_path = os.path.join(
+            PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson"
+        )
         res = import_saved_objects("http://localhost:5601", ndjson_path)
         self.assertTrue(res.get("success"))
         self.assertEqual(res.get("successCount"), 17)
@@ -320,6 +373,7 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
             get_plant_state_snapshot,
             unified_logger,
         )
+
         self.log_ics_request = log_ics_request
         self.log_hacker_action = log_hacker_action
         self.log_plant_state_change = log_plant_state_change
@@ -327,7 +381,9 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
         self.get_plant_state_snapshot = get_plant_state_snapshot
         self.unified_logger = unified_logger
 
-        template_path = os.path.join(PROJECT_ROOT, "elasticsearch", "templates", "conpot_events_template.json")
+        template_path = os.path.join(
+            PROJECT_ROOT, "elasticsearch", "templates", "conpot_events_template.json"
+        )
         with open(template_path, "r", encoding="utf-8") as f:
             self.template = json.load(f)
         self.props = self.template.get("mappings", {}).get("properties", {})
@@ -349,7 +405,13 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
             register_count=1,
             raw_pdu_hex="01050000ff00",
             response_pdu_hex="01050000ff00",
-            plant_state={"temperature": 75.0, "pressure": 3.0, "water_level": 50.0, "cooling_pump": 1, "feed_pump": 0},
+            plant_state={
+                "temperature": 75.0,
+                "pressure": 3.0,
+                "water_level": 50.0,
+                "cooling_pump": 1,
+                "feed_pump": 0,
+            },
         )
         recent = self.unified_logger.get_recent_events(1)
         self.assertTrue(len(recent) > 0)
@@ -375,7 +437,13 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
             s7_db=1,
             s7_offset=0,
             s7_data_type="REAL_ARRAY",
-            plant_state={"temperature": 82.5, "pressure": 3.3, "water_level": 48.0, "cooling_pump": 1, "feed_pump": 0},
+            plant_state={
+                "temperature": 82.5,
+                "pressure": 3.3,
+                "water_level": 48.0,
+                "cooling_pump": 1,
+                "feed_pump": 0,
+            },
         )
         recent = self.unified_logger.get_recent_events(1)
         self.assertTrue(len(recent) > 0)
@@ -405,7 +473,9 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
         self.assertEqual(event["ai"]["model"], "gpt-4o-mini")
         self.assertEqual(event["ai"]["latency_ms"], 750.2)
         self.assertEqual(event["ai"]["total_tokens"], 180)
-        self.assertEqual(event["ai"]["engineer_comment"], "Cooling pump engaged. Temp decreasing.")
+        self.assertEqual(
+            event["ai"]["engineer_comment"], "Cooling pump engaged. Temp decreasing."
+        )
 
 
 if __name__ == "__main__":

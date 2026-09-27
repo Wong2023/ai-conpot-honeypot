@@ -256,7 +256,9 @@ class TestUnifiedLoggerEventTypes(unittest.TestCase):
         self.assertEqual(event["action"]["target"], "Cooling Pump (Coil 1)")
         self.assertEqual(event["action"]["old_value"], 0)
         self.assertEqual(event["action"]["new_value"], 1)
-        self.assertEqual(event["action"]["details"], "Pump coil 1 set to 1. AI reaction queued.")
+        self.assertEqual(
+            event["action"]["details"], "Pump coil 1 set to 1. AI reaction queued."
+        )
 
     def test_log_plant_state_change(self):
         state_snap = {
@@ -306,7 +308,10 @@ class TestUnifiedLoggerEventTypes(unittest.TestCase):
         self.assertEqual(event["ai"]["model"], "gpt-4o-mini")
         self.assertEqual(event["ai"]["latency_ms"], 950.5)
         self.assertEqual(event["ai"]["total_tokens"], 305)
-        self.assertEqual(event["ai"]["engineer_comment"], "Cooling pump engaged. Temperature stabilizing.")
+        self.assertEqual(
+            event["ai"]["engineer_comment"],
+            "Cooling pump engaged. Temperature stabilizing.",
+        )
         self.assertEqual(event["ai"]["jitter_delta"]["30001"], -0.15)
 
 
@@ -368,13 +373,15 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
         ai_honeypot.STATE_FILE = self.state_file
 
         # Initialize clean permanent state
-        save_permanent_state({
-            "holding_registers": {"40001": 0},
-            "analog_inputs": {"30001": 50.0, "30002": 2.0, "30003": 80.0},
-            "coils": {"1": 0, "2": 0},
-            "last_update": time.time(),
-            "last_ai_update": time.time(),
-        })
+        save_permanent_state(
+            {
+                "holding_registers": {"40001": 0},
+                "analog_inputs": {"30001": 50.0, "30002": 2.0, "30003": 80.0},
+                "coils": {"1": 0, "2": 0},
+                "last_update": time.time(),
+                "last_ai_update": time.time(),
+            }
+        )
 
     def tearDown(self):
         os.environ.pop("CONPOT_EVENTS_LOG_PATH", None)
@@ -393,7 +400,9 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
         }
 
         # Attacker writes coil 1 (Cooling Pump ON)
-        res = process_hacker_action("WRITE", "1", value=1, slave_id=1, session_context=session_ctx)
+        res = process_hacker_action(
+            "WRITE", "1", value=1, slave_id=1, session_context=session_ctx
+        )
         self.assertEqual(res, "01")
 
         state = load_permanent_state()
@@ -465,7 +474,12 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
         with open(self.log_file, "r", encoding="utf-8") as f:
             records = [json.loads(line) for line in f if line.strip()]
 
-        mb_requests = [r for r in records if r.get("event_type") == "ics_request" and r.get("network", {}).get("protocol") == "modbus"]
+        mb_requests = [
+            r
+            for r in records
+            if r.get("event_type") == "ics_request"
+            and r.get("network", {}).get("protocol") == "modbus"
+        ]
         fc_names = [r["ics"]["function_name"] for r in mb_requests]
         self.assertIn("READ_INPUT_REGISTERS", fc_names)
         self.assertIn("WRITE_SINGLE_COIL", fc_names)
@@ -484,7 +498,9 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
         s7_read = S7()
         s7_read.param = 0x04
         # S7ANY address item spec: syntax_id 0x12, count 10, transport REAL(0x08), count 3, DB 1, area DB(0x84), offset 0
-        spec = bytes([0x12, 0x0A, 0x10, 0x08, 0x00, 0x03, 0x00, 0x01, 0x84, 0x00, 0x00, 0x00])
+        spec = bytes(
+            [0x12, 0x0A, 0x10, 0x08, 0x00, 0x03, 0x00, 0x01, 0x84, 0x00, 0x00, 0x00]
+        )
         s7_read.parameters = bytes([0x04, 0x01]) + spec
         params, data, pdu_type, res_info = s7_read.handle(session_context=session_ctx)
         self.assertEqual(pdu_type, 3)
@@ -492,7 +508,9 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
         # 2. Test S7 Write Var (0x05) on DB1 offset 0 (Temp)
         s7_write = S7()
         s7_write.param = 0x05
-        spec_w = bytes([0x12, 0x0A, 0x10, 0x08, 0x00, 0x01, 0x00, 0x01, 0x84, 0x00, 0x00, 0x00])
+        spec_w = bytes(
+            [0x12, 0x0A, 0x10, 0x08, 0x00, 0x01, 0x00, 0x01, 0x84, 0x00, 0x00, 0x00]
+        )
         s7_write.parameters = bytes([0x05, 0x01]) + spec_w
         s7_write.data = bytes([0x00, 0x04, 0x00, 0x20]) + struct.pack(">f", 77.5)
         params, data, pdu_type, res_info = s7_write.handle(session_context=session_ctx)
@@ -502,7 +520,12 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
         with open(self.log_file, "r", encoding="utf-8") as f:
             records = [json.loads(line) for line in f if line.strip()]
 
-        s7_requests = [r for r in records if r.get("event_type") == "ics_request" and r.get("network", {}).get("protocol") == "s7comm"]
+        s7_requests = [
+            r
+            for r in records
+            if r.get("event_type") == "ics_request"
+            and r.get("network", {}).get("protocol") == "s7comm"
+        ]
         s7_fn_names = [r["ics"]["function_name"] for r in s7_requests]
         self.assertIn("READ_VAR", s7_fn_names)
         self.assertIn("WRITE_VAR", s7_fn_names)
@@ -532,36 +555,66 @@ class TestSOCReadinessEvents(unittest.TestCase):
 
     def test_snapshot_boolean_types(self):
         snap = get_plant_state_snapshot(
-            {"analog_inputs": {"30001": 90.0, "30002": 3.6, "30003": 5.0},
-             "coils": {"1": 1, "2": 0}}
+            {
+                "analog_inputs": {"30001": 90.0, "30002": 3.6, "30003": 5.0},
+                "coils": {"1": 1, "2": 0},
+            }
         )
         self.assertIsInstance(snap["cooling_pump"], bool)
         self.assertIsInstance(snap["feed_pump"], bool)
         self.assertIsInstance(snap["alarm_active"], bool)
         self.assertTrue(snap["cooling_pump"])
         self.assertFalse(snap["feed_pump"])
-        self.assertTrue(snap["alarm_active"])  # temp>=85 and pressure>=3.5 and level<=10
+        self.assertTrue(
+            snap["alarm_active"]
+        )  # temp>=85 and pressure>=3.5 and level<=10
 
     def test_ics_request_outcome_success_and_failure(self):
-        log_ics_request(session_id="s-ok", src_ip="1.2.3.4", src_port=5000,
-                        function_code=4, function_name="READ_INPUT_REGISTERS",
-                        request_type="READ")
-        log_ics_request(session_id="s-err", src_ip="1.2.3.4", src_port=5001,
-                        function_code=4, function_name="READ_INPUT_REGISTERS",
-                        request_type="ERROR")
+        log_ics_request(
+            session_id="s-ok",
+            src_ip="1.2.3.4",
+            src_port=5000,
+            function_code=4,
+            function_name="READ_INPUT_REGISTERS",
+            request_type="READ",
+        )
+        log_ics_request(
+            session_id="s-err",
+            src_ip="1.2.3.4",
+            src_port=5001,
+            function_code=4,
+            function_name="READ_INPUT_REGISTERS",
+            request_type="ERROR",
+        )
         events = self._read_events()
         self.assertEqual(events[0]["outcome"], "success")
         self.assertEqual(events[1]["outcome"], "failure")
 
     def test_cache_telemetry_hit_and_miss(self):
-        log_cache_telemetry(session_id="c-1", src_ip="9.9.9.9", src_port=6000,
-                            protocol="modbus", outcome="hit", cache_age_ms=1200.0,
-                            cooldown_ms=15000.0, ai_available=True,
-                            ai_in_flight=False, refresh_triggered=False)
-        log_cache_telemetry(session_id="c-2", src_ip="9.9.9.9", src_port=6001,
-                            protocol="s7comm", outcome="miss", cache_age_ms=16000.0,
-                            cooldown_ms=15000.0, ai_available=True,
-                            ai_in_flight=True, refresh_triggered=True)
+        log_cache_telemetry(
+            session_id="c-1",
+            src_ip="9.9.9.9",
+            src_port=6000,
+            protocol="modbus",
+            outcome="hit",
+            cache_age_ms=1200.0,
+            cooldown_ms=15000.0,
+            ai_available=True,
+            ai_in_flight=False,
+            refresh_triggered=False,
+        )
+        log_cache_telemetry(
+            session_id="c-2",
+            src_ip="9.9.9.9",
+            src_port=6001,
+            protocol="s7comm",
+            outcome="miss",
+            cache_age_ms=16000.0,
+            cooldown_ms=15000.0,
+            ai_available=True,
+            ai_in_flight=True,
+            refresh_triggered=True,
+        )
         events = self._read_events()
         hit = next(e for e in events if e["session_id"] == "c-1")
         miss = next(e for e in events if e["session_id"] == "c-2")
@@ -573,13 +626,23 @@ class TestSOCReadinessEvents(unittest.TestCase):
         self.assertIsInstance(miss["cache"]["ai_in_flight"], bool)
 
     def test_session_summary_event(self):
-        log_session_summary(session_id="sum-1", src_ip="45.11.22.33", src_port=7000,
-                            dst_ip="10.0.0.2", dst_port=5020, protocol="s7comm",
-                            summary_text="Attacker spoofed boiler temperature and disabled cooling.",
-                            reason="session_closed", duration_sec=142.0,
-                            action_count=3, read_count=5, write_count=2,
-                            protocols=["s7comm", "modbus"], model="gpt-4o-mini",
-                            status="success")
+        log_session_summary(
+            session_id="sum-1",
+            src_ip="45.11.22.33",
+            src_port=7000,
+            dst_ip="10.0.0.2",
+            dst_port=5020,
+            protocol="s7comm",
+            summary_text="Attacker spoofed boiler temperature and disabled cooling.",
+            reason="session_closed",
+            duration_sec=142.0,
+            action_count=3,
+            read_count=5,
+            write_count=2,
+            protocols=["s7comm", "modbus"],
+            model="gpt-4o-mini",
+            status="success",
+        )
         e = self._read_events()[0]
         self.assertEqual(e["event_type"], "session_summary")
         self.assertEqual(e["outcome"], "success")
@@ -589,7 +652,9 @@ class TestSOCReadinessEvents(unittest.TestCase):
 
     def test_all_new_lines_parse_independently(self):
         log_cache_telemetry(session_id="p-1", outcome="hit")
-        log_session_summary(session_id="p-1", summary_text="recap", protocols=["modbus"])
+        log_session_summary(
+            session_id="p-1", summary_text="recap", protocols=["modbus"]
+        )
         with open(self.log_file, "r", encoding="utf-8") as f:
             for line in f:
                 if line.strip():

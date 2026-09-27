@@ -2,8 +2,14 @@ import os
 
 # Aggressively clear proxy env duplicates (protects against a boot loop on Windows Docker)
 proxy_keys_to_clear = [
-    'http_proxy', 'https_proxy', 'all_proxy', 'no_proxy',
-    'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY'
+    "http_proxy",
+    "https_proxy",
+    "all_proxy",
+    "no_proxy",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "NO_PROXY",
 ]
 for key in proxy_keys_to_clear:
     if key in os.environ:
@@ -49,6 +55,7 @@ except ImportError:
     modbus_tcp = None
     mdef = None
     utils = None
+
     class defines:
         SLAVE_DEVICE_FAILURE = 4
         ILLEGAL_FUNCTION = 1
@@ -71,31 +78,67 @@ except ImportError:
             self._memory = {}
             self.function_code = 0
 
-        def _read_coils(self, request_pdu): return b""
-        def _read_discrete_inputs(self, request_pdu): return b""
-        def _read_input_registers(self, request_pdu): return b""
-        def _read_holding_registers(self, request_pdu): return b""
-        def _write_single_coil(self, request_pdu): return b""
-        def _write_single_register(self, request_pdu): return b""
-        def _write_multiple_coils(self, request_pdu): return b""
-        def _write_multiple_registers(self, request_pdu): return b""
-        def _device_info(self, request_pdu): return b""
-        def _report_slave_id(self, request_pdu): return b""
+        def _read_coils(self, request_pdu):
+            return b""
 
-    class Server: pass
-    class Databank: pass
+        def _read_discrete_inputs(self, request_pdu):
+            return b""
+
+        def _read_input_registers(self, request_pdu):
+            return b""
+
+        def _read_holding_registers(self, request_pdu):
+            return b""
+
+        def _write_single_coil(self, request_pdu):
+            return b""
+
+        def _write_single_register(self, request_pdu):
+            return b""
+
+        def _write_multiple_coils(self, request_pdu):
+            return b""
+
+        def _write_multiple_registers(self, request_pdu):
+            return b""
+
+        def _device_info(self, request_pdu):
+            return b""
+
+        def _report_slave_id(self, request_pdu):
+            return b""
+
+    class Server:
+        pass
+
+    class Databank:
+        pass
+
     class ModbusError(Exception):
         def __init__(self, exception_code=1):
             self.exception_code = exception_code
+
         def get_exception_code(self):
             return self.exception_code
-    class ModbusInvalidRequestError(Exception): pass
-    class InvalidArgumentError(Exception): pass
-    class DuplicatedKeyError(Exception): pass
-    class InvalidModbusBlockError(Exception): pass
-    class OverlapModbusBlockError(Exception): pass
+
+    class ModbusInvalidRequestError(Exception):
+        pass
+
+    class InvalidArgumentError(Exception):
+        pass
+
+    class DuplicatedKeyError(Exception):
+        pass
+
+    class InvalidModbusBlockError(Exception):
+        pass
+
+    class OverlapModbusBlockError(Exception):
+        pass
+
 
 from conpot.utils.networking import str_to_bytes
+
 try:
     from .modbus_block_databus_mediator import ModbusBlockDatabusMediator
 except ImportError:
@@ -1224,6 +1267,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 </html>
 """
 
+
 class SCADAHttpHandler(BaseHTTPRequestHandler):
     server_version = "AiConpot-HMI/2.0"
 
@@ -1284,9 +1328,14 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
             elif path == "/api/thesis_eval":
                 self.handle_api_thesis_eval()
             else:
-                self._send_json({"error": "Not Found", "path": self.path, "status": 404}, status=404)
+                self._send_json(
+                    {"error": "Not Found", "path": self.path, "status": 404}, status=404
+                )
         except Exception as e:
-            self._send_json({"error": "Internal Server Error", "details": str(e), "status": 500}, status=500)
+            self._send_json(
+                {"error": "Internal Server Error", "details": str(e), "status": 500},
+                status=500,
+            )
 
     def _get_current_plant_state_data(self):
         state = load_permanent_state()
@@ -1350,9 +1399,30 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
             "last_update": last_up,
             "last_update_str": last_up_str,
             "gauges": {
-                "temperature": {"value": round(temp, 2), "unit": "°C", "min": 20.0, "max": 100.0, "pct": temp_pct, "severity": temp_sev},
-                "pressure": {"value": round(press, 2), "unit": "bar", "min": 0.0, "max": 5.0, "pct": press_pct, "severity": press_sev},
-                "water_level": {"value": round(level, 2), "unit": "%", "min": 0.0, "max": 100.0, "pct": level_pct, "severity": level_sev},
+                "temperature": {
+                    "value": round(temp, 2),
+                    "unit": "°C",
+                    "min": 20.0,
+                    "max": 100.0,
+                    "pct": temp_pct,
+                    "severity": temp_sev,
+                },
+                "pressure": {
+                    "value": round(press, 2),
+                    "unit": "bar",
+                    "min": 0.0,
+                    "max": 5.0,
+                    "pct": press_pct,
+                    "severity": press_sev,
+                },
+                "water_level": {
+                    "value": round(level, 2),
+                    "unit": "%",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "pct": level_pct,
+                    "severity": level_sev,
+                },
             },
             "analog_inputs": {
                 "30001": round(temp, 2),
@@ -1378,10 +1448,24 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
                 pass
 
         raw_events = unified_logger.get_recent_events(limit=limit)
-        modbus_count = sum(1 for e in raw_events if e.get("network", {}).get("protocol") == "modbus" or e.get("ics", {}).get("protocol") == "modbus")
-        s7_count = sum(1 for e in raw_events if e.get("network", {}).get("protocol") == "s7comm" or e.get("ics", {}).get("protocol") == "s7comm")
-        hacker_actions = sum(1 for e in raw_events if e.get("event_type") == "hacker_action")
-        ai_telemetry_count = sum(1 for e in raw_events if e.get("event_type") == "ai_telemetry")
+        modbus_count = sum(
+            1
+            for e in raw_events
+            if e.get("network", {}).get("protocol") == "modbus"
+            or e.get("ics", {}).get("protocol") == "modbus"
+        )
+        s7_count = sum(
+            1
+            for e in raw_events
+            if e.get("network", {}).get("protocol") == "s7comm"
+            or e.get("ics", {}).get("protocol") == "s7comm"
+        )
+        hacker_actions = sum(
+            1 for e in raw_events if e.get("event_type") == "hacker_action"
+        )
+        ai_telemetry_count = sum(
+            1 for e in raw_events if e.get("event_type") == "ai_telemetry"
+        )
 
         unique_ips = set()
         for e in raw_events:
@@ -1411,32 +1495,60 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
         ai_events = [e for e in recent_events if e.get("event_type") == "ai_telemetry"]
 
         total_calls = len(ai_events)
-        success_calls = sum(1 for e in ai_events if e.get("ai", {}).get("status") == "success")
-        error_calls = sum(1 for e in ai_events if e.get("ai", {}).get("status") == "error")
+        success_calls = sum(
+            1 for e in ai_events if e.get("ai", {}).get("status") == "success"
+        )
+        error_calls = sum(
+            1 for e in ai_events if e.get("ai", {}).get("status") == "error"
+        )
 
-        latencies = [e.get("ai", {}).get("latency_ms", 0.0) for e in ai_events if e.get("ai", {}).get("latency_ms") is not None]
+        latencies = [
+            e.get("ai", {}).get("latency_ms", 0.0)
+            for e in ai_events
+            if e.get("ai", {}).get("latency_ms") is not None
+        ]
         avg_latency = (sum(latencies) / len(latencies)) if latencies else 0.0
         latest_latency = latencies[-1] if latencies else 0.0
 
-        p_tokens = sum(e.get("ai", {}).get("prompt_tokens", 0) for e in ai_events if e.get("ai", {}).get("prompt_tokens"))
-        c_tokens = sum(e.get("ai", {}).get("completion_tokens", 0) for e in ai_events if e.get("ai", {}).get("completion_tokens"))
-        t_tokens = sum(e.get("ai", {}).get("total_tokens", 0) for e in ai_events if e.get("ai", {}).get("total_tokens"))
+        p_tokens = sum(
+            e.get("ai", {}).get("prompt_tokens", 0)
+            for e in ai_events
+            if e.get("ai", {}).get("prompt_tokens")
+        )
+        c_tokens = sum(
+            e.get("ai", {}).get("completion_tokens", 0)
+            for e in ai_events
+            if e.get("ai", {}).get("completion_tokens")
+        )
+        t_tokens = sum(
+            e.get("ai", {}).get("total_tokens", 0)
+            for e in ai_events
+            if e.get("ai", {}).get("total_tokens")
+        )
 
         recent_comments = []
         for e in reversed(ai_events):
             comment = e.get("ai", {}).get("engineer_comment")
             if comment:
-                recent_comments.append({
-                    "timestamp": e.get("@timestamp", ""),
-                    "comment": comment,
-                    "model": e.get("ai", {}).get("model", getattr(ai_honeypot, "AI_MODEL", "gpt-4o-mini")),
-                    "latency_ms": e.get("ai", {}).get("latency_ms", 0.0),
-                    "jitter": e.get("ai", {}).get("jitter_delta", {}),
-                })
+                recent_comments.append(
+                    {
+                        "timestamp": e.get("@timestamp", ""),
+                        "comment": comment,
+                        "model": e.get("ai", {}).get(
+                            "model", getattr(ai_honeypot, "AI_MODEL", "gpt-4o-mini")
+                        ),
+                        "latency_ms": e.get("ai", {}).get("latency_ms", 0.0),
+                        "jitter": e.get("ai", {}).get("jitter_delta", {}),
+                    }
+                )
             if len(recent_comments) >= 10:
                 break
 
-        latest_comment = recent_comments[0]["comment"] if recent_comments else "Simulation engine running in continuous autonomous mode."
+        latest_comment = (
+            recent_comments[0]["comment"]
+            if recent_comments
+            else "Simulation engine running in continuous autonomous mode."
+        )
 
         model_name = getattr(ai_honeypot, "AI_MODEL", "gpt-4o-mini")
         base_url = getattr(ai_honeypot, "AI_BASE_URL", "")
@@ -1472,7 +1584,9 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
                 "total_ai_calls": total_calls,
                 "successful_calls": success_calls,
                 "error_calls": error_calls,
-                "success_rate_pct": round(success_calls / max(1, total_calls) * 100.0, 1),
+                "success_rate_pct": round(
+                    success_calls / max(1, total_calls) * 100.0, 1
+                ),
                 "latest_latency_ms": round(latest_latency, 2),
                 "avg_latency_ms": round(avg_latency, 2),
                 "prompt_tokens": p_tokens,
@@ -1496,11 +1610,19 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
 
     def handle_api_thesis_eval(self):
         recent_events = unified_logger.get_recent_events(limit=200)
-        ics_requests = sum(1 for e in recent_events if e.get("event_type") == "ics_request")
-        hacker_actions = sum(1 for e in recent_events if e.get("event_type") == "hacker_action")
-        ai_telemetries = sum(1 for e in recent_events if e.get("event_type") == "ai_telemetry")
+        ics_requests = sum(
+            1 for e in recent_events if e.get("event_type") == "ics_request"
+        )
+        hacker_actions = sum(
+            1 for e in recent_events if e.get("event_type") == "hacker_action"
+        )
+        ai_telemetries = sum(
+            1 for e in recent_events if e.get("event_type") == "ai_telemetry"
+        )
 
-        unique_sessions = set(e.get("session_id") for e in recent_events if e.get("session_id"))
+        unique_sessions = set(
+            e.get("session_id") for e in recent_events if e.get("session_id")
+        )
 
         dimensions = [
             {
@@ -1577,17 +1699,21 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
     def handle_index(self):
         plant = self._get_current_plant_state_data()
         html = (
-            HTML_TEMPLATE
-            .replace("{{TEMP}}", f"{plant['temperature']:.1f}")
+            HTML_TEMPLATE.replace("{{TEMP}}", f"{plant['temperature']:.1f}")
             .replace("{{PRESS}}", f"{plant['pressure']:.2f}")
             .replace("{{LEVEL}}", f"{plant['water_level']:.1f}")
-            .replace("{{PUMP1_STATUS}}", plant['cooling_pump_status'])
-            .replace("{{PUMP1_CLASS}}", "status-run" if plant['cooling_pump'] else "status-stop")
-            .replace("{{PUMP2_STATUS}}", plant['feed_pump_status'])
-            .replace("{{PUMP2_CLASS}}", "status-run" if plant['feed_pump'] else "status-stop")
-            .replace("{{ALARM_CLASS}}", plant['alarm_class'])
-            .replace("{{ALARM_TEXT}}", plant['alarm_text'])
-            .replace("{{LAST_UPDATE}}", plant['last_update_str'])
+            .replace("{{PUMP1_STATUS}}", plant["cooling_pump_status"])
+            .replace(
+                "{{PUMP1_CLASS}}",
+                "status-run" if plant["cooling_pump"] else "status-stop",
+            )
+            .replace("{{PUMP2_STATUS}}", plant["feed_pump_status"])
+            .replace(
+                "{{PUMP2_CLASS}}", "status-run" if plant["feed_pump"] else "status-stop"
+            )
+            .replace("{{ALARM_CLASS}}", plant["alarm_class"])
+            .replace("{{ALARM_TEXT}}", plant["alarm_text"])
+            .replace("{{LAST_UPDATE}}", plant["last_update_str"])
             .replace("{{AI_MODEL}}", getattr(ai_honeypot, "AI_MODEL", "gpt-4o-mini"))
         )
         self._send_html(html, status=200)
@@ -1664,7 +1790,9 @@ class MBSlave(Slave):
 
             if not request_pdu or len(request_pdu) < 1:
                 fc = 0
-                err_resp = struct.pack(">BB", (fc + 128) & 0xFF, defines.ILLEGAL_FUNCTION)
+                err_resp = struct.pack(
+                    ">BB", (fc + 128) & 0xFF, defines.ILLEGAL_FUNCTION
+                )
                 log_ics_request(
                     session_id=session_id,
                     src_ip=src_ip,
@@ -1677,13 +1805,22 @@ class MBSlave(Slave):
                     request_type="ERROR",
                     raw_pdu_hex="",
                     response_pdu_hex=err_resp.hex(),
-                    extra={"error": "Empty Modbus PDU", "is_error": True, "exception_code": defines.ILLEGAL_FUNCTION},
+                    extra={
+                        "error": "Empty Modbus PDU",
+                        "is_error": True,
+                        "exception_code": defines.ILLEGAL_FUNCTION,
+                    },
                 )
                 return err_resp
 
             try:
                 (self.function_code,) = struct.unpack(">B", request_pdu[:1])
-                logger.debug("Modbus PDU: slave=%d fc=%d raw=%s", self._id, self.function_code, request_pdu.hex())
+                logger.debug(
+                    "Modbus PDU: slave=%d fc=%d raw=%s",
+                    self._id,
+                    self.function_code,
+                    request_pdu.hex(),
+                )
 
                 if not self.function_code in self._fn_code_map:
                     raise ModbusError(defines.ILLEGAL_FUNCTION)
@@ -1695,24 +1832,45 @@ class MBSlave(Slave):
                     defines.WRITE_SINGLE_REGISTER,
                 ]
                 if broadcast and (self.function_code not in can_broadcast):
-                    raise ModbusInvalidRequestError("Function %d can not be broadcasted" % self.function_code)
+                    raise ModbusInvalidRequestError(
+                        "Function %d can not be broadcasted" % self.function_code
+                    )
 
                 # --- AI INDUSTRIAL LOGIC INTERCEPT ---
                 try:
                     # 1. Read analog inputs (Read Input Registers, FC4)
                     if self.function_code == defines.READ_INPUT_REGISTERS:
-                        starting_address, quantity = struct.unpack(">HH", request_pdu[1:5])
-                        base_reg = 30001 if starting_address in (0x0000, 0x0001) else starting_address
+                        starting_address, quantity = struct.unpack(
+                            ">HH", request_pdu[1:5]
+                        )
+                        base_reg = (
+                            30001
+                            if starting_address in (0x0000, 0x0001)
+                            else starting_address
+                        )
                         data_bytes = b""
                         for offset in range(quantity):
                             reg_key = str(base_reg + offset)
                             if reg_key in ("30001", "30002", "30003"):
-                                hex_res = process_hacker_action("READ_ANALOG", reg_key, slave_id=self._id, session_context=session_context)
+                                hex_res = process_hacker_action(
+                                    "READ_ANALOG",
+                                    reg_key,
+                                    slave_id=self._id,
+                                    session_context=session_context,
+                                )
                                 data_bytes += struct.pack(">H", int(str(hex_res), 16))
                             else:
                                 data_bytes += struct.pack(">H", 0)
-                        resp_pdu = struct.pack(">BB", self.function_code, len(data_bytes)) + data_bytes
-                        logger.debug("AI hook: FC4 slave=%d start=%d qty=%d", self._id, starting_address, quantity)
+                        resp_pdu = (
+                            struct.pack(">BB", self.function_code, len(data_bytes))
+                            + data_bytes
+                        )
+                        logger.debug(
+                            "AI hook: FC4 slave=%d start=%d qty=%d",
+                            self._id,
+                            starting_address,
+                            quantity,
+                        )
 
                         log_ics_request(
                             session_id=session_id,
@@ -1737,8 +1895,16 @@ class MBSlave(Slave):
                         address, value = struct.unpack(">HH", request_pdu[1:5])
                         if address in (0x0000, 0x0001):
                             int_val = 1 if value == 0xFF00 else 0
-                            process_hacker_action("WRITE", str(address + 1), value=int_val, slave_id=self._id, session_context=session_context)
-                        resp_pdu = request_pdu  # FC5 response is an echo of the request PDU
+                            process_hacker_action(
+                                "WRITE",
+                                str(address + 1),
+                                value=int_val,
+                                slave_id=self._id,
+                                session_context=session_context,
+                            )
+                        resp_pdu = (
+                            request_pdu  # FC5 response is an echo of the request PDU
+                        )
 
                         log_ics_request(
                             session_id=session_id,
@@ -1762,14 +1928,39 @@ class MBSlave(Slave):
                     elif self.function_code == defines.READ_COILS:
                         address, quantity = struct.unpack(">HH", request_pdu[1:5])
                         packed = 0
+                        if not 1 <= quantity <= 2000:
+                            raise ModbusError(3)
+                        native_start = max(address, 2)
+                        native_count = address + quantity - native_start
+                        if native_count > 0:
+                            native_response = self._read_coils(
+                                struct.pack(
+                                    ">BHH",
+                                    self.function_code,
+                                    native_start,
+                                    native_count,
+                                )
+                            )
+                            packed = (
+                                int.from_bytes(native_response[1:], "little")
+                                & ((1 << native_count) - 1)
+                            ) << (native_start - address)
                         for offset in range(quantity):
                             coil_addr = address + offset
                             if coil_addr in (0, 1):
-                                hex_res = process_hacker_action("READ", str(coil_addr + 1), slave_id=self._id, session_context=session_context)
+                                hex_res = process_hacker_action(
+                                    "READ",
+                                    str(coil_addr + 1),
+                                    slave_id=self._id,
+                                    session_context=session_context,
+                                )
                                 if int(str(hex_res), 16):
-                                    packed |= (1 << offset)
+                                    packed |= 1 << offset
                         coil_bytes = packed.to_bytes((quantity + 7) // 8, "little")
-                        resp_pdu = struct.pack(">BB", self.function_code, len(coil_bytes)) + coil_bytes
+                        resp_pdu = (
+                            struct.pack(">BB", self.function_code, len(coil_bytes))
+                            + coil_bytes
+                        )
 
                         log_ics_request(
                             session_id=session_id,
@@ -1790,7 +1981,10 @@ class MBSlave(Slave):
                         return "" if broadcast else resp_pdu
 
                 except Exception as ai_err:
-                    logger.error("AI engine exception: %s. Falling back to native Conpot mapping.", ai_err)
+                    logger.error(
+                        "AI engine exception: %s. Falling back to native Conpot mapping.",
+                        ai_err,
+                    )
                 # -------------------------------------------------------------------------
 
                 try:
@@ -1800,7 +1994,9 @@ class MBSlave(Slave):
                 except ModbusError:
                     raise
                 except Exception as fn_err:
-                    logger.debug("Handler error for fc %d: %s", self.function_code, fn_err)
+                    logger.debug(
+                        "Handler error for fc %d: %s", self.function_code, fn_err
+                    )
                     raise ModbusError(defines.SLAVE_DEVICE_FAILURE)
 
                 if response_pdu:
@@ -1814,7 +2010,11 @@ class MBSlave(Slave):
                 raise
             except ModbusError as e:
                 fc = self.function_code if self.function_code is not None else 0
-                err_code = e.get_exception_code() if hasattr(e, "get_exception_code") else defines.SLAVE_DEVICE_FAILURE
+                err_code = (
+                    e.get_exception_code()
+                    if hasattr(e, "get_exception_code")
+                    else defines.SLAVE_DEVICE_FAILURE
+                )
                 err_resp = struct.pack(">BB", (fc + 128) & 0xFF, err_code)
                 log_ics_request(
                     session_id=session_id,
@@ -1826,9 +2026,17 @@ class MBSlave(Slave):
                     unit_id=self._id,
                     function_code=fc,
                     request_type="ERROR",
-                    raw_pdu_hex=request_pdu.hex() if isinstance(request_pdu, bytes) else str(request_pdu),
+                    raw_pdu_hex=(
+                        request_pdu.hex()
+                        if isinstance(request_pdu, bytes)
+                        else str(request_pdu)
+                    ),
                     response_pdu_hex=err_resp.hex(),
-                    extra={"error": f"ModbusError: {e}", "is_error": True, "exception_code": err_code},
+                    extra={
+                        "error": f"ModbusError: {e}",
+                        "is_error": True,
+                        "exception_code": err_code,
+                    },
                 )
                 return err_resp
             except Exception as e:
@@ -1846,9 +2054,17 @@ class MBSlave(Slave):
                     unit_id=self._id,
                     function_code=fc,
                     request_type="ERROR",
-                    raw_pdu_hex=request_pdu.hex() if isinstance(request_pdu, bytes) else str(request_pdu),
+                    raw_pdu_hex=(
+                        request_pdu.hex()
+                        if isinstance(request_pdu, bytes)
+                        else str(request_pdu)
+                    ),
                     response_pdu_hex=err_resp.hex(),
-                    extra={"error": f"Exception: {e}", "is_error": True, "exception_code": err_code},
+                    extra={
+                        "error": f"Exception: {e}",
+                        "is_error": True,
+                        "exception_code": err_code,
+                    },
                 )
                 return err_resp
 
@@ -1857,7 +2073,9 @@ class MBSlave(Slave):
             if size <= 0:
                 raise InvalidArgumentError("size must be a positive number")
             if starting_address < 0:
-                raise InvalidArgumentError("starting address must be zero or positive number")
+                raise InvalidArgumentError(
+                    "starting address must be zero or positive number"
+                )
             if block_name in self._blocks:
                 raise DuplicatedKeyError("Block %s already exists. " % block_name)
             if block_type not in self._memory:
@@ -1867,13 +2085,18 @@ class MBSlave(Slave):
             for i in range(len(self._memory[block_type])):
                 block = self._memory[block_type][i]
                 if block.is_in(starting_address, size):
-                    raise OverlapModbusBlockError("Overlap block at %d size %d" % (block.starting_address, block.size))
+                    raise OverlapModbusBlockError(
+                        "Overlap block at %d size %d"
+                        % (block.starting_address, block.size)
+                    )
                 if block.starting_address > starting_address:
                     index = i
                     break
 
             self._blocks[block_name] = (block_type, starting_address)
-            self._memory[block_type].insert(index, ModbusBlockDatabusMediator(block_name, starting_address))
+            self._memory[block_type].insert(
+                index, ModbusBlockDatabusMediator(block_name, starting_address)
+            )
 
 
 @conpot_protocol
@@ -1930,9 +2153,17 @@ class ModbusServer(Server):
 
     def handle(self, sock, address):
         sock.settimeout(self.timeout)
-        session = conpot_core.get_session("modbus", address[0], address[1], sock.getsockname()[0], sock.getsockname()[1])
+        session = conpot_core.get_session(
+            "modbus",
+            address[0],
+            address[1],
+            sock.getsockname()[0],
+            sock.getsockname()[1],
+        )
         self.start_time = time.time()
-        logger.info("New Modbus connection from %s:%s. (%s)", address[0], address[1], session.id)
+        logger.info(
+            "New Modbus connection from %s:%s. (%s)", address[0], address[1], session.id
+        )
         session.add_event({"type": "NEW_CONNECTION"})
         summary_ctx = {
             "session_id": str(session.id),
@@ -1987,6 +2218,7 @@ class ModbusServer(Server):
             # AI recap of this session for the SOC/blue team (background, never blocks).
             try:
                 from conpot.protocols.modbus.ai_honeypot import trigger_session_summary
+
                 trigger_session_summary(
                     summary_ctx,
                     reason="session_closed",
