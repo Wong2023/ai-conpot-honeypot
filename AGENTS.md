@@ -479,4 +479,8 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   types. session_summary is the Beelzebub-differentiator feature the SOC
   collaborator asked for.
 
+### 2026-09-29
+- Fast-forwarded local `main` from `b789337` to `07eb50a` (`Merge pull request
+  #6 from Wong2023/codex/fix-ci-modbus-tests`) at the user's request. The pull
+  was clean; no pre-existing local changes were present.
 
