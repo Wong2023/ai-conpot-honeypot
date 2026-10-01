@@ -484,3 +484,44 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   #6 from Wong2023/codex/fix-ci-modbus-tests`) at the user's request. The pull
   was clean; no pre-existing local changes were present.
 
+
+### 2026-10-01 — Docker dashboard and dual-honeypot package
+- Work branch: codex/reproducible-dual-honeypot. User authorized a verified
+  local commit only; no push or PR creation.
+- Compose now builds the current AI checkout and unmodified upstream Original
+  Conpot at 32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044. Separate networks,
+  native JSON configs, runtime folders, and host ports isolate both producers.
+  AI service is now aiconpot; protocol source bind mounts were replaced by
+  code baked into its image. Use docker compose up -d --build after code edits.
+- Bootstrap installs data-stream mappings/retention before Logstash starts.
+  Dashboard importer automatically installs the three current bundles (44
+  objects, 8/12/15 panels) with stable IDs and explicit obsolete-object cleanup.
+  Removed the deprecated conpot_dashboards.ndjson source bundle.
+- AI security uses logs-aiconpot.security-*, Original uses logs-conpot.original-*,
+  and AI operations use metrics-aiconpot.telemetry-*. Data views and embedded
+  Vega queries use these isolated streams. The old shared security stream is
+  retained in existing Elasticsearch volumes, but excluded from SOC data views.
+- Added an explicit Docker benchmark job and stdlib host runner. Startup does
+  not seed data or generate benchmark attacks. Real paired summaries and request
+  samples feed separate metrics-conpot.benchmark* streams. The Docker job
+  does not mount the Docker socket, so resource/image/Git provenance unavailable
+  there remains unknown; use the host runner for those measurements.
+- Fixed fresh-install blockers: optional .env, secret/runtime build exclusions,
+  Linux runtime ownership initialization, non-root benchmark job, and pkg_resources
+  compatibility. The existing uv.lock omitted httpx/openai despite pyproject
+  declaring them; synchronized it and made AI builds validate/use the lock
+  with hash-checked dependency installation. Pinned Original dependency versions
+  in original-conpot/requirements.lock from the tested baseline.
+- Verification: 54 logger/HMI/ELK/bundle tests plus 9 end-to-end harness tests
+  passed in isolated containers. Fresh empty Docker volumes without an API key
+  imported all 44 objects; browser pages rendered 8/12/15 panels. Read-only
+  verify_docker_package.py confirmed every installed attribute/reference matches
+  source and the security/telemetry streams contain only their intended variant.
+  Import reruns were idempotent. Both variants passed Modbus and S7 negotiation
+  with 100% valid responses in the final 20-request-per-condition smoke run;
+  measured summaries/samples reached Elasticsearch without indexing errors.
+- Applied the package to the normal aihoneypot stack preserving its volumes and
+  runtime logs. Both honeypots, ES and Kibana are healthy; bootstrap/import exit 0.
+  Native HTTP probes returned 200 for both producers; AI HMI state API returned
+  successfully. New clones reproduce panels but start with their own telemetry.
+  API-key-enabled hosted inference was not exercised during smoke verification.

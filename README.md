@@ -21,12 +21,40 @@ The FAQ is [here](https://conpot.readthedocs.io/en/latest/faq.html).
 
 ### Quickstart
 
-    python setup_honeypot.py    # wizard: asks for your OpenAI API key and model
-    docker compose up -d        # builds and starts the honeypot
-    python test_modbus.py       # optional: end-to-end Modbus self-test
+    docker compose up -d --build
 
-Then open http://localhost:8080 for the HMI dashboard and watch
-`docker compose logs -f` for attacker activity and AI comments.
+Requires Docker Engine / Docker Desktop with Compose 2.24 or newer, Internet
+access for the first build, and about 4 GB of RAM available to Docker. This
+builds this checkout's AI honeypot and the Original Conpot baseline pinned to
+upstream commit `32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044`, then starts both
+with Elasticsearch, Logstash, and Kibana 8.17.0. Bootstrap jobs install the
+data mappings and all three version-controlled dashboards automatically.
+
+Open http://localhost:5601 and select Dashboards:
+
+- **AiConpot - SOC Operations**: the modified AI honeypot's logs and telemetry.
+- **Original Conpot - SOC Operations**: the pinned original honeypot's logs.
+- **Original Conpot vs AiConpot - Benchmark**: controlled paired measurements.
+
+The layouts, panels, searches, and data views reproduce the packaged dashboards.
+A new installation starts with its own telemetry, not this machine's historical
+events. The benchmark dashboard is initially empty; generate real measurements
+using `docker compose run --rm --build benchmark --requests 100 --concurrency 2`.
+That job needs no host Python and does not sample Docker resource usage. See
+[BENCHMARKING.md](BENCHMARKING.md) for controlled trials and host resource sampling.
+
+The AI HMI is at http://localhost:8080. AI Modbus/S7 ports are 5020/102;
+Original Modbus/S7 ports are 5021/1102 (its stock HTTP decoy is on 8081).
+Watch `docker compose logs -f aiconpot conpot-original` for activity. Startup
+can take several minutes. The completed bootstrap jobs exiting with code 0
+is normal. See [ELK_GUIDE.md](ELK_GUIDE.md) for verification and troubleshooting.
+
+An API key is optional: without `.env`, the modified honeypot runs its local
+physics and cached protocol responses. For LLM replies, run
+`python setup_honeypot.py` or create `.env` with the provider settings before
+startup; after changing it, recreate `aiconpot`. Secrets and runtime logs are
+excluded from Git and Docker build contexts. To run only the honeypots, use
+`docker compose up -d --build aiconpot conpot-original`.
 
 This fork extends the Modbus honeypot with an AI-driven physical process
 simulation of an industrial boiler (temperature, steam pressure, water level
@@ -41,5 +69,5 @@ and two pumps).
   `STATE_FILE_PATH` environment variable).
 - An HMI-style live dashboard is served on container port `9999`
   (mapped to `http://localhost:8080` by `docker-compose.yml`).
-- `OPENAI_API_KEY` must be set (via the wizard or a hand-written `.env` file,
-  which is gitignored). `AI_MODEL` is optional and defaults to `gpt-4o-mini`.
+- `OPENAI_API_KEY` enables hosted AI (via the wizard or a hand-written `.env`
+  file, which is gitignored). `AI_MODEL` defaults to `gpt-4o-mini`.

@@ -35,8 +35,17 @@ class TestDockerComposeConfiguration(unittest.TestCase):
             self.content = f.read()
 
     def test_required_services_present(self):
-        """Verify all 4 core services are declared."""
-        for service in ["conpot:", "elasticsearch:", "logstash:", "kibana:"]:
+        """Verify producers, indexing, and automatic bootstrap are declared."""
+        for service in (
+            "  aiconpot:",
+            "  conpot-original:",
+            "  elasticsearch:",
+            "  logstash:",
+            "  kibana:",
+            "  elastic-bootstrap:",
+            "  dashboard-importer:",
+            "  data-init:",
+        ):
             self.assertIn(
                 service,
                 self.content,
@@ -48,22 +57,25 @@ class TestDockerComposeConfiguration(unittest.TestCase):
         self.assertIn(
             "docker.elastic.co/elasticsearch/elasticsearch:8.17.0", self.content
         )
-        self.assertIn("discovery.type=single-node", self.content)
-        self.assertIn("xpack.security.enabled=false", self.content)
-        self.assertIn("ES_JAVA_OPTS=-Xms512m -Xmx512m", self.content)
+        self.assertIn("discovery.type: single-node", self.content)
+        self.assertIn('xpack.security.enabled: "false"', self.content)
+        self.assertIn("ES_JAVA_OPTS: -Xms512m -Xmx512m", self.content)
         self.assertIn("es_data:/usr/share/elasticsearch/data", self.content)
-        self.assertIn('"127.0.0.1:9200:9200"', self.content)
+        self.assertIn("127.0.0.1:${ELASTICSEARCH_PORT:-9200}:9200", self.content)
         self.assertIn("http://localhost:9200/_cluster/health", self.content)
 
     def test_logstash_configuration(self):
         """Verify Logstash 8.17.0 volume mounts, dependency on healthy ES, and memory."""
         self.assertIn("docker.elastic.co/logstash/logstash:8.17.0", self.content)
-        self.assertIn("ELASTICSEARCH_HOSTS=http://elasticsearch:9200", self.content)
-        self.assertIn("LS_JAVA_OPTS=-Xms256m -Xmx256m", self.content)
+        self.assertIn("ELASTICSEARCH_HOSTS: http://elasticsearch:9200", self.content)
+        self.assertIn("LS_JAVA_OPTS: -Xms256m -Xmx256m", self.content)
         self.assertIn(
             "./logstash/pipeline:/usr/share/logstash/pipeline:ro", self.content
         )
-        self.assertIn("./logstash/config:/usr/share/logstash/config:ro", self.content)
+        self.assertIn(
+            "./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro",
+            self.content,
+        )
         self.assertIn("./data:/usr/share/logstash/ingest:ro", self.content)
         self.assertIn("logstash_sincedb:/usr/share/logstash/data", self.content)
         self.assertIn("condition: service_healthy", self.content)
@@ -71,13 +83,15 @@ class TestDockerComposeConfiguration(unittest.TestCase):
     def test_kibana_configuration(self):
         """Verify Kibana 8.17.0 port 5601, healthcheck, and ES connectivity."""
         self.assertIn("docker.elastic.co/kibana/kibana:8.17.0", self.content)
-        self.assertIn("SERVER_NAME=conpot-kibana", self.content)
-        self.assertIn('"127.0.0.1:5601:5601"', self.content)
+        self.assertIn("SERVER_NAME: conpot-kibana", self.content)
+        self.assertIn("127.0.0.1:${KIBANA_PORT:-5601}:5601", self.content)
         self.assertIn("http://localhost:5601/api/status", self.content)
 
     def test_conpot_volumes_and_networks(self):
         """Verify conpot service maintains unified_logger and data mounts."""
-        self.assertIn("./conpot/core/unified_logger.py", self.content)
+        self.assertIn("./config/aiconpot.cfg:/etc/conpot/aiconpot.cfg:ro", self.content)
+        self.assertIn("./data/original:/data", self.content)
+        self.assertIn("required: false", self.content)
         self.assertIn("./data:/data", self.content)
         self.assertIn("conpot-elk-net", self.content)
 
@@ -152,7 +166,7 @@ class TestElasticsearchIndexTemplate(unittest.TestCase):
         self.assertEqual(plant_props.get("feed_pump", {}).get("type"), "boolean")
         observation_props = props.get("plant_observation", {}).get("properties", {})
         self.assertEqual(observation_props.get("reason", {}).get("type"), "keyword")
-        self.assertEqual(observation_props.get("sequence", {}).get("type"), "integer")
+        self.assertEqual(observation_props.get("sequence", {}).get("type"), "long")
 
         with (
             open(self.template_path, "rb") as source,
@@ -193,7 +207,7 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
         self.assertIn("input {", self.conf)
         self.assertIn("/usr/share/logstash/ingest/conpot_events.json", self.conf)
         self.assertIn("/usr/share/logstash/data/.sincedb", self.conf)
-        self.assertIn('codec => "json"', self.conf)
+        self.assertIn("codec => json { ecs_compatibility => disabled }", self.conf)
 
         # Filter assertions
         self.assertIn("filter {", self.conf)
@@ -219,8 +233,10 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
         self.assertIn(
             'hosts => ["${ELASTICSEARCH_HOSTS:http://elasticsearch:9200}"]', self.conf
         )
-        self.assertIn('index => "conpot-events-%{+YYYY.MM.dd}"', self.conf)
-        self.assertIn('template_name => "conpot-events"', self.conf)
+        self.assertIn('data_stream_dataset => "aiconpot.security"', self.conf)
+        self.assertIn('data_stream_dataset => "conpot.original"', self.conf)
+        self.assertIn('data_stream_dataset => "aiconpot.telemetry"', self.conf)
+        self.assertIn('data_stream_dataset => "conpot.benchmark"', self.conf)
 
     def test_logstash_yml_settings(self):
         """Verify pipeline settings in logstash.yml."""
@@ -229,92 +245,106 @@ class TestLogstashPipelineConfiguration(unittest.TestCase):
 
 
 class TestKibanaDashboardsSavedObjects(unittest.TestCase):
-    """Verifies Kibana dashboards and visualizations in conpot_dashboards.ndjson."""
+    """Verifies the current three-dashboard Kibana saved-object suite."""
 
     def setUp(self):
-        self.ndjson_path = os.path.join(
-            PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson"
-        )
-        self.assertTrue(
-            os.path.exists(self.ndjson_path), "conpot_dashboards.ndjson must exist"
-        )
-
-        self.objects = []
-        with open(self.ndjson_path, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    self.objects.append(json.loads(line))
+        self.paths = {
+            "ai": os.path.join(
+                PROJECT_ROOT, "kibana", "dashboards", "aiconpot_soc.ndjson"
+            ),
+            "original": os.path.join(
+                PROJECT_ROOT, "kibana", "dashboards", "original_conpot_soc.ndjson"
+            ),
+            "benchmark": os.path.join(
+                PROJECT_ROOT, "kibana", "dashboards", "comparative_benchmark.ndjson"
+            ),
+        }
+        self.bundles = {}
+        for name, path in self.paths.items():
+            self.assertTrue(os.path.exists(path), f"{name} dashboard bundle must exist")
+            with open(path, "r", encoding="utf-8") as handle:
+                self.bundles[name] = [
+                    json.loads(line) for line in handle if line.strip()
+                ]
 
     def test_ndjson_valid_json_lines(self):
         """Verify all lines in ndjson are valid JSON objects."""
-        self.assertGreater(
-            len(self.objects), 5, "NDJSON must contain multiple saved objects"
-        )
+        for objects in self.bundles.values():
+            self.assertGreater(
+                len(objects), 5, "NDJSON must contain multiple saved objects"
+            )
 
     def test_index_pattern_present(self):
         """Verify Data View / Index Pattern object."""
-        index_patterns = [o for o in self.objects if o.get("type") == "index-pattern"]
-        self.assertTrue(len(index_patterns) >= 1)
-        ip = index_patterns[0]
-        self.assertEqual(ip.get("id"), "conpot-events-view")
-        self.assertEqual(ip.get("attributes", {}).get("title"), "conpot-events-*")
-        self.assertEqual(ip.get("attributes", {}).get("timeFieldName"), "@timestamp")
+        for objects in self.bundles.values():
+            index_patterns = [o for o in objects if o.get("type") == "index-pattern"]
+            self.assertGreaterEqual(len(index_patterns), 1)
+            self.assertTrue(
+                all(
+                    ip.get("attributes", {}).get("timeFieldName") == "@timestamp"
+                    for ip in index_patterns
+                )
+            )
 
     def test_three_core_dashboards_present(self):
-        """Verify all 3 required analytical dashboards exist with correct metadata."""
-        dashboards = {
-            o.get("id"): o for o in self.objects if o.get("type") == "dashboard"
+        """Verify each suite bundle contains its intended dashboard."""
+        expected = {
+            "ai": ("conpot-dashboard-aiconpot-soc", "AiConpot - SOC Operations"),
+            "original": (
+                "conpot-dashboard-original-soc",
+                "Original Conpot - SOC Operations",
+            ),
+            "benchmark": (
+                "conpot-dashboard-comparative-benchmark",
+                "Original Conpot vs AiConpot - Benchmark",
+            ),
         }
-
-        # Dashboard 1
-        self.assertIn("conpot-dashboard-threat-intel", dashboards)
-        d1 = dashboards["conpot-dashboard-threat-intel"]
-        self.assertIn("Threat Intelligence", d1.get("attributes", {}).get("title", ""))
-
-        # Dashboard 2
-        self.assertIn("conpot-dashboard-ics-analytics", dashboards)
-        d2 = dashboards["conpot-dashboard-ics-analytics"]
-        self.assertIn(
-            "ICS Protocol & Attack Analytics", d2.get("attributes", {}).get("title", "")
-        )
-
-        # Dashboard 3
-        self.assertIn("conpot-dashboard-ai-telemetry", dashboards)
-        d3 = dashboards["conpot-dashboard-ai-telemetry"]
-        self.assertIn(
-            "AI Physics Simulation & SCADA Telemetry",
-            d3.get("attributes", {}).get("title", ""),
-        )
+        for name, (dashboard_id, title) in expected.items():
+            dashboards = {
+                o.get("id"): o
+                for o in self.bundles[name]
+                if o.get("type") == "dashboard"
+            }
+            self.assertEqual(
+                dashboards[dashboard_id].get("attributes", {}).get("title"), title
+            )
 
     def test_visualizations_and_searches_integrity(self):
-        """Verify referenced panels and visualizations exist."""
-        vis_ids = {
-            o.get("id")
-            for o in self.objects
-            if o.get("type") in ("visualization", "search")
+        """Verify every panel reference resolves within its own bundle."""
+        for objects in self.bundles.values():
+            by_key = {(obj["type"], obj["id"]) for obj in objects}
+            for obj in objects:
+                for reference in obj.get("references", []):
+                    self.assertIn((reference["type"], reference["id"]), by_key)
+
+    def test_soc_sources_are_isolated_in_data_views_and_vega(self):
+        """A panel cannot silently query the other producer's old shared stream."""
+        for name, forbidden in (
+            (
+                "ai",
+                ("logs-conpot.security-", "logs-conpot.original-", "conpot-events-*"),
+            ),
+            (
+                "original",
+                (
+                    "logs-conpot.security-",
+                    "logs-aiconpot.",
+                    "metrics-aiconpot.",
+                    "conpot-events-*",
+                ),
+            ),
+        ):
+            encoded = json.dumps(self.bundles[name])
+            for pattern in forbidden:
+                self.assertNotIn(pattern, encoded)
+        views = {
+            obj["id"]: obj["attributes"]["title"]
+            for bundle in self.bundles.values()
+            for obj in bundle
+            if obj["type"] == "index-pattern"
         }
-        expected_visualizations = {
-            "vis-threat-geo-map",
-            "vis-top-attackers",
-            "vis-protocol-dist",
-            "vis-attack-timeline",
-            "vis-session-table",
-            "vis-modbus-fc-dist",
-            "vis-register-access-heatmap",
-            "vis-hacker-actions-timeline",
-            "vis-s7-modbus-ratio",
-            "vis-boiler-physics-timeseries",
-            "vis-ai-latency-histogram",
-            "vis-llm-token-metrics",
-            "vis-ai-engineer-feed",
-        }
-        for v_id in expected_visualizations:
-            self.assertIn(
-                v_id,
-                vis_ids,
-                f"Required visualization '{v_id}' not found in saved objects",
-            )
+        self.assertEqual(views["aiconpot-events-view"], "logs-aiconpot.security-*")
+        self.assertEqual(views["conpot-events-view"], "logs-conpot.original-*")
 
 
 class TestKibanaImportScript(unittest.TestCase):
@@ -354,7 +384,7 @@ class TestKibanaImportScript(unittest.TestCase):
         mock_urlopen.return_value.__enter__.return_value = mock_resp
 
         ndjson_path = os.path.join(
-            PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson"
+            PROJECT_ROOT, "kibana", "dashboards", "aiconpot_soc.ndjson"
         )
         res = import_saved_objects("http://localhost:5601", ndjson_path)
         self.assertTrue(res.get("success"))
@@ -386,7 +416,9 @@ class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):
         )
         with open(template_path, "r", encoding="utf-8") as f:
             self.template = json.load(f)
-        self.props = self.template.get("mappings", {}).get("properties", {})
+        self.props = (
+            self.template.get("template", {}).get("mappings", {}).get("properties", {})
+        )
 
     def test_modbus_event_schema_alignment(self):
         """Verify Modbus write attack event keys align with template properties."""

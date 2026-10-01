@@ -4,8 +4,13 @@ import json
 import unittest
 from pathlib import Path
 
+from kibana.import_dashboards import OBSOLETE_SAVED_OBJECTS
+
 BUNDLE = Path(__file__).parent / "dashboards" / "aiconpot_soc.ndjson"
-EXISTING_BUNDLE = Path(__file__).parent / "dashboards" / "conpot_dashboards.ndjson"
+OTHER_BUNDLES = (
+    Path(__file__).parent / "dashboards" / "original_conpot_soc.ndjson",
+    Path(__file__).parent / "dashboards" / "comparative_benchmark.ndjson",
+)
 
 
 class TestAiConpotSocBundle(unittest.TestCase):
@@ -19,14 +24,14 @@ class TestAiConpotSocBundle(unittest.TestCase):
     def test_saved_objects_have_unique_ids_and_resolved_references(self):
         self.assertEqual(len(self.objects), 13)
         self.assertEqual(len(self.objects), len(self.by_key))
-        existing = {
+        other_objects = {
             (obj["type"], obj["id"])
-            for obj in (
-                json.loads(line)
-                for line in EXISTING_BUNDLE.read_text(encoding="utf-8").splitlines()
-            )
+            for bundle in OTHER_BUNDLES
+            for line in bundle.read_text(encoding="utf-8").splitlines()
+            if line
+            for obj in (json.loads(line),)
         }
-        self.assertFalse(existing.intersection(self.by_key))
+        self.assertFalse(other_objects.intersection(self.by_key))
         for obj in self.objects:
             for ref in obj.get("references", []):
                 self.assertIn((ref["type"], ref["id"]), self.by_key)
@@ -52,6 +57,17 @@ class TestAiConpotSocBundle(unittest.TestCase):
             obj = self.by_key[("visualization", object_id)]
             state = json.loads(obj["attributes"]["visState"])
             self.assertEqual(state["aggs"][0]["params"]["customLabel"], "Request rows")
+
+    def test_cleanup_never_targets_a_current_saved_object(self):
+        current_objects = set(self.by_key)
+        for bundle in OTHER_BUNDLES:
+            current_objects.update(
+                (obj["type"], obj["id"])
+                for line in bundle.read_text(encoding="utf-8").splitlines()
+                if line
+                for obj in (json.loads(line),)
+            )
+        self.assertFalse(current_objects.intersection(OBSOLETE_SAVED_OBJECTS))
 
 
 if __name__ == "__main__":
