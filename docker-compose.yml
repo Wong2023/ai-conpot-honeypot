@@ -135,6 +135,8 @@ services:
       - /data/benchmark_results.json
       - --sample-output
       - /data/benchmark_samples.json
+      - --original-ref
+      - "${UPSTREAM_CONPOT_REF:-32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044}"
       - --no-resource-sampling
     volumes:
       - ./data/benchmark:/data

@@ -160,13 +160,13 @@ tests, operator review, actual billing and a deployment/control checklist.
 Dashboards do not establish deception, adversarial robustness or compliance by
 themselves. Advanced statistics remain in stored documents, not extra dashboards.
 
-For layout review, run `python kibana/seed_mock_data.py --dashboards-only`, then
-replace the benchmark KQL with `benchmark.synthetic: true`. This refreshes only
-versioned demo events and the 24 summary rows in `mock-suite-v1`; it does not
-create entity-summary or request-sample preview indices. The Demo rows card
-makes synthetic results visible. Restore `false` before collecting/exporting
-research evidence. Generated data stays in local Elasticsearch and ignored
-runtime files; the NDJSON dashboard bundles contain definitions only.
+No synthetic-data seeder is packaged. To review populated layouts, run a small
+real benchmark using the Docker job above. The Demo rows card identifies any
+historical synthetic results in an existing Elasticsearch volume; the default
+`benchmark.synthetic: false` filter excludes them. Keep that filter when
+collecting/exporting research evidence. Measured data stays in local
+Elasticsearch and ignored runtime files; the NDJSON dashboard bundles contain
+definitions only.
 
 ## Remaining experiment modules
 

@@ -46,6 +46,9 @@ def verify(args):
         "/api/saved_objects/_bulk_get",
         [{"type": kind, "id": object_id} for kind, object_id in expected_objects],
     )["saved_objects"]
+    assert {(obj["type"], obj["id"]) for obj in installed} == set(
+        expected_objects
+    ), "Incomplete saved-object verification response"
     for obj in installed:
         key = (obj["type"], obj["id"])
         assert "error" not in obj, f"Missing saved object: {key}"
@@ -115,6 +118,46 @@ def verify(args):
         }
         assert variants == {"ai", "original"}, "Missing real paired benchmark results"
         print("PASS: measured benchmark summaries from both variants.")
+
+        # Vega searches go straight to Elasticsearch, bypassing data-view
+        # runtime fields. Exercise their real aggregations, not just imports.
+        checked = 0
+        for obj in expected_objects.values():
+            if obj["type"] != "visualization" or not obj["id"].startswith("bench-"):
+                continue
+            state = json.loads(obj["attributes"]["visState"])
+            if state["type"] != "vega":
+                continue
+            for dataset in json.loads(state["params"]["spec"]).get("data", []):
+                url = dataset.get("url", {})
+                body = url.get("body", {})
+                if "conditions" not in body.get("aggs", {}):
+                    continue
+                # Resolve the dashboard context to real measured records for
+                # this read-only check; keep the chart's exact aggregations.
+                result = request(
+                    args.es_url,
+                    f"/{url['index']}/_search",
+                    {
+                        "size": 0,
+                        "query": {"term": {"benchmark.synthetic": False}},
+                        "aggs": body["aggs"],
+                        "runtime_mappings": body.get("runtime_mappings", {}),
+                    },
+                )
+                buckets = result["aggregations"]["conditions"]["buckets"]
+                assert buckets, f"Empty benchmark comparison: {obj['id']}"
+                if obj["id"] not in {"bench-cpu-compare", "bench-memory-compare"}:
+                    assert any(
+                        variant["mean"]["value"] is not None
+                        for condition in buckets
+                        for variant in condition["variants"]["buckets"]
+                    ), f"Missing measured chart values: {obj['id']}"
+                checked += 1
+        assert checked == 6, "Missing benchmark comparison charts"
+        print(
+            "PASS: all six benchmark comparison aggregations execute with real conditions."
+        )
 
 
 def main():

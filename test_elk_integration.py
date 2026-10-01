@@ -379,7 +379,7 @@ class TestKibanaImportScript(unittest.TestCase):
         mock_resp = MagicMock()
         mock_resp.status = 200
         mock_resp.read.return_value = json.dumps(
-            {"success": True, "successCount": 17, "errors": []}
+            {"success": True, "successCount": 13, "errors": []}
         ).encode("utf-8")
         mock_urlopen.return_value.__enter__.return_value = mock_resp
 
@@ -388,7 +388,7 @@ class TestKibanaImportScript(unittest.TestCase):
         )
         res = import_saved_objects("http://localhost:5601", ndjson_path)
         self.assertTrue(res.get("success"))
-        self.assertEqual(res.get("successCount"), 17)
+        self.assertEqual(res.get("successCount"), 13)
 
 
 class TestEventSchemaAlignmentWithTemplate(unittest.TestCase):

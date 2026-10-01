@@ -69,6 +69,64 @@ class TestAiConpotSocBundle(unittest.TestCase):
             )
         self.assertFalse(current_objects.intersection(OBSOLETE_SAVED_OBJECTS))
 
+    def test_direct_benchmark_charts_include_runtime_condition(self):
+        objects = [
+            json.loads(line)
+            for line in OTHER_BUNDLES[1].read_text(encoding="utf-8").splitlines()
+            if line
+        ]
+        view = next(obj for obj in objects if obj["id"] == "conpot-benchmarks-view")
+        condition = json.loads(view["attributes"]["runtimeFieldMap"])[
+            "benchmark.condition"
+        ]
+        checked = 0
+        for obj in objects:
+            if obj["type"] != "visualization":
+                continue
+            state = json.loads(obj["attributes"]["visState"])
+            if state["type"] != "vega":
+                continue
+            spec = json.loads(state["params"]["spec"])
+            for dataset in spec.get("data", []):
+                body = dataset.get("url", {}).get("body", {})
+                if "benchmark.condition" not in json.dumps(body.get("aggs", {})):
+                    continue
+                # Direct Vega searches bypass data-view runtime fields.
+                self.assertEqual(
+                    body.get("runtime_mappings", {}).get("benchmark.condition"),
+                    condition,
+                    obj["id"],
+                )
+                checked += 1
+        self.assertEqual(checked, 6)
+
+    def test_all_bundles_resolve_every_panel_and_dependency(self):
+        for bundle, object_count, panel_count in (
+            (BUNDLE, 13, 8),
+            (OTHER_BUNDLES[0], 14, 12),
+            (OTHER_BUNDLES[1], 17, 15),
+        ):
+            with self.subTest(bundle=bundle.name):
+                objects = [
+                    json.loads(line)
+                    for line in bundle.read_text(encoding="utf-8").splitlines()
+                    if line
+                ]
+                keys = {(obj["type"], obj["id"]) for obj in objects}
+                self.assertEqual(len(objects), object_count)
+                self.assertEqual(len(keys), object_count)
+                dashboards = [obj for obj in objects if obj["type"] == "dashboard"]
+                self.assertEqual(len(dashboards), 1)
+                dashboard = dashboards[0]
+                panels = json.loads(dashboard["attributes"]["panelsJSON"])
+                self.assertEqual(len(panels), panel_count)
+                references = {ref["name"] for ref in dashboard["references"]}
+                for panel in panels:
+                    self.assertIn(panel["panelRefName"], references)
+                for obj in objects:
+                    for ref in obj.get("references", []):
+                        self.assertIn((ref["type"], ref["id"]), keys)
+
 
 if __name__ == "__main__":
     unittest.main()
