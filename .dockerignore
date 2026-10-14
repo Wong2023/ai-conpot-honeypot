@@ -1,4 +1,5 @@
 .github
+.git
 .vscode
 .coveragerc
 .gitignore
@@ -6,8 +7,15 @@
 .travis.yaml
 .venv
 .pytest_cache
+.codex
+.env
+.env.*
+data
+junit
+htmlcov
 
 **/__pycache__
+**/*.pyc
 
 Changelog.txt
 docker-compose.xml

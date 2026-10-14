@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""
-Automated Kibana Dashboard Import Script for AiConpot.
-Polls Kibana REST API until available, then imports conpot_dashboards.ndjson.
-"""
+"""Wait for Kibana and import the bundled Conpot dashboard definitions."""
 
 import os
 import sys
@@ -11,10 +8,142 @@ import json
 import argparse
 import urllib.request
 import urllib.error
+import urllib.parse
 
 DEFAULT_KIBANA_URL = os.environ.get("KIBANA_URL", "http://localhost:5601")
 DEFAULT_NDJSON_PATH = os.path.join(
-    os.path.dirname(__file__), "dashboards", "conpot_dashboards.ndjson"
+    os.path.dirname(__file__), "dashboards", "aiconpot_soc.ndjson"
+)
+DEFAULT_DASHBOARDS_DIR = os.path.dirname(DEFAULT_NDJSON_PATH)
+BUNDLED_DASHBOARD_FILENAMES = (
+    "aiconpot_soc.ndjson",
+    "original_conpot_soc.ndjson",
+    "comparative_benchmark.ndjson",
+)
+
+# Known saved objects from the superseded four-dashboard bundle. These IDs are
+# intentionally explicit: the importer must never delete unrelated Kibana
+# content merely because it is not part of the current bundle.
+LEGACY_SAVED_OBJECTS = (
+    ("dashboard", "conpot-dashboard-ai-telemetry"),
+    ("dashboard", "conpot-dashboard-ics-analytics"),
+    ("dashboard", "conpot-dashboard-threat-intel"),
+    ("dashboard", "conpot-dashboard-unified-operations"),
+    ("search", "vis-ai-engineer-feed"),
+    ("search", "vis-session-table"),
+    ("visualization", "vis-ai-latency-histogram"),
+    ("visualization", "vis-ai-status-rate"),
+    ("visualization", "vis-attack-timeline"),
+    ("visualization", "vis-boiler-physics-timeseries"),
+    ("visualization", "vis-cache-hit-miss"),
+    ("visualization", "vis-hacker-actions-timeline"),
+    ("visualization", "vis-llm-token-metrics"),
+    ("visualization", "vis-modbus-fc-dist"),
+    ("visualization", "vis-protocol-dist"),
+    ("visualization", "vis-register-access-heatmap"),
+    ("visualization", "vis-s7-modbus-ratio"),
+    ("visualization", "vis-soc-observed-sessions"),
+    ("visualization", "vis-soc-s7-db-access"),
+    ("visualization", "vis-soc-tampering-events"),
+    ("visualization", "vis-soc-total-events"),
+    ("visualization", "vis-soc-unique-attackers"),
+    ("visualization", "vis-threat-geo-map"),
+    ("visualization", "vis-top-attackers"),
+)
+
+# Retired library objects not used by the focused three-dashboard suite.
+# Keep this list explicit so cleanup can never delete unrelated Kibana content.
+RETIRED_SAVED_OBJECTS = (
+    ("index-pattern", "conpot-benchmark-samples-view"),
+    ("index-pattern", "conpot-sessions-view"),
+    ("index-pattern", "conpot-sources-view"),
+    ("search", "ai-session-summary"),
+    ("search", "ai-source-summary"),
+    ("search", "orig-session-summary"),
+    ("search", "orig-source-summary"),
+    ("search", "bench-samples-stream"),
+    ("visualization", "ai-p95-latency"),
+    ("visualization", "ai-total-tokens"),
+    ("visualization", "ai-p95-ingest-delay"),
+    ("visualization", "ai-protocol-distribution"),
+    ("visualization", "ai-engine-status"),
+    ("visualization", "ai-cache-availability"),
+    ("visualization", "orig-total-events"),
+    ("visualization", "orig-top-asns"),
+    ("visualization", "orig-failed-events"),
+    ("visualization", "orig-event-types"),
+    ("visualization", "orig-request-outcomes"),
+    ("visualization", "orig-navigation"),
+    ("visualization", "ai-top-asns"),
+    ("visualization", "ai-navigation"),
+    ("visualization", "bench-p95"),
+    ("visualization", "bench-throughput"),
+    ("visualization", "bench-success-rate"),
+    ("visualization", "bench-validation-failures"),
+    ("visualization", "bench-p95-overhead"),
+    ("visualization", "bench-mean-overhead"),
+    ("visualization", "bench-standardized-effect"),
+    ("visualization", "bench-throughput-change"),
+    ("visualization", "bench-cpu-overhead"),
+    ("visualization", "bench-memory-overhead"),
+    ("visualization", "bench-request-samples"),
+    ("visualization", "bench-sample-p95"),
+    ("visualization", "bench-p99-compare"),
+    ("visualization", "bench-error-breakdown"),
+    ("visualization", "bench-latency-statistics"),
+    ("visualization", "bench-latency-timeline"),
+    ("visualization", "bench-sample-latency-distribution"),
+    ("visualization", "bench-sample-latency-timeline"),
+)
+
+# The separate V2 preview was folded into the AiConpot SOC. Keep every former
+# object ID explicit so an upgrade removes only that retired dashboard bundle.
+# The dashboard comes first to avoid leaving a saved dashboard with deleted
+# panel references while cleanup is in progress.
+RETIRED_AICONPOT_V2_SAVED_OBJECTS = (
+    ("dashboard", "conpot-dashboard-aiconpot-soc-v2"),
+    ("visualization", "ai-v2-live-boiler-process"),
+    ("visualization", "ai-v2-protocol-distribution"),
+    ("visualization", "ai-v2-targeted-destination-ports"),
+    ("visualization", "ai-v2-recent-activity"),
+    ("visualization", "ai-v2-live-process-and-writes"),
+    ("search", "ai-v2-recent-control-changes"),
+    ("visualization", "ai-v2-protocol-requests-over-time"),
+    ("visualization", "ai-v2-top-attackers"),
+    ("search", "ai-v2-request-evidence"),
+    ("visualization", "ai-v2-modbus-targets"),
+    ("visualization", "ai-v2-s7-targets"),
+    ("visualization", "ai-v2-serving-mode"),
+    ("index-pattern", "aiconpot-v2-events-view"),
+    ("index-pattern", "aiconpot-v2-telemetry-view"),
+)
+
+# These panels belonged only to the superseded 18-panel AiConpot SOC export.
+# The current eight-panel bundle intentionally has different layout and scope.
+RETIRED_AICONPOT_SOC_V1_SAVED_OBJECTS = (
+    ("visualization", "ai-total-events"),
+    ("visualization", "ai-unique-attackers"),
+    ("visualization", "ai-observed-sessions"),
+    ("visualization", "ai-accepted-writes"),
+    ("visualization", "ai-invalid-requests"),
+    ("visualization", "ai-ai-errors"),
+    ("visualization", "ai-cache-health"),
+    ("visualization", "ai-recent-activity"),
+)
+
+# Exact former SOC performance-card IDs; their replacement is the Benchmark page.
+RETIRED_SOC_BENCHMARK_CARDS = tuple(
+    ("visualization", f"{variant}-benchmark-{suffix}")
+    for variant in ("original", "ai")
+    for suffix in ("requests", "success-rate", "failures", "p50", "p95", "throughput")
+) + (("visualization", "ai-benchmark-validation-physics"),)
+
+OBSOLETE_SAVED_OBJECTS = (
+    LEGACY_SAVED_OBJECTS
+    + RETIRED_SAVED_OBJECTS
+    + RETIRED_AICONPOT_V2_SAVED_OBJECTS
+    + RETIRED_AICONPOT_SOC_V1_SAVED_OBJECTS
+    + RETIRED_SOC_BENCHMARK_CARDS
 )
 
 
@@ -116,15 +245,60 @@ def import_saved_objects(
         raise
 
 
+def cleanup_legacy_saved_objects(kibana_url="http://localhost:5601"):
+    """Delete only saved objects from the superseded Conpot dashboards.
+
+    Missing objects are expected on clean installations and are ignored.
+    Other dashboards, visualizations, searches, and data views are untouched.
+    """
+    deleted = 0
+    for object_type, object_id in OBSOLETE_SAVED_OBJECTS:
+        cleanup_url = (
+            f"{kibana_url.rstrip('/')}/api/saved_objects/"
+            f"{urllib.parse.quote(object_type, safe='')}/"
+            f"{urllib.parse.quote(object_id, safe='')}"
+        )
+        req = urllib.request.Request(
+            cleanup_url, headers={"kbn-xsrf": "true"}, method="DELETE"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as response:
+                response.read()
+            deleted += 1
+        except urllib.error.HTTPError as exc:
+            if exc.code != 404:
+                raise
+    print(f"[+] Removed {deleted} obsolete Conpot saved objects.")
+    return deleted
+
+
+def configure_dark_mode(kibana_url=DEFAULT_KIBANA_URL):
+    """Apply the native space theme without overwriting other Kibana settings."""
+    request = urllib.request.Request(
+        f"{kibana_url.rstrip('/')}/api/kibana/settings",
+        data=json.dumps({"changes": {"theme:darkMode": True}}).encode("utf-8"),
+        headers={"kbn-xsrf": "true", "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        result = json.loads(response.read().decode("utf-8"))
+    print("[+] Native dark theme configured for this Kibana space.")
+    return result
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Import AiConpot Kibana Dashboards")
+    parser = argparse.ArgumentParser(
+        description="Import Conpot suite Kibana dashboards"
+    )
     parser.add_argument(
         "--url",
         default=DEFAULT_KIBANA_URL,
         help="Kibana Base URL (e.g. http://localhost:5601)",
     )
     parser.add_argument(
-        "--file", default=DEFAULT_NDJSON_PATH, help="Path to saved objects NDJSON file"
+        "--file",
+        default=None,
+        help="Import one saved-objects NDJSON file instead of every bundled dashboard file",
     )
     parser.add_argument(
         "--no-wait", action="store_true", help="Do not wait for Kibana availability"
@@ -138,6 +312,16 @@ def main():
     parser.add_argument(
         "--delay", type=int, default=5, help="Delay in seconds between retries"
     )
+    parser.add_argument(
+        "--no-legacy-cleanup",
+        action="store_true",
+        help="Keep explicit retired saved objects, including the former V2 preview",
+    )
+    parser.add_argument(
+        "--dark-mode",
+        action="store_true",
+        help="Explicitly enable the native dark theme for this Kibana space",
+    )
     args = parser.parse_args()
 
     if not args.no_wait:
@@ -148,13 +332,39 @@ def main():
             sys.exit(1)
 
     try:
-        res = import_saved_objects(args.url, args.file, overwrite=True)
-        if res.get("success", False) or res.get("successCount", 0) > 0:
-            print("[SUCCESS] Dashboards successfully deployed to Kibana.")
-            sys.exit(0)
-        else:
-            print("[!] Import completed with unexpected response:", res)
-            sys.exit(1)
+        files = (
+            [args.file]
+            if args.file
+            else [
+                os.path.join(DEFAULT_DASHBOARDS_DIR, filename)
+                for filename in BUNDLED_DASHBOARD_FILENAMES
+            ]
+        )
+        if not files:
+            raise FileNotFoundError(
+                f"No saved-object NDJSON files found in {DEFAULT_DASHBOARDS_DIR}"
+            )
+
+        total_imported = 0
+        for ndjson_path in files:
+            print(f"[*] Importing {os.path.basename(ndjson_path)}...")
+            res = import_saved_objects(args.url, ndjson_path, overwrite=True)
+            if not res.get("success", False) or res.get("errors"):
+                print("[!] Import completed with unexpected response:", res)
+                sys.exit(1)
+            total_imported += res.get("successCount", 0)
+
+        if not args.file and not args.no_legacy_cleanup:
+            cleanup_legacy_saved_objects(args.url)
+
+        if args.dark_mode:
+            configure_dark_mode(args.url)
+
+        print(
+            f"[SUCCESS] Dashboards successfully deployed to Kibana "
+            f"({total_imported} saved objects)."
+        )
+        sys.exit(0)
     except Exception as e:
         print(f"[FATAL] Import failed: {e}")
         sys.exit(1)

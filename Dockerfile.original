@@ -1,0 +1,53 @@
+# Reproducible stock-Conpot baseline used by the thesis comparison.
+# The ref is pinned so a later upstream change cannot silently alter results.
+ARG UPSTREAM_CONPOT_REF=32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044
+
+FROM python:3.12 AS conpot-builder
+ARG UPSTREAM_CONPOT_REF
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    git \
+    libffi-dev \
+    libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/conpot
+RUN git init \
+    && git remote add origin https://github.com/mushorg/conpot.git \
+    && git fetch --depth 1 origin "${UPSTREAM_CONPOT_REF}" \
+    && git checkout --detach FETCH_HEAD \
+    && test "$(git rev-parse HEAD)" = "${UPSTREAM_CONPOT_REF}"
+
+# pyfilesystem2 still imports pkg_resources; keep its compatibility shim.
+COPY original-conpot/requirements.lock /tmp/original-requirements.lock
+RUN pip3 install --no-cache-dir uv==0.12.21 \
+    && uv pip install --system --no-cache --constraint /tmp/original-requirements.lock .
+
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libffi-dev \
+    libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN adduser --disabled-password --gecos "" conpot \
+    && mkdir -p /data /etc/conpot /tmp/conpot /var/log/conpot \
+    /usr/local/lib/python3.12/site-packages/conpot/tests/data/data_temp_fs/ftp \
+    /usr/local/lib/python3.12/site-packages/conpot/tests/data/data_temp_fs/tftp \
+    && chown -R conpot:conpot /data /tmp/conpot /var/log/conpot
+
+COPY --from=conpot-builder /usr/local/lib/python3.12/ /usr/local/lib/python3.12/
+COPY --from=conpot-builder /usr/local/bin/ /usr/local/bin/
+COPY original-conpot/conpot.cfg /etc/conpot/conpot.cfg
+
+# Do not inherit workstation proxy variables inside the decoy process.
+RUN echo "import os; [os.environ.pop(k, None) for k in ['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY']]" > /usr/local/lib/python3.12/site-packages/sitecustomize.py
+
+WORKDIR /home/conpot
+USER conpot
+ENV PATH=$PATH:/home/conpot/.local/bin
+ENV USER=conpot
+
+ENTRYPOINT ["conpot"]
+CMD ["--template", "default", "--config", "/etc/conpot/conpot.cfg", "--logfile", "/data/original_conpot.log", "--temp_dir", "/tmp/conpot"]
