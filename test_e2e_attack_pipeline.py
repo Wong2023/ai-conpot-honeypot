@@ -418,7 +418,8 @@ class TestE2EAttackPipeline(unittest.TestCase):
         with open(template_path, "r", encoding="utf-8") as f:
             template = json.load(f)
 
-        props = template.get("mappings", {}).get("properties", {})
+        props = template.get("template", {}).get("mappings", {}).get("properties", {})
+        self.assertEqual(props["session_id"]["type"], "keyword")
         events = self.harness.read_logged_events()
         self.assertGreater(
             len(events),
@@ -439,7 +440,10 @@ class TestE2EAttackPipeline(unittest.TestCase):
             # 2. session_id and event_type
             self.assertIn("session_id", ev)
             self.assertIn("event_type", ev)
-            self.assertIsInstance(ev["session_id"], str)
+            # Background plant observations have no attacker session. A null
+            # keyword is valid in Elasticsearch and must stay unattributed.
+            if ev["session_id"] is not None:
+                self.assertIsInstance(ev["session_id"], str)
             self.assertIsInstance(ev["event_type"], str)
 
             # 3. Network and source/dest IPs
@@ -521,22 +525,20 @@ class TestE2EAttackPipeline(unittest.TestCase):
         self.assertIn("elasticsearch {", ls_content)
 
         # 2. Kibana saved objects check
-        kibana_ndjson_path = os.path.join(
-            PROJECT_ROOT, "kibana", "dashboards", "conpot_dashboards.ndjson"
-        )
-        self.assertTrue(os.path.exists(kibana_ndjson_path))
-
-        objects = []
-        with open(kibana_ndjson_path, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    objects.append(json.loads(line))
-
-        dashboards = {o["id"] for o in objects if o.get("type") == "dashboard"}
-        self.assertIn("conpot-dashboard-threat-intel", dashboards)
-        self.assertIn("conpot-dashboard-ics-analytics", dashboards)
-        self.assertIn("conpot-dashboard-ai-telemetry", dashboards)
+        dashboard_files = {
+            "aiconpot_soc.ndjson": "conpot-dashboard-aiconpot-soc",
+            "original_conpot_soc.ndjson": "conpot-dashboard-original-soc",
+            "comparative_benchmark.ndjson": "conpot-dashboard-comparative-benchmark",
+        }
+        for filename, dashboard_id in dashboard_files.items():
+            path = os.path.join(PROJECT_ROOT, "kibana", "dashboards", filename)
+            self.assertTrue(os.path.exists(path))
+            with open(path, "r", encoding="utf-8") as handle:
+                objects = [json.loads(line) for line in handle if line.strip()]
+            self.assertIn(
+                dashboard_id,
+                {obj["id"] for obj in objects if obj.get("type") == "dashboard"},
+            )
 
 
 def run_e2e_cli(

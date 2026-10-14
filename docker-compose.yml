@@ -1,62 +1,180 @@
+# Keep the historical project identity so upgrades reuse the existing ES volumes.
+name: aihoneypot
+
 services:
-  conpot:
-    build: ./
-    container_name: conpot-honeypot
-    ports:
-      - "8080:9999" # HMI dashboard, HTTP
-      - "102:10201" # S7Comm
-      - "5020:5020" # Modbus (exposed on 5020 instead of 502)
-      - "161:16100/udp" # SNMP
-      - "47808:47808/udp" # Bacnet
-      - "623:6230/udp" # IPMI
-      - "21:2121" # FTP
-      - "69:6969/udp" # TFTP
-      - "44818:44818" # EN/IP
-    env_file:
-      - .env
-    environment:
-      - http_proxy=""
-      - https_proxy=""
-      - HTTP_PROXY=""
-      - HTTPS_PROXY=""
-      - all_proxy=""
-      - ALL_PROXY=""
-    restart: always
+  data-init:
+    image: python:3.12-alpine
+    # Bind mounts can be root-owned on Linux. Prepare only our runtime folders.
+    entrypoint: ["python", "-c"]
+    command:
+      - "import os; dirs=['/data','/data/original','/data/benchmark']; [os.makedirs(p, exist_ok=True) for p in dirs]; files=['/data/factory_state.json','/data/conpot_events.json','/data/aiconpot_native.json','/data/aiconpot.log','/data/original/original_conpot.json','/data/original/original_conpot.log','/data/benchmark/benchmark_results.json','/data/benchmark/benchmark_samples.json']; [os.chown(p, 1000, 1000) for p in dirs+files if os.path.exists(p)]"
     volumes:
-      - ./conpot/protocols/modbus/ai_honeypot.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/ai_honeypot.py
-      - ./conpot/protocols/modbus/slave.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/slave.py
-      - ./conpot/protocols/modbus/slave_db.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/slave_db.py
-      - ./conpot/protocols/modbus/modbus_server.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/modbus/modbus_server.py
-      - ./conpot/protocols/s7comm/s7.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/s7comm/s7.py
-      - ./conpot/protocols/s7comm/s7_server.py:/usr/local/lib/python3.12/site-packages/conpot/protocols/s7comm/s7_server.py
-      - ./conpot/core/unified_logger.py:/usr/local/lib/python3.12/site-packages/conpot/core/unified_logger.py
-      # Persistent plant state & event logs: ./data on the host is mounted to /data in the container
       - ./data:/data
+    network_mode: none
+    restart: "no"
+
+  aiconpot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aiconpot-honeypot
+    ports:
+      # Keep the unauthenticated HMI on the management interface by default.
+      - "${AICONPOT_HMI_BIND_ADDRESS:-127.0.0.1}:${AICONPOT_HMI_PORT:-8080}:9999"
+      - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_S7_PORT:-102}:10201"
+      - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_MODBUS_PORT:-5020}:5020"
+      - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_SNMP_PORT:-161}:16100/udp"
+      - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_BACNET_PORT:-47808}:47808/udp"
+      - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_IPMI_PORT:-623}:6230/udp"
+      # A high laptop default avoids common host FTP-service conflicts. A
+      # dedicated sensor can explicitly set AICONPOT_FTP_PORT=21.
+      - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_FTP_PORT:-2120}:2121"
+      - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_TFTP_PORT:-69}:6969/udp"
+      - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_ENIP_PORT:-44818}:44818"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      http_proxy: ""
+      https_proxy: ""
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      all_proxy: ""
+      ALL_PROXY: ""
+    command:
+      - --template
+      - default
+      - --config
+      - /etc/conpot/aiconpot.cfg
+      - --logfile
+      - /data/aiconpot.log
+      - --temp_dir
+      - /tmp
+    volumes:
+      - ./data:/data
+      - ./config/aiconpot.cfg:/etc/conpot/aiconpot.cfg:ro
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+    healthcheck:
+      # Process-only check: probing honeypot sockets would create synthetic attacks.
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 8
+      start_period: 45s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
+<<<<<<< HEAD
       - conpot-elk-net
     extra_hosts:
       - "host.docker.internal:host-gateway" #added
+=======
+      - aiconpot-net
+
+  conpot-original:
+    build:
+      context: .
+      dockerfile: Dockerfile.original
+      args:
+        UPSTREAM_CONPOT_REF: ${UPSTREAM_CONPOT_REF:-32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044}
+    container_name: conpot-original
+    ports:
+      - "${ORIGINAL_CONPOT_BIND_ADDRESS:-0.0.0.0}:${ORIGINAL_HTTP_PORT:-8081}:8800"
+      - "${ORIGINAL_CONPOT_BIND_ADDRESS:-0.0.0.0}:${ORIGINAL_S7_PORT:-1102}:10201"
+      - "${ORIGINAL_CONPOT_BIND_ADDRESS:-0.0.0.0}:${ORIGINAL_MODBUS_PORT:-5021}:5020"
+      - "${ORIGINAL_CONPOT_BIND_ADDRESS:-0.0.0.0}:${ORIGINAL_SNMP_PORT:-1161}:16100/udp"
+      - "${ORIGINAL_CONPOT_BIND_ADDRESS:-0.0.0.0}:${ORIGINAL_BACNET_PORT:-47809}:47808/udp"
+      - "${ORIGINAL_CONPOT_BIND_ADDRESS:-0.0.0.0}:${ORIGINAL_IPMI_PORT:-1623}:6230/udp"
+      - "${ORIGINAL_CONPOT_BIND_ADDRESS:-0.0.0.0}:${ORIGINAL_FTP_PORT:-2121}:2121"
+      - "${ORIGINAL_CONPOT_BIND_ADDRESS:-0.0.0.0}:${ORIGINAL_TFTP_PORT:-6969}:6969/udp"
+      - "${ORIGINAL_CONPOT_BIND_ADDRESS:-0.0.0.0}:${ORIGINAL_ENIP_PORT:-44819}:44818"
+    volumes:
+      - ./data/original:/data
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+    healthcheck:
+      # Process-only check: probing honeypot sockets would create synthetic attacks.
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 8
+      start_period: 45s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - original-conpot-net
+
+  benchmark:
+    # Explicit job: ordinary startup never generates benchmark traffic.
+    profiles: ["benchmark"]
+    build:
+      context: .
+      dockerfile: Dockerfile.benchmark
+    entrypoint:
+      - python
+      - /opt/benchmark/benchmark_conpot.py
+      - --ai-host
+      - aiconpot
+      - --ai-port
+      - "5020"
+      - --ai-s7-port
+      - "10201"
+      - --original-host
+      - conpot-original
+      - --original-port
+      - "5020"
+      - --original-s7-port
+      - "10201"
+      - --output
+      - /data/benchmark_results.json
+      - --sample-output
+      - /data/benchmark_samples.json
+      - --original-ref
+      - "${UPSTREAM_CONPOT_REF:-32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044}"
+      - --no-resource-sampling
+    volumes:
+      - ./data/benchmark:/data
+    depends_on:
+      aiconpot:
+        condition: service_healthy
+      conpot-original:
+        condition: service_healthy
+    networks:
+      - aiconpot-net
+      - original-conpot-net
+>>>>>>> df48ca60714610fb98ac7b0994a3be43ac94cdcd
 
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
     container_name: conpot-elasticsearch
     environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-      - xpack.security.http.ssl.enabled=false
-      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
     volumes:
       - es_data:/usr/share/elasticsearch/data
     ports:
-      # Localhost-only: ES has no auth here; never expose on a public VPS.
-      - "127.0.0.1:9200:9200"
+      # Management APIs have no authentication and remain loopback-only.
+      - "127.0.0.1:${ELASTICSEARCH_PORT:-9200}:9200"
     healthcheck:
       test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q status || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 20s
-    restart: always
+    restart: unless-stopped
     networks:
       - conpot-elk-net
 
@@ -64,17 +182,40 @@ services:
     image: docker.elastic.co/logstash/logstash:8.17.0
     container_name: conpot-logstash
     environment:
-      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
-      - "LS_JAVA_OPTS=-Xms256m -Xmx256m"
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      LS_JAVA_OPTS: -Xms256m -Xmx256m
     volumes:
       - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
-      - ./logstash/config:/usr/share/logstash/config:ro
+      # Mount only our settings file so the image keeps its bundled JVM and
+      # logging configuration files.
+      - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ./logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
       - ./data:/usr/share/logstash/ingest:ro
       - logstash_sincedb:/usr/share/logstash/data
     depends_on:
+      elastic-bootstrap:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - conpot-elk-net
+
+  elastic-bootstrap:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard-importer
+    container_name: aiconpot-elastic-bootstrap
+    environment:
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    entrypoint:
+      - python
+      - /opt/aiconpot-dashboard-importer/elasticsearch/setup_resources.py
+    command:
+      - --url
+      - http://elasticsearch:9200
+    depends_on:
       elasticsearch:
         condition: service_healthy
-    restart: always
+    restart: "no"
     networks:
       - conpot-elk-net
 
@@ -82,14 +223,15 @@ services:
     image: docker.elastic.co/kibana/kibana:8.17.0
     container_name: conpot-kibana
     environment:
-      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
-      - SERVER_NAME=conpot-kibana
-      - SERVER_HOST=0.0.0.0
-      - XPACK_SECURITY_ENABLED=false
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      SERVER_NAME: conpot-kibana
+      SERVER_HOST: 0.0.0.0
+      XPACK_SECURITY_ENABLED: "false"
+      # Stable local-development key enables rule storage. Override it on a VPS.
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY:-aiconpot-local-only-encryption-key-change-me}
     ports:
-      # Localhost-only: Kibana has no auth here; view it via SSH tunnel when
-      # the stack runs on a remote host.
-      - "127.0.0.1:5601:5601"
+      # View remotely through a VPN or SSH tunnel; never expose this unauthenticated UI.
+      - "127.0.0.1:${KIBANA_PORT:-5601}:5601"
     depends_on:
       elasticsearch:
         condition: service_healthy
@@ -99,7 +241,23 @@ services:
       timeout: 5s
       retries: 15
       start_period: 30s
-    restart: always
+    restart: unless-stopped
+    networks:
+      - conpot-elk-net
+
+  dashboard-importer:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard-importer
+    container_name: aiconpot-dashboard-importer
+    environment:
+      KIBANA_URL: http://kibana:5601
+    depends_on:
+      kibana:
+        condition: service_healthy
+      elastic-bootstrap:
+        condition: service_completed_successfully
+    restart: "no"
     networks:
       - conpot-elk-net
 
@@ -108,5 +266,9 @@ volumes:
   logstash_sincedb:
 
 networks:
+  aiconpot-net:
+    driver: bridge
+  original-conpot-net:
+    driver: bridge
   conpot-elk-net:
     driver: bridge
