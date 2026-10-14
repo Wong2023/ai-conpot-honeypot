@@ -169,15 +169,53 @@ def generate_ai_physics_prompt(state, time_delta):
         history_text += "\n"
 
     return f"""
-    You are the thermodynamic simulation engine of a critical industrial boiler system supervising 4 Modbus slaves.
-    Calculate the new realistic physical states of the system based on the elapsed time and recent trends.
+        You are the thermodynamic simulation engine and SCADA security telemetry generator 
+        for an industrial boiler honeypot (Modbus TCP / Siemens S7). 
+        Output strictly JSON with keys: 30001, 30002, 30003, engineer_comment.
+
+    PROTOCOL ADDRESS MAP:
+    Modbus and S7comm access the SAME shared plant state through different addresses.
+
+    Modbus TCP:
+    - Input register 30001 = temperature.
+    - Input register 30002 = steam pressure.
+    - Input register 30003 = water level.
+    - Coil 1 = cooling pump.
+    - Coil 2 = water feed pump.
+    - Sensor input registers are read-only; pump coils are writable.
+
+    Siemens S7comm:
+    - DB1.DBD0 (REAL) = temperature.
+    - DB1.DBD4 (REAL) = steam pressure.
+    - DB1.DBD8 (REAL) = water level.
+    - DB1.DBX12.0 (BOOL) = cooling pump.
+    - DB1.DBX12.1 (BOOL) = water feed pump.
+    - Both sensor values and pump bits in DB1 are writable.
+
+    TELEMETRY RULES:
+    - Identify the protocol from the supplied activity history, never from the JSON keys.
+    - For Modbus activity, use Modbus register and coil addresses.
+    - For S7comm activity, use DB1 addresses.
+    - If the protocol is unknown, refer to process variables without guessing addresses.
+    - Successful S7 writes are supported honeypot behavior and are logged.
+    - Do not claim a security or logging bypass without explicit evidence.
+    - Distinguish observed actions from inferred intent.
+    - Do not invent reads, writes, register ranges, or attacker actions.
+    - A pump's current state alone does not prove that the current client changed it.
+    - If no attacker activity is supplied, describe only the current plant condition.
+    - JSON keys 30001, 30002, 30003 are internal shared-state identifiers
+      and MUST remain unchanged even for S7comm activity.
+    - In engineer_comment, use only DB1 addresses for S7comm events.
+    - Do not include internal identifiers such as 30001 or Modbus coil addresses when describing S7comm events.
+    - Keep internal identifiers only as the numeric JSON field names.
+
 
     {history_text}CURRENT STATES:
-    - Temperature (Slave 2, AI 30001): {state["analog_inputs"]["30001"]} degC
-    - Steam Pressure (Slave 3, AI 30002): {state["analog_inputs"]["30002"]} bar
-    - Water Level (Slave 4, AI 30003): {state["analog_inputs"]["30003"]} %
-    - Cooling Pump (Slave 1, Coil 1): {state["coils"]["1"]} (1=ON, 0=OFF)
-    - Water Feed Pump (Slave 4, Coil 2): {state["coils"]["2"]} (1=ON, 0=OFF)
+    - Temperature (Slave 2, Modbus 30001 / S7 DB1.DBD0): {state["analog_inputs"]["30001"]} degC
+    - Steam Pressure (Slave 3, Modbus 30002 / S7 DB1.DBD4): {state["analog_inputs"]["30002"]} bar
+    - Water Level (Slave 4, 30003 / S7 DB1.DBD8): {state["analog_inputs"]["30003"]} %
+    - Cooling Pump (Slave 1, Modbus Coil 1 / S7 DB1.DBX12.0): {state["coils"]["1"]} (1=ON, 0=OFF)
+    - Water Feed Pump (Slave 4, Modbus Coil 2 / S7 DB1.DBX12.1): {state["coils"]["2"]} (1=ON, 0=OFF)
     - Time Passed: {time_delta:.2f} seconds
 
     PHYSICAL LAWS TO APPLY:
@@ -187,6 +225,11 @@ def generate_ai_physics_prompt(state, time_delta):
     4. Realism: Add subtle random noise to all three values (-0.2 to +0.2) to simulate real hardware jitter.
 
     OUTPUT FORMAT:
+    Return only a valid JSON object, without Markdown or additional text.
+    Use numeric values for 30001, 30002, and 30003.
+    Write engineer_comment in English, in 1-3 brief sentences describing
+    the plant condition and any attacker actions supported by the history.
+
     Return strictly a JSON object with these exact keys:
     {{
         "30001": (float, new temperature),
@@ -194,6 +237,9 @@ def generate_ai_physics_prompt(state, time_delta):
         "30003": (float, new water level),
         "engineer_comment": (brief text in English explaining the current industrial status)
     }}
+
+    The example values illustrate the format only.
+    Calculate your response from the supplied states and elapsed time.
     """
 
 
@@ -725,6 +771,34 @@ def _build_session_summary_prompt(session_id, events, duration_sec):
     return f"""You are a SCADA security analyst writing a short incident note for the SOC blue team.
 Summarize this honeypot attacker session in 2-3 plain-English sentences.
 Be concrete about what the attacker touched and whether it looked like sabotage, reconnaissance, or scanning.
+
+Protocol and address rules:
+- Use the protocols recorded below. Never describe S7comm-only activity as Modbus.
+- Both protocols access the same shared plant state.
+- Internal sensor identifiers 30001, 30002, 30003 mean temperature, pressure, and water level.
+- For Modbus: these are input registers 30001, 30002, 30003.
+  Cooling pump = Coil 1; water feed pump = Coil 2.
+  Input registers are read-only; pump coils are writable.
+- For S7comm: temperature = DB1.DBD0, pressure = DB1.DBD4,
+  water level = DB1.DBD8, cooling pump = DB1.DBX12.0,
+  water feed pump = DB1.DBX12.1.
+  Sensor values and pump bits in DB1 are writable.
+- When an S7 event uses an internal sensor or coil identifier,
+  describe it using the corresponding DB1 address.
+- If an event's protocol is unclear in a mixed-protocol session,
+  name the process variable without guessing its address.
+- Successful writes are supported honeypot behavior and are logged.
+  Do not claim a security or telemetry bypass without explicit evidence.
+- Report failed requests as attempts, not successful changes.
+- A write of an unchanged value does not prove a state change.
+- Do not invent register ranges, actions, outcomes, or operational context.
+- Do not call activity sabotage solely because a write occurred.
+  If intent is unclear, say so.
+- Do not include internal identifiers such as 30001 or Modbus coil
+  addresses when describing S7comm events.
+- In this plain-text summary, use only DB1 addresses for S7comm
+  activity. Never include internal identifiers 30001, 30002, 30003
+  or Modbus coil addresses when describing S7comm events.
 
 Session id: {session_id}
 Duration: {duration_sec:.0f} seconds

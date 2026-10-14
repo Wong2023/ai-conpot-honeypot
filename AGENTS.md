@@ -480,3 +480,31 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   collaborator asked for.
 
 
+
+### 2026-10-14
+- Analyzed local GGUF integration; runtime already supports AI_BASE_URL and AI_MODEL for both physics refresh and SOC summaries. No runtime/config changes made.
+- Ollama executable exists on this host. Repository Modelfile_abs and Modelfile_abs2 each contain duplicate FROM directives and temperature 1.5; advised one absolute GGUF path, preserve Llama template, and lower temperature for consistent SCADA JSON.
+- Existing user changes in docker-compose.yml and untracked Modelfiles preserved. Live model inference was not tested.
+
+
+- Follow-up: confirmed .ollama is a junction to D:\Ollama. User hit invalid model name during GGUF import; changed Modelfile_abs FROM to direct D:/Ollama/s7model path to bypass junction/quoted-path ambiguity. Import success is not yet verified.
+
+
+- Import follow-up: llm-s7-local manifest exists under D:\Ollama\models\manifests-v2\ollama.com\library, while user/process OLLAMA_MODELS is D:\Ollama. Local API version and CLI both 0.40.3; API tags empty. Recommended aligning OLLAMA_MODELS to D:\Ollama\models and restarting Ollama before retry; resolution not yet verified.
+
+
+- Model loading fails allocating 1.27 GiB CPU_REPACK. Read-only Windows diagnostics: ~15.73 GiB RAM, ~4.21 GiB free physical, ~1.83 GiB free virtual; C:\pagefile.sys only 1573 MiB allocated. No Ollama models loaded. Recommended freeing applications and increasing pagefile on D: via Windows settings; no system settings changed.
+
+
+- Docker startup diagnosis: WSL docker-desktop running but backend logs show Wsl/Service/E_UNEXPECTED and engine restarting. C: has only 29,872,128 bytes free (~28.5 MiB); D: ~219 GiB free. Advised freeing several GiB on C: before restarting Docker/WSL. No files deleted or system settings changed.
+
+
+- Verified live integration: container AI_MODEL=llm-s7-local, AI_BASE_URL=http://host.docker.internal:11434/v1. Journal contains two successful local AI telemetry events (11.05s and 23.30s), token usage and bounded jitter; docker logs have AI FACTORY MONITOR. Ollama ps confirms llm-s7-local ID 9a48263d88cd, CPU, context 4096. This proves transport/response parsing, not domain accuracy; comments include questionable coil-actuation claims.
+- Modelfile_abs2 has duplicate FROM directives and no project references found; it is an unused alternate import file and is not needed at runtime. No files deleted.
+
+
+- Fixed S7 Read Var response padding: append alignment byte only between items, never after final odd-length payload. python-snap7 3.2.1 rejected previous 13-byte DB1 responses with trailing bytes. Isolated checks cover odd/even single and multi-item reads. Restarted conpot and live test_s7.py PASSED: reads, pump write, 88.5 sensor write, physics, DB2 refusal. Existing ai_honeypot.py/compose changes preserved; no commit/push.
+
+
+- After user prompt edits, syntax OK. S7 connection closure reported during restart; logs show S7 binding only after delayed protocol startup at 16:24:02 container log time. Retried live test_s7.py after startup: PASSED all checks. No source changes in this follow-up.
+

@@ -241,7 +241,7 @@ class S7(object):
         dst_port = session_context.get("dst_port") if session_context else None
         session_id = session_context.get("session_id") if session_context else None
 
-        for item in items:
+        for item_index, item in enumerate(items):
             if (
                 image is None
                 or item["area"] != AREA_DB
@@ -294,8 +294,8 @@ class S7(object):
                 + payload
             )
             resp_data += item_resp
-            if len(payload) % 2:
-                resp_data += b"\x00"  # S7 data fields are word-aligned
+            if len(payload) % 2 and item_index < len(items) - 1:
+                resp_data += b"\x00"  # Align the next item, never pad the final item.
 
             log_ics_request(
                 session_id=session_id,
