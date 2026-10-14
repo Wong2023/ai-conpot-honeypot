@@ -70,12 +70,10 @@ services:
         max-size: "10m"
         max-file: "3"
     networks:
-<<<<<<< HEAD
+      - aiconpot-net
       - conpot-elk-net
     extra_hosts:
       - "host.docker.internal:host-gateway" #added
-=======
-      - aiconpot-net
 
   conpot-original:
     build:
@@ -153,7 +151,6 @@ services:
     networks:
       - aiconpot-net
       - original-conpot-net
->>>>>>> df48ca60714610fb98ac7b0994a3be43ac94cdcd
 
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
