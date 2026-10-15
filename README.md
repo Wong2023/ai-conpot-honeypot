@@ -67,6 +67,12 @@ and two pumps).
   are served from the cached state in milliseconds, keeping timing realistic.
 - Plant state is persisted to `/data/factory_state.json` (override with the
   `STATE_FILE_PATH` environment variable).
+  Physics measures elapsed time independently of file saves. After restart,
+  it resumes the saved readings without simulating the downtime.
+  `sensor_history` records a reading every 6 seconds and keeps the latest
+  90 seconds (up to 16 readings), separately from the last 15 command/AI events.
+  AI receives both histories and reviews the current snapshot without applying
+  the same elapsed physics time again.
 - An HMI-style live dashboard is served on container port `9999`
   (mapped to `http://localhost:8080` by `docker-compose.yml`).
 - `OPENAI_API_KEY` enables hosted AI (via the wizard or a hand-written `.env`

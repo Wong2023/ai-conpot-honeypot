@@ -4,15 +4,15 @@ on: [push]
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           architecture: "x64"
@@ -25,5 +25,8 @@ jobs:
       - name: Install python dependencies
         run: uv sync --frozen --group dev
       - name: Test with pytest pytest-cov
+        env:
+          # Tests drive physics explicitly with isolated state and fake clocks.
+          CONPOT_DISABLE_PHYSICS_THREAD: "1"
         run: |
           uv run pytest --junitxml=junit/test-results.xml --cov=conpot --cov-report=xml --cov-report=html

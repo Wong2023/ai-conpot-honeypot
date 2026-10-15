@@ -59,6 +59,9 @@ AI_MODEL = os.environ.get("AI_MODEL") or "gpt-4o-mini"
 AI_COOLDOWN = (
     15.0  # Seconds between OpenAI calls; reads in between are served from cache
 )
+HISTORY_SAMPLE_INTERVAL = 6.0
+HISTORY_RETENTION = 90.0
+HISTORY_MAX_SAMPLES = int(HISTORY_RETENTION / HISTORY_SAMPLE_INTERVAL) + 1
 try:
     PLANT_TELEMETRY_INTERVAL = max(
         0.0, float(os.environ.get("CONPOT_PLANT_TELEMETRY_INTERVAL", "30"))
@@ -73,7 +76,10 @@ DEFAULT_STATE = {
     "analog_inputs": {"30001": 24.5, "30002": 1.0, "30003": 75.0},
     "coils": {"1": 0, "2": 0},
     "last_update": time.time(),
+    "last_physics_update": None,
     "last_ai_update": 0,
+    "recent_history": [],
+    "sensor_history": [],
 }
 
 
@@ -94,15 +100,13 @@ def _normalize_state(state):
         if isinstance(persisted_section, dict):
             normalized[section].update(persisted_section)
 
-    for field in ("last_update", "last_ai_update"):
+    for field in ("last_update", "last_physics_update", "last_ai_update"):
         if field in state:
             normalized[field] = state[field]
 
-    # Preserve recent_history if it exists, otherwise initialize empty
-    if "recent_history" in state and isinstance(state["recent_history"], list):
-        normalized["recent_history"] = state["recent_history"]
-    else:
-        normalized["recent_history"] = []
+    for field in ("recent_history", "sensor_history"):
+        if isinstance(state.get(field), list):
+            normalized[field] = state[field]
 
     return normalized
 
@@ -118,6 +122,7 @@ def load_permanent_state():
 
 
 def save_permanent_state(state):
+    # This timestamp is for persistence/HMI only, never the physics stopwatch.
     state["last_update"] = time.time()
     try:
         os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
@@ -127,15 +132,9 @@ def save_permanent_state(state):
         pass
 
 
-def _record_history_entry(state, event_text=None):
-    """Record current state snapshot to recent_history for LLM context.
-    Keeps last 15 entries (roughly 60-90 seconds of history).
-    """
-    if "recent_history" not in state:
-        state["recent_history"] = []
-
-    entry = {
-        "time": time.time(),
+def _history_snapshot(state, now, event_text=None):
+    return {
+        "time": now,
         "temp": state["analog_inputs"].get("30001", 0.0),
         "pressure": state["analog_inputs"].get("30002", 0.0),
         "water": state["analog_inputs"].get("30003", 0.0),
@@ -144,28 +143,53 @@ def _record_history_entry(state, event_text=None):
         "event": event_text,
     }
 
-    state["recent_history"].append(entry)
+
+def _record_history_entry(state, event_text=None):
+    """Keep the last 15 command/AI events independently of periodic readings."""
+    state.setdefault("recent_history", []).append(
+        _history_snapshot(state, time.time(), event_text)
+    )
     # Keep last 15 entries
     if len(state["recent_history"]) > 15:
         state["recent_history"] = state["recent_history"][-15:]
 
 
-def generate_ai_physics_prompt(state, time_delta):
-    # Format recent history for LLM context
+def _prune_sensor_history(state, now):
+    cutoff = now - HISTORY_RETENTION
+    state["sensor_history"] = [
+        entry
+        for entry in state.get("sensor_history", [])
+        if isinstance(entry, dict)
+        and isinstance(entry.get("time"), (int, float))
+        and cutoff <= entry["time"] <= now
+    ][-HISTORY_MAX_SAMPLES:]
+
+
+def _record_sensor_snapshot(state, now):
+    """Record one real reading; the physics loop controls the sampling cadence."""
+    state.setdefault("sensor_history", []).append(_history_snapshot(state, now))
+    _prune_sensor_history(state, now)
+
+
+def generate_ai_physics_prompt(state, snapshot_age):
     history_text = ""
-    if state.get("recent_history"):
-        history_text = "RECENT HISTORY (last 60-90 seconds):\n"
-        base_time = (
-            state["recent_history"][0]["time"]
-            if state["recent_history"]
-            else time.time()
-        )
-        for entry in state["recent_history"]:
-            elapsed = int(entry["time"] - base_time)
+    snapshot_time = state.get("snapshot_time") or time.time()
+    for title, entries in (
+        (
+            "PLANT READINGS (last 90 seconds; sampled every 6 seconds)",
+            state.get("sensor_history", []),
+        ),
+        ("RECENT EVENTS (last 15 entries)", state.get("recent_history", [])),
+    ):
+        if not entries:
+            continue
+        history_text += f"{title}:\n"
+        for entry in entries:
+            age = max(0.0, snapshot_time - entry["time"])
             cooling_str = "ON" if entry["cooling"] else "OFF"
             feed_str = "ON" if entry["feed"] else "OFF"
             event_str = f" [{entry['event']}]" if entry["event"] else ""
-            history_text += f"  +{elapsed:02d}s: temp={entry['temp']:.1f}°C pressure={entry['pressure']:.2f}bar water={entry['water']:.1f}% cooling={cooling_str} feed={feed_str}{event_str}\n"
+            history_text += f"  {age:.1f}s ago: temp={entry['temp']:.1f}°C pressure={entry['pressure']:.2f}bar water={entry['water']:.1f}% cooling={cooling_str} feed={feed_str}{event_str}\n"
         history_text += "\n"
 
     return f"""
@@ -216,9 +240,14 @@ def generate_ai_physics_prompt(state, time_delta):
     - Water Level (Slave 4, 30003 / S7 DB1.DBD8): {state["analog_inputs"]["30003"]} %
     - Cooling Pump (Slave 1, Modbus Coil 1 / S7 DB1.DBX12.0): {state["coils"]["1"]} (1=ON, 0=OFF)
     - Water Feed Pump (Slave 4, Modbus Coil 2 / S7 DB1.DBX12.1): {state["coils"]["2"]} (1=ON, 0=OFF)
-    - Time Passed: {time_delta:.2f} seconds
+    - Time since last local physics update at snapshot capture: {snapshot_age:.2f} seconds (context only).
 
-    PHYSICAL LAWS TO APPLY:
+    TIMING RULE:
+    Local Python physics has already advanced these readings to the last physics update.
+    Review the supplied snapshot and timed history. Do not advance time again.
+    Return only small adjustments to this snapshot, within +/-0.2 per sensor.
+
+    PHYSICAL RELATIONSHIPS (already applied by local physics):
     1. Temperature: If Cooling Pump is 0, heats up (+0.1 degC/sec) under load towards 95.0 degC. If ON, cools down (-0.08 degC/sec) towards 25.0 degC.
     2. Steam Pressure: Directly depends on Temperature. Formula: P = Temp * 0.04. Must change proportionally to current temp.
     3. Water Level: If Temp > 60 degC, water evaporates (-0.01%/sec). If Water Feed Pump is 1, level increases (+0.15%/sec). Bounds: 0.0% to 100.0%.
@@ -239,7 +268,7 @@ def generate_ai_physics_prompt(state, time_delta):
     }}
 
     The example values illustrate the format only.
-    Calculate your response from the supplied states and elapsed time.
+    Base your response on the supplied snapshot and trends; do not add another elapsed-time step.
     """
 
 
@@ -275,6 +304,10 @@ def fallback_if_ai_failed_or_throttled(state, time_delta):
 # tokens and keeps the plant alive even when nobody is attacking.
 def physics_simulation_loop():
     print(" [PHYSICS ENGINE] Delta-time simulation loop started", flush=True)
+    # Runtime-only anchors: restore saved readings after restart without
+    # simulating downtime or letting file saves reset the elapsed interval.
+    last_physics_tick = time.monotonic()
+    last_sample_tick = None
     last_observation_at = 0.0
     last_alarm_state = None
     observation_sequence = 0
@@ -283,14 +316,20 @@ def physics_simulation_loop():
         observation = None
         with STATE_LOCK:
             state = load_permanent_state()
+            tick = time.monotonic()
             now = time.time()
-            last_update = state.get("last_update", now)
-
-            dt = now - last_update
-            if dt <= 0:
-                dt = 2.0
+            dt = max(0.0, tick - last_physics_tick)
 
             fallback_if_ai_failed_or_throttled(state, dt)
+            last_physics_tick = tick
+            state["last_physics_update"] = now
+            _prune_sensor_history(state, now)
+            if (
+                last_sample_tick is None
+                or tick - last_sample_tick >= HISTORY_SAMPLE_INTERVAL
+            ):
+                _record_sensor_snapshot(state, now)
+                last_sample_tick = tick
             save_permanent_state(state)
             snapshot = get_plant_state_snapshot(state)
             alarm_state = snapshot["alarm_state"]
@@ -329,7 +368,7 @@ if os.environ.get("CONPOT_DISABLE_PHYSICS_THREAD", "").strip().lower() not in {
 
 
 # --- 2. Attacker action handler with AI reaction ---
-def _ai_refresh_worker(snapshot, time_delta, session_context=None):
+def _ai_refresh_worker(snapshot, snapshot_age, session_context=None):
     """Background thread: calls OpenAI, then merges the result into the state file.
     Never blocks the Modbus response path and never holds STATE_LOCK during the
     network call."""
@@ -340,7 +379,7 @@ def _ai_refresh_worker(snapshot, time_delta, session_context=None):
     session_id = session_context.get("session_id") if session_context else None
 
     try:
-        prompt = generate_ai_physics_prompt(snapshot, time_delta)
+        prompt = generate_ai_physics_prompt(snapshot, snapshot_age)
         response = client.chat.completions.create(
             model=AI_MODEL,
             messages=[
@@ -362,7 +401,9 @@ def _ai_refresh_worker(snapshot, time_delta, session_context=None):
         c_tokens = getattr(usage, "completion_tokens", 0) if usage else 0
         t_tokens = getattr(usage, "total_tokens", 0) if usage else 0
 
-        base_t, base_p, base_w = _compute_baseline_math(snapshot, time_delta)
+        # The background loop owns elapsed-time integration. Snapshot age is
+        # context for the model, not an additional physical timestep.
+        base_t, base_p, base_w = _compute_baseline_math(snapshot, 0.0)
         # Parse AI response
         ai_t = float(result.get("30001", base_t))
         ai_p = float(result.get("30002", base_p))
@@ -456,12 +497,19 @@ def _trigger_ai_refresh(state, current_time, session_context=None):
     AI_IN_FLIGHT = True
     # Mark the attempt now: if the API is down we retry only after AI_COOLDOWN.
     state["last_ai_update"] = current_time
+    _prune_sensor_history(state, current_time)
+    last_physics_update = state.get("last_physics_update")
+    snapshot_age = (
+        max(0.0, current_time - last_physics_update)
+        if last_physics_update is not None
+        else 0.0
+    )
     save_permanent_state(state)
     snapshot = json.loads(json.dumps(state))
-    time_delta = max(0.0, current_time - state.get("last_update", current_time))
+    snapshot["snapshot_time"] = current_time
     threading.Thread(
         target=_ai_refresh_worker,
-        args=(snapshot, time_delta, session_context),
+        args=(snapshot, snapshot_age, session_context),
         daemon=True,
     ).start()
 

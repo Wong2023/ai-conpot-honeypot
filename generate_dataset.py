@@ -22,8 +22,10 @@ LLAMA3_TEMPLATE = """<|begin_of_text|><|start_header_id|>system<|end_header_id|>
 
 {plc_answer}<|eot_id|>"""
 
+
 def clamp(val, min_val, max_val):
     return max(min_val, min(max_val, val))
+
 
 def compute_step(t, p, w, coil1, coil2, dt, jitter=True):
     # Base physics from ai_honeypot.py
@@ -36,9 +38,9 @@ def compute_step(t, p, w, coil1, coil2, dt, jitter=True):
 
     new_w = w
     if new_t > 60.0:
-        new_w -= (dt * 0.01)
+        new_w -= dt * 0.01
     if coil2 == 1:
-        new_w += (dt * 0.15)
+        new_w += dt * 0.15
     new_w = clamp(new_w, 0.0, 100.0)
 
     # Jitter simulation
@@ -51,6 +53,7 @@ def compute_step(t, p, w, coil1, coil2, dt, jitter=True):
         new_w = clamp(new_w + j_w, 0.0, 100.0)
 
     return round(new_t, 1), round(new_p, 2), round(new_w, 1)
+
 
 def format_history(snapshots):
     lines = ["RECENT HISTORY (last 60-90 seconds):"]
@@ -66,7 +69,10 @@ def format_history(snapshots):
         )
     return "\n".join(lines)
 
-def make_sample(history, curr_t, curr_p, curr_w, c1, c2, dt, next_t, next_p, next_w, comment):
+
+def make_sample(
+    history, curr_t, curr_p, curr_w, c1, c2, dt, next_t, next_p, next_w, comment
+):
     hist_text = format_history(history) if history else "RECENT HISTORY: None"
     user_content = f"""{hist_text}
 
@@ -78,19 +84,21 @@ CURRENT STATES:
 - Water Feed Pump (Coil 2): {c2} ({'ON' if c2 else 'OFF'})
 - Time Passed: {dt:.2f} seconds"""
 
-    assistant_content = json.dumps({
-        "30001": next_t,
-        "30002": next_p,
-        "30003": next_w,
-        "engineer_comment": comment
-    }, ensure_ascii=False)
+    assistant_content = json.dumps(
+        {
+            "30001": next_t,
+            "30002": next_p,
+            "30003": next_w,
+            "engineer_comment": comment,
+        },
+        ensure_ascii=False,
+    )
 
     text = LLAMA3_TEMPLATE.format(
-        system=SYSTEM_PROMPT,
-        user=user_content,
-        plc_answer=assistant_content
+        system=SYSTEM_PROMPT, user=user_content, plc_answer=assistant_content
     )
     return {"text": text}
+
 
 def generate_dataset():
     samples = []
@@ -111,7 +119,7 @@ def generate_dataset():
         "Thermal equilibrium maintained. Heat generation matches active dissipation rate.",
         "Continuous operations verified: core process values inside optimal tolerance band.",
         "Closed-loop control loop responding nominally with steady pressure regulation.",
-        "Nominal plant state: all analog input channels tracking expected physical curves."
+        "Nominal plant state: all analog input channels tracking expected physical curves.",
     ]
     recon_comments = [
         "Reconnaissance detected: Repeated Modbus analog input polling (FC4) with static actuator configuration.",
@@ -119,7 +127,7 @@ def generate_dataset():
         "Telemetry query: Attacker querying boiler registers 30001-30003; system status steady.",
         "Passive scanning detected: Modbus client conducting repetitive status inquiry.",
         "Network discovery probe: Sequential register enumeration without control parameter disruption.",
-        "Adversary mapping: Client interrogating telemetry registers, no actuator interference recorded."
+        "Adversary mapping: Client interrogating telemetry registers, no actuator interference recorded.",
     ]
     # 175 штатных циклов
     for _ in range(175):
@@ -130,10 +138,40 @@ def generate_dataset():
         dt = round(random.uniform(14.2, 16.8), 2)
         next_t, next_p, next_w = compute_step(t, p, w, c1, c2, dt)
         hist = [
-            {"time": 0, "temp": round(t + random.uniform(0.5, 1.2), 1), "pressure": round((t + 0.8)*0.04, 2), "water": round(w - 1.2, 1), "cooling": 1, "feed": 1, "event": None},
-            {"time": 15, "temp": t, "pressure": p, "water": w, "cooling": 1, "feed": 1, "event": None}
+            {
+                "time": 0,
+                "temp": round(t + random.uniform(0.5, 1.2), 1),
+                "pressure": round((t + 0.8) * 0.04, 2),
+                "water": round(w - 1.2, 1),
+                "cooling": 1,
+                "feed": 1,
+                "event": None,
+            },
+            {
+                "time": 15,
+                "temp": t,
+                "pressure": p,
+                "water": w,
+                "cooling": 1,
+                "feed": 1,
+                "event": None,
+            },
         ]
-        samples.append(make_sample(hist, t, p, w, c1, c2, dt, next_t, next_p, next_w, random.choice(steady_comments)))
+        samples.append(
+            make_sample(
+                hist,
+                t,
+                p,
+                w,
+                c1,
+                c2,
+                dt,
+                next_t,
+                next_p,
+                next_w,
+                random.choice(steady_comments),
+            )
+        )
 
     # 75 запросов пассивной разведки/сканирования
     for _ in range(75):
@@ -144,10 +182,40 @@ def generate_dataset():
         dt = round(random.uniform(14.6, 15.6), 2)
         next_t, next_p, next_w = compute_step(t, p, w, c1, c2, dt)
         hist = [
-            {"time": 0, "temp": round(t + 0.3, 1), "pressure": p, "water": w, "cooling": 1, "feed": 1, "event": None},
-            {"time": 15, "temp": t, "pressure": p, "water": w, "cooling": 1, "feed": 1, "event": None}
+            {
+                "time": 0,
+                "temp": round(t + 0.3, 1),
+                "pressure": p,
+                "water": w,
+                "cooling": 1,
+                "feed": 1,
+                "event": None,
+            },
+            {
+                "time": 15,
+                "temp": t,
+                "pressure": p,
+                "water": w,
+                "cooling": 1,
+                "feed": 1,
+                "event": None,
+            },
         ]
-        samples.append(make_sample(hist, t, p, w, c1, c2, dt, next_t, next_p, next_w, random.choice(recon_comments)))
+        samples.append(
+            make_sample(
+                hist,
+                t,
+                p,
+                w,
+                c1,
+                c2,
+                dt,
+                next_t,
+                next_p,
+                next_w,
+                random.choice(recon_comments),
+            )
+        )
 
     # =========================================================================
     # 2. САБОТАЖ ОХЛАЖДЕНИЯ (Coil 1 = 0): 250 примеров (25.0%)
@@ -158,20 +226,20 @@ def generate_dataset():
         "Adversary activity detected: Coil 1 forced OFF. Boiler temperature entering unmonitored climb.",
         "Process alert: Loss of active cooling. System heating under operational load, pressure tracking upward.",
         "Thermal excursion initiated: Coil 1 tripped OFF while boiler continues heat production.",
-        "Safety alert: Forced cooling deactivated. Temperature gradient shifting positive."
+        "Safety alert: Forced cooling deactivated. Temperature gradient shifting positive.",
     ]
     thermal_comments_mid = [
         "Thermal trend warning: Boiler temperature elevated above 65°C. Evaporation accelerating.",
         "Elevated temperature warning: Thermal inertia carrying core past 70°C. Coil 1 remains disabled.",
         "Sustained heating condition: Unmitigated temperature climb threatening steam seal limits.",
-        "High thermal load: Temperature approaching secondary safety limits under sustained pump suppression."
+        "High thermal load: Temperature approaching secondary safety limits under sustained pump suppression.",
     ]
     thermal_comments_critical = [
         "CRITICAL ALARM: High boiler temperature threshold exceeded (>85°C). Immediate pressure hazard.",
         "EMERGENCY: Boiler overheating near max threshold (95°C). Unchecked heating indicates malicious sabotage.",
         "HIGH STEAM PRESSURE ALARM: Steam pressure exceeds 3.5 bar. Safety relief margin narrowing rapidly.",
         "CRITICAL: Thermal runaway condition in progress. Sustained Coil 1 suppression points to targeted disruption.",
-        "CATASTROPHIC RISK: Boiler temperature clamped at critical envelope limit. Immediate cooling intervention required."
+        "CATASTROPHIC RISK: Boiler temperature clamped at critical envelope limit. Immediate cooling intervention required.",
     ]
     for _ in range(250):
         c1 = 0
@@ -192,10 +260,28 @@ def generate_dataset():
         w = round(random.uniform(25.0, 75.0), 1)
         next_t, next_p, next_w = compute_step(t, p, w, c1, c2, dt)
         hist = [
-            {"time": 0, "temp": round(t - random.uniform(1.0, 1.8), 1), "pressure": round((t - 1.5)*0.04, 2), "water": round(w + 1.0, 1), "cooling": 1, "feed": c2, "event": None},
-            {"time": 10, "temp": t, "pressure": p, "water": w, "cooling": 0, "feed": c2, "event": "HACKER: coil_1 toggled to 0"}
+            {
+                "time": 0,
+                "temp": round(t - random.uniform(1.0, 1.8), 1),
+                "pressure": round((t - 1.5) * 0.04, 2),
+                "water": round(w + 1.0, 1),
+                "cooling": 1,
+                "feed": c2,
+                "event": None,
+            },
+            {
+                "time": 10,
+                "temp": t,
+                "pressure": p,
+                "water": w,
+                "cooling": 0,
+                "feed": c2,
+                "event": "HACKER: coil_1 toggled to 0",
+            },
         ]
-        samples.append(make_sample(hist, t, p, w, c1, c2, dt, next_t, next_p, next_w, comment))
+        samples.append(
+            make_sample(hist, t, p, w, c1, c2, dt, next_t, next_p, next_w, comment)
+        )
 
     # =========================================================================
     # 3. ОСУШЕНИЕ КОТЛА (Coil 2 = 0): 200 примеров (20.0%)
@@ -207,7 +293,7 @@ def generate_dataset():
         "CRITICAL HAZARD: Approaching zero water inventory. Dry-fire state will cause catastrophic boiler rupture.",
         "Sabotage detected: Feed pump suppressed under elevated temperature. Plant reservoir draining.",
         "Reservoir starvation: Evaporation rate exceeds zero replenishment due to Coil 2 forced disablement.",
-        "EMERGENCY DRY-RUN: Water inventory severely depleted. Heating tube thermal fracture imminent."
+        "EMERGENCY DRY-RUN: Water inventory severely depleted. Heating tube thermal fracture imminent.",
     ]
     for _ in range(200):
         t = round(random.uniform(62.0, 93.0), 1)
@@ -218,10 +304,40 @@ def generate_dataset():
         dt = round(random.uniform(14.0, 16.8), 2)
         next_t, next_p, next_w = compute_step(t, p, w, c1, c2, dt)
         hist = [
-            {"time": 0, "temp": round(t - 0.5, 1), "pressure": p, "water": round(w + random.uniform(1.2, 2.2), 1), "cooling": c1, "feed": 1, "event": None},
-            {"time": 12, "temp": t, "pressure": p, "water": w, "cooling": c1, "feed": 0, "event": "HACKER: coil_2 toggled to 0"}
+            {
+                "time": 0,
+                "temp": round(t - 0.5, 1),
+                "pressure": p,
+                "water": round(w + random.uniform(1.2, 2.2), 1),
+                "cooling": c1,
+                "feed": 1,
+                "event": None,
+            },
+            {
+                "time": 12,
+                "temp": t,
+                "pressure": p,
+                "water": w,
+                "cooling": c1,
+                "feed": 0,
+                "event": "HACKER: coil_2 toggled to 0",
+            },
         ]
-        samples.append(make_sample(hist, t, p, w, c1, c2, dt, next_t, next_p, next_w, random.choice(water_starve_comments)))
+        samples.append(
+            make_sample(
+                hist,
+                t,
+                p,
+                w,
+                c1,
+                c2,
+                dt,
+                next_t,
+                next_p,
+                next_w,
+                random.choice(water_starve_comments),
+            )
+        )
 
     # =========================================================================
     # 4. СПУФИНГ ДАТЧИКОВ ЧЕРЕЗ S7COMM: 150 примеров (15.0%)
@@ -233,7 +349,7 @@ def generate_dataset():
         "Integrity failure: Injected DB1 sensor values deviate from baseline thermodynamics. Physics model dampening anomaly.",
         "S7comm attack signature: Unauthorized write to process image. Physical simulation counteracting artificial reading.",
         "Process image manipulation: Sensor 30001 arbitrarily modified via industrial protocol injection.",
-        "Falsified telemetry detected: DB1.DBD0 altered independently of thermodynamic plant state."
+        "Falsified telemetry detected: DB1.DBD0 altered independently of thermodynamic plant state.",
     ]
     for _ in range(150):
         forced_val = round(random.choice([20.0, 22.5, 75.0, 82.0, 88.5, 92.0, 94.5]), 1)
@@ -244,10 +360,40 @@ def generate_dataset():
         dt = round(random.uniform(13.8, 16.2), 2)
         next_t, next_p, next_w = compute_step(curr_t, curr_p, curr_w, c1, c2, dt)
         hist = [
-            {"time": 0, "temp": 36.5, "pressure": 1.46, "water": 70.0, "cooling": 1, "feed": 1, "event": None},
-            {"time": 5, "temp": curr_t, "pressure": curr_p, "water": curr_w, "cooling": 1, "feed": 1, "event": f"HACKER: sensor 30001 forced to {curr_t:.1f}"}
+            {
+                "time": 0,
+                "temp": 36.5,
+                "pressure": 1.46,
+                "water": 70.0,
+                "cooling": 1,
+                "feed": 1,
+                "event": None,
+            },
+            {
+                "time": 5,
+                "temp": curr_t,
+                "pressure": curr_p,
+                "water": curr_w,
+                "cooling": 1,
+                "feed": 1,
+                "event": f"HACKER: sensor 30001 forced to {curr_t:.1f}",
+            },
         ]
-        samples.append(make_sample(hist, curr_t, curr_p, curr_w, c1, c2, dt, next_t, next_p, next_w, random.choice(s7_spoof_comments)))
+        samples.append(
+            make_sample(
+                hist,
+                curr_t,
+                curr_p,
+                curr_w,
+                c1,
+                c2,
+                dt,
+                next_t,
+                next_p,
+                next_w,
+                random.choice(s7_spoof_comments),
+            )
+        )
 
     # =========================================================================
     # 5. ВОССТАНОВЛЕНИЕ ПРОЦЕССА (RECOVERY): 150 примеров (15.0%)
@@ -259,7 +405,7 @@ def generate_dataset():
         "Cooling restored after thermal excursion: Steam pressure dropping safely away from alarm threshold.",
         "System stabilization: Actuators returned to safe state; temperature and pressure returning to baseline envelope.",
         "Corrective action verified: Thermal dissipation restored, parameters trending towards safe baseline.",
-        "Incident de-escalation: Feedwater and cooling actuators re-synchronized with normal process requirements."
+        "Incident de-escalation: Feedwater and cooling actuators re-synchronized with normal process requirements.",
     ]
     for _ in range(150):
         t = round(random.uniform(52.0, 89.0), 1)
@@ -269,13 +415,44 @@ def generate_dataset():
         dt = round(random.uniform(14.2, 16.8), 2)
         next_t, next_p, next_w = compute_step(t, p, w, c1, c2, dt)
         hist = [
-            {"time": 0, "temp": round(t + 1.2, 1), "pressure": round((t + 1.2)*0.04, 2), "water": w, "cooling": 0, "feed": 0, "event": None},
-            {"time": 10, "temp": t, "pressure": p, "water": w, "cooling": 1, "feed": 1, "event": "HACKER: coil_1 toggled to 1"}
+            {
+                "time": 0,
+                "temp": round(t + 1.2, 1),
+                "pressure": round((t + 1.2) * 0.04, 2),
+                "water": w,
+                "cooling": 0,
+                "feed": 0,
+                "event": None,
+            },
+            {
+                "time": 10,
+                "temp": t,
+                "pressure": p,
+                "water": w,
+                "cooling": 1,
+                "feed": 1,
+                "event": "HACKER: coil_1 toggled to 1",
+            },
         ]
-        samples.append(make_sample(hist, t, p, w, c1, c2, dt, next_t, next_p, next_w, random.choice(recovery_comments)))
+        samples.append(
+            make_sample(
+                hist,
+                t,
+                p,
+                w,
+                c1,
+                c2,
+                dt,
+                next_t,
+                next_p,
+                next_w,
+                random.choice(recovery_comments),
+            )
+        )
 
     random.shuffle(samples)
     return samples
+
 
 if __name__ == "__main__":
     dataset = generate_dataset()
