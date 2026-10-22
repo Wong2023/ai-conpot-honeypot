@@ -289,7 +289,9 @@ def _compute_baseline_math(snap, dt):
     if w_pump == 1:
         w_level += dt * 0.15
 
-    return round(t, 1), round(max(0.0, p), 2), round(max(0.0, min(100.0, w_level)), 1)
+    # Retain fractional progress between ticks; round only when presenting
+    # readings. A two-second evaporation step is only 0.02 percentage points.
+    return t, max(0.0, p), max(0.0, min(100.0, w_level))
 
 
 def fallback_if_ai_failed_or_throttled(state, time_delta):
@@ -411,20 +413,13 @@ def _ai_refresh_worker(snapshot, snapshot_age, session_context=None):
 
         # BUG FIX 1: Enforce ±0.2 noise limit (clamp AI deviation from baseline)
         MAX_NOISE = 0.2
-        new_t = round(
-            max(
-                20.0, min(95.0, base_t + max(-MAX_NOISE, min(MAX_NOISE, ai_t - base_t)))
-            ),
-            1,
+        # Accepted adjustments retain the same precision as the local state.
+        new_t = max(
+            20.0, min(95.0, base_t + max(-MAX_NOISE, min(MAX_NOISE, ai_t - base_t)))
         )
-        new_p = round(
-            max(0.0, base_p + max(-MAX_NOISE, min(MAX_NOISE, ai_p - base_p))), 2
-        )
-        new_w = round(
-            max(
-                0.0, min(100.0, base_w + max(-MAX_NOISE, min(MAX_NOISE, ai_w - base_w)))
-            ),
-            1,
+        new_p = max(0.0, base_p + max(-MAX_NOISE, min(MAX_NOISE, ai_p - base_p)))
+        new_w = max(
+            0.0, min(100.0, base_w + max(-MAX_NOISE, min(MAX_NOISE, ai_w - base_w)))
         )
 
         jitter = {
@@ -440,12 +435,13 @@ def _ai_refresh_worker(snapshot, snapshot_age, session_context=None):
             snapshot_vals = snapshot["analog_inputs"]
             current_vals = state["analog_inputs"]
 
-            # Only update sensors that haven't changed since snapshot
-            if abs(current_vals["30001"] - snapshot_vals["30001"]) < 0.01:
+            # JSON preserves unchanged float values. Changes below 0.01 can be
+            # real physics progress or newer writes, so require equality.
+            if current_vals["30001"] == snapshot_vals["30001"]:
                 state["analog_inputs"]["30001"] = new_t
-            if abs(current_vals["30002"] - snapshot_vals["30002"]) < 0.01:
+            if current_vals["30002"] == snapshot_vals["30002"]:
                 state["analog_inputs"]["30002"] = new_p
-            if abs(current_vals["30003"] - snapshot_vals["30003"]) < 0.01:
+            if current_vals["30003"] == snapshot_vals["30003"]:
                 state["analog_inputs"]["30003"] = new_w
 
             _record_history_entry(state, "AI: physics updated")

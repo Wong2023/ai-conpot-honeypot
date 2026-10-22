@@ -1,0 +1,8 @@
+FROM python:3.12-slim
+
+WORKDIR /opt/local-model
+COPY local-model/model.lock.json ./model.lock.json
+COPY local-model/initialize.py ./initialize.py
+COPY local-model/check.py ./check.py
+ENV PYTHONUNBUFFERED=1
+ENTRYPOINT ["python", "/opt/local-model/initialize.py"]

@@ -106,6 +106,19 @@ startup and alarm-transition records.
 | `ai.jitter_delta` | `object` | Subtle physical noise added to analog readings. | `{"30001": -0.1, "30002": -0.01}` |
 | `ai.error_message` | `text` | Error details if inference failed. | `null` |
 
+The NDJSON journal retains `ai.jitter_delta` as a per-sensor object. Before
+indexing, Logstash maps its values to the existing numeric Elasticsearch fields:
+
+| Journal value | Elasticsearch field |
+| :--- | :--- |
+| `ai.jitter_delta.30001` | `ai.temperature_delta` |
+| `ai.jitter_delta.30002` | `ai.pressure_delta` |
+| `ai.jitter_delta.30003` | `ai.water_level_delta` |
+
+The object is then removed from the indexed event so existing indices that
+mapped legacy `ai.jitter_delta` values as floats can accept current telemetry.
+Legacy scalar events keep their original field. The raw journal is unchanged.
+
 ---
 
 ## 4. Concrete JSON Event Examples
