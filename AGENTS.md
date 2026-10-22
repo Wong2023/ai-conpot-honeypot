@@ -4,6 +4,19 @@ Read this file first at the start of every session. It is the agent's
 long-term memory: the model has no memory between sessions, so everything
 important is written down here. Update the "Session log" section after work.
 
+## Keep project context with the code
+
+- AGENTS.md is tracked project documentation shared by teammates and their AI
+  agents. Do not treat it as a local-only file or exclude it like .env.
+- When the user authorizes a commit, include the corresponding AGENTS.md
+  updates in the same commit as the related code, configuration, tests or docs.
+  Keep implementation facts, design decisions, research summaries and
+  validation results current; distinguish proposals from implemented changes.
+- Never put API keys, passwords or other secrets in this file. Redact sensitive
+  content rather than leaving relevant project context out of version control.
+- Updating this file does not authorize committing, pushing or opening a PR
+  automatically; follow the user's instructions for those actions.
+
 ## Project
 
 - Fork of `mushorg/conpot` (ICS honeypot) extended with an AI-driven
@@ -1564,3 +1577,11 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   require separate access; their summaries are included directly in this file.
 - Credential-pattern and diff whitespace checks passed. No application changes,
   additional deployment, push, PR or merge were requested or performed.
+
+### 2026-10-22 - keep context and implementation together
+- User clarified the standing rule: AGENTS.md belongs with related changes so
+  teammates and future agents receive the same research and design context.
+  Recorded that rule at the top of this file. The earlier choice to leave it
+  out of the application commit is not the policy for future work.
+- This is a documentation-only follow-up; existing application and context
+  commits are both local. No application changes, push, PR or merge.
