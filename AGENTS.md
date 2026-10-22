@@ -1585,3 +1585,16 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   out of the application commit is not the policy for future work.
 - This is a documentation-only follow-up; existing application and context
   commits are both local. No application changes, push, PR or merge.
+
+### 2026-10-22 - publish verified upgrade branch for review
+- User authorized pushing codex/local-model-startup and opening a PR to main,
+  asking whether the version is ready to merge. This does not authorize merging.
+- Fetched origin: main remains aa93b3220ce6653d0dc904373f9318336433b507 and
+  is an ancestor of the verified branch. Application content is unchanged from
+  the313-pass Linux/27-pass Windows validation and verified normal deployment.
+- PR scope includes local-model startup/cache integrity, internal precision and
+  stale-result protection, AI delta indexing, tests/CI/docs and research context.
+  Stage2 register scaling and future AI redesign remain outside this version.
+- Check GitHub CI and reported mergeability after publication before stating
+  merge readiness. Local success does not establish AI text accuracy or fast
+  inference; observed CPU call latency and skipped integrations are documented.
