@@ -1,0 +1,15 @@
+{
+  "repository": "AckerHHHH/siemens-s7-honeypot-llama3B-v2",
+  "revision": "0ba41ff8b024d4ac475694e8955f99b212acd4a7",
+  "model_name": "s7-honeypot-v2",
+  "weights": {
+    "filename": "Llama-3.2-3B-Instruct.Q4_K_M.gguf",
+    "size": 2019377472,
+    "sha256": "aa7aabffb32db8ebd1ab40c9455361010885148d7dbf12708e0aa818149d250b"
+  },
+  "modelfile": {
+    "filename": "Modelfile",
+    "size": 1922,
+    "sha256": "76f2dd4c6cd9473a5d2412fc0519cd4337c54a97ac266bae19020d79c7c7d262"
+  }
+}

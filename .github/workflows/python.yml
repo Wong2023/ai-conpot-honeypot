@@ -21,9 +21,11 @@ jobs:
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc ipmitool
+          sudo apt-get install -y gcc ipmitool ruby
       - name: Install python dependencies
         run: uv sync --frozen --group dev
+      - name: Test local model installation offline
+        run: uv run python -m unittest -v test_local_model_startup test_elk_ai_delta_normalization
       - name: Test with pytest pytest-cov
         env:
           # Tests drive physics explicitly with isolated state and fake clocks.

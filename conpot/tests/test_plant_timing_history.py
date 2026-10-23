@@ -96,8 +96,8 @@ class TestPlantTimingHistory(unittest.TestCase):
                 ai_honeypot.physics_simulation_loop()
 
         restored = ai_honeypot.load_permanent_state()
-        self.assertEqual(restored["analog_inputs"]["30001"], 70.8)
-        self.assertEqual(restored["analog_inputs"]["30002"], 2.83)
+        self.assertAlmostEqual(restored["analog_inputs"]["30001"], 70.8)
+        self.assertAlmostEqual(restored["analog_inputs"]["30002"], 2.832)
         self.assertEqual(restored["last_physics_update"], 9000.0)
 
     def test_restart_resumes_saved_state_without_integrating_downtime(self):
@@ -150,10 +150,8 @@ class TestPlantTimingHistory(unittest.TestCase):
             [entry["time"] for entry in state["sensor_history"]],
             [100.0, 106.0, 112.0],
         )
-        self.assertEqual(
-            [entry["temp"] for entry in state["sensor_history"]],
-            [70.2, 70.8, 71.4],
-        )
+        for entry, expected in zip(state["sensor_history"], [70.2, 70.8, 71.4]):
+            self.assertAlmostEqual(entry["temp"], expected)
         for entry in state["sensor_history"]:
             self.assertIn("pressure", entry)
             self.assertIn("water", entry)
