@@ -1598,3 +1598,126 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 - Check GitHub CI and reported mergeability after publication before stating
   merge readiness. Local success does not establish AI text accuracy or fast
   inference; observed CPU call latency and skipped integrations are documented.
+
+### 2026-10-23 - identified upstream Conpot version
+- Explanation-only source/history investigation: current AiConpot declares
+  version 0.6.0 in conpot/__init__.py, as did initial project commit cc5cec2
+  dated July 15, 2026. Packaging reads this attribute; runtime still uses
+  gevent, XML templates and modbus-tk. It is a customized pre-1.0 codebase.
+- Original comparison baseline defaults to upstream commit
+  32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044 in Dockerfile.original and Compose;
+  upstream source at that ref also declares 0.6.0. This pin identifies the
+  comparison baseline, not a proven exact source ancestor of AiConpot:
+  project Git history begins with an imported snapshot and no upstream parents.
+- Official GitHub release metadata confirms v1.0.0 published September 20,
+  2026. Its release notes describe breaking asyncio/TOML/log-schema/protocol
+  library changes. Do not describe this project as based on Conpot 1.0.0 or
+  assume declaring 0.6.0 means an untouched copy of the 2018 release tag.
+- Docker engine unavailable during this check; installed container package
+  versions were not inspected. No application/deployment changes or upgrade.
+
+### 2026-10-23 - Conpot 1.0 migration and thesis recommendation
+- Read-only upstream/local source comparison with two independent agent reviews.
+  Recommendation, not an approved implementation decision: keep the documented
+  pre-1.0 versions for primary bachelor-thesis experiments; make full 1.0 port
+  future work unless a required capability or deployment blocker warrants it.
+- Actual v1.0.0 pyproject and Dockerfile require Python 3.14, versus current
+  Python 3.12 images/CI. Upstream comparison from pinned Original ref to
+  v1.0.0 is 44 commits ahead. Modbus uses pymodbus; S7 now has generic
+  databus-backed memory and read/write support; templates become TOML.
+- Important runtime nuance: v1.0.0's asyncio helper runs synchronous TCP
+  handlers in executor threads. Do not assume every handler/AI function must
+  become async. Revalidate shared plant/file locks, concurrent writes, worker
+  lifecycle, stale-result handling and nonblocking protocol behavior.
+- Port affects Modbus plant hooks, S7 DB1 shared-state adapter, close summaries,
+  HMI startup (currently an import side effect in slave.py), native log parsing,
+  templates, dependency locks, images/CI, tests and protocol benchmarks. Most
+  plant/AI logic, custom event schema and dashboard design remain reusable.
+- Native 1.0 event_time/session_time/session_id differ from legacy parser
+  assumptions (timestamp=session start, id=session id). Existing dashboard
+  evidence needs field/session/time/count validation; no reason to erase
+  historical data. Preserve version-labelled experimental datasets.
+- Upgrading only one variant adds framework changes as confounders; upgrading
+  both requires repeating affected trials. Historical baseline pin is not a
+  proven exact source ancestor. A separate stock1.0 external comparison is
+  optional, not a replacement silently labelled Original. Whole-system
+  comparisons still cannot isolate AI contribution without an AI-off control.
+- Engineering estimate only: 2-3 focused days for feasibility spike, about
+  3-6 weeks for one familiar developer to port, stabilize and validate the
+  full thesis package; new Internet observation time is additional. No trial
+  migration/build was performed, so this is not a delivery commitment.
+- Keeping the snapshot still permits documented targeted fixes. Current
+  Modbus receive loop reads body one byte at a time and lacks the 254-byte
+  upper length guard present in1.0; review this robustness difference before
+  public experiments rather than assuming the legacy snapshot needs no fixes.
+- No application/configuration/deployment changes, inference, commit or push.
+
+### 2026-10-24 - architecture preserving Conpot 1.0 qualification gate
+- User approved implementing the combined Conpot 1.0/AI trajectory plan, with
+  a mandatory model gate before wider migration. Keep ai_honeypot.py and the
+  existing Modbus/S7/HMI/logger/Compose interfaces; no extension package or
+  separate PlantService. Planned upstream pin for both builds is
+  c9245e6cb0fe7166298068dc983f273ad282f0de; it is NOT implemented yet.
+- Managed review worktree created from c860b98cb9072639f5aae19a234acf5424a406b3:
+  C:\Users\minns\.codex\worktrees\conpot-1-migration\Ai Honeypot,
+  branch codex/conpot-1-migration. Earlier uncommitted project notes copied
+  into that worktree. Normal application/configuration source is unchanged.
+- Added standalone qualification contract, sequential runner, 30 frozen cases
+  x seeds13/17/23, separate development examples, private Compose stack,
+  real synthetic ELK/Kibana monitoring workload and reproducibility notes.
+  The harness is not imported into the application. Complete model responses,
+  request configuration, raw bytes, tokens, timings, rejection reasons,
+  validated plans and playback evidence are retained in a private results volume.
+- User chose laptop qualification now, with a later capable CPU/GPU server as
+  a separate deployment. Approved Docker memory increase: created
+  C:\Users\minns\.wslconfig with memory=12GB and restarted WSL/Docker.
+  Host Intel Core Ultra7 155H:16 physical/22 logical CPUs, about16GB RAM.
+  Qualification uses cpuset0-21 with no additional CPU quota and16 model threads.
+  Normal containers retained their identities/volumes and restarted normally.
+- Initial four-CPU development call timed out at300s and monitoring failed;
+  preserved evidence and confirmed review Ollama stopped (exited,Pid0) before
+  reset. Laptop plain-JSON development calls completed but failed exact-anchor
+  and row-schema checks. Added schema-constrained decoding, independent strict
+  validation retained, no output repairs. Ollama0.40.8 rejects boolean items:false;
+  prefixItems plus exact min/maxItems7 works. Development cooling passed;
+  replenishment remained structurally valid but predicted falling water level.
+- Contract/runner/schema tests:73 pass on host Python3.12 and container Python3.14.
+  Includes uncertain-timeout abort, no subsequent requests, monitoring continuity,
+  strict anchors/ranges, playback, failure-inclusive p95 and coverage accounting.
+- Completed the unchanged held-out evaluation in conpot1-qualification-evaluation-01
+  using /results/frozen-schema.json and /results/evaluation-01: 90 unique calls,
+  88 structural passes, 27 usable (required 81), only 13/30 mandatory scenarios
+  with any usable result. Seventeen scenarios failed all three seeds. No retry,
+  repair, timeout or transport abort. Combined migration is PAUSED per user plan.
+- Timed interval 3513.3727s, accepted coverage 4860s, ratio 1.3832862, nearest-rank
+  request-to-validation p95 75.5912s, maximum 100.2041s. Latency, coverage,
+  structure and monitoring gates passed; usability and mandatory coverage failed.
+  Tokens: 62499 input / 21233 output. Evaluation ran 2026-10-24 11:29:33-12:28:06 UTC.
+- Exclusive failures: 39 numeric trend/envelope only, 15 history references only,
+  seven both, two structural out-of-range proposals. Ignoring history IDs as a
+  diagnostic would still yield only 42/90 usable; official result remains 27/90.
+  This is conditional behavior qualification, not measured physical accuracy.
+- Independent post-run raw-output audit: complete, issues=[], qualification failed.
+  All 95 harness/runner/auditor tests pass on host Python 3.12.10 and container
+  Python 3.14. All 25 frozen files were verified before final formatting and match
+  archived exact bytes. Black26.10.1 formatting applied only after the full run;
+  executable ASTs unchanged, one docstring indentation change, trailing Compose
+  whitespace removed. All159 Python files pass Black; all95 tests passed again on
+  both runtimes. Formatting hashes/proof in qualification/results. The historical
+  manifest deliberately targets the archived evaluated source, not formatted bytes.
+- Complete raw evidence/export, development failures, source snapshots, monitor
+  history and resource/image/identity records retained in qualification/evidence
+  (gitignored) and Docker volume conpot1-qualification_results. Concise audit,
+  summary and manifest are tracked under qualification/results; RESULTS.md and
+  README.md explain findings, limitations and reproduction. Preserve the evidence
+  archive if moving or later archiving this worktree; ignored files are not Git.
+- Review stack stopped after export, volumes retained. Six normal containers
+  retain their IDs, images and mounts and are running with passing configured
+  health checks (Logstash has none). Normal runtime writes continued; no synthetic
+  qualification records or protocol traffic were directed into normal data.
+- No Conpot/application/protocol/HMI/logger/normal Compose/template/dashboard
+  migration was applied. Existing shared architecture remains intact. Wider wire,
+  concurrency, 1-hour soak, paired benchmark and 1.0 ingestion checks are pending.
+  No automatic fallback/model swap. Future tuning using these outputs requires a
+  disclosed new iteration and fresh held-out cases; GPU hardware requires separate
+  qualification and does not establish behavior correctness by itself.

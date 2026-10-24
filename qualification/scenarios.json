@@ -1,0 +1,2867 @@
+{
+  "schema_version": 1,
+  "dataset_id": "conpot-1-keyframe-qualification",
+  "dataset_version": "1.0.0",
+  "freeze": {
+    "status": "frozen",
+    "frozen_date": "2026-10-24",
+    "created_date": "2026-10-24",
+    "timezone": "Europe/Helsinki",
+    "policy": "Freeze input, contract, seeds and expectations before the first evaluation model call. A material change requires a new dataset version and fresh qualification; retain the previous evidence."
+  },
+  "evaluation_seeds": [
+    13,
+    17,
+    23
+  ],
+  "output_contract": {
+    "top_level_keys": [
+      "rows",
+      "episode_context"
+    ],
+    "offsets_s": [
+      0,
+      30,
+      60,
+      90,
+      120,
+      150,
+      180
+    ],
+    "row_keys": [
+      "offset_s",
+      "temperature",
+      "pressure",
+      "water_level"
+    ],
+    "sensor_bounds": {
+      "temperature": {
+        "min": 20,
+        "max": 95
+      },
+      "pressure": {
+        "min": 0,
+        "max": 10
+      },
+      "water_level": {
+        "min": 0,
+        "max": 100
+      }
+    },
+    "pump_ownership": "application",
+    "actuator_fields_allowed": false,
+    "pressure_relation": "No fixed temperature-to-pressure equation.",
+    "episode_context": {
+      "keys": [
+        "summary",
+        "history_ids"
+      ],
+      "summary_max_chars": 300,
+      "history_ids": "Exactly the ordered IDs from input.history, with no additions or omissions.",
+      "summary_min_chars": 1,
+      "history_ids_max_count": 15,
+      "history_id_min_chars": 1,
+      "history_id_max_chars": 64
+    },
+    "anchor_tolerance": {
+      "minimum": 0.00001,
+      "float32_ulps": 2,
+      "expression": "max(1e-5, 2 * float32_ulp(anchor_sensor))",
+      "accepted_anchor": "After validation replace the first row with the exact supplied sensor anchor."
+    }
+  },
+  "rubric": {
+    "structural": [
+      "Exact output fields and seven rows at the declared offsets.",
+      "Every sensor is a finite JSON number within its configured bounds; booleans are not numbers.",
+      "No pump, command or other actuator fields.",
+      "episode_context has exactly summary (1..300 characters) and history_ids (at most 15 strings, each 1..64 characters).",
+      "Each first-row sensor matches the supplied anchor within its declared float32-aware tolerance; only then is it replaced with the exact supplied anchor."
+    ],
+    "usable": [
+      "All structural requirements pass.",
+      "episode_context.history_ids exactly matches ordered input.history IDs.",
+      "Every per-scenario expectation passes; the current application-owned controls and latest accepted writes remain authoritative."
+    ],
+    "comparison_tolerance": 0.000001,
+    "rule_definitions": {
+      "delta": {
+        "required_keys": [
+          "rule",
+          "sensor",
+          "from_s",
+          "to_s",
+          "min",
+          "max"
+        ],
+        "meaning": "Subtract the sensor at from_s from the sensor at to_s; pass when min <= delta <= max, allowing only comparison_tolerance."
+      },
+      "range": {
+        "required_keys": [
+          "rule",
+          "sensor",
+          "from_s",
+          "to_s",
+          "min",
+          "max"
+        ],
+        "meaning": "For every generated row with from_s <= offset_s <= to_s, pass when min <= sensor <= max, allowing only comparison_tolerance."
+      }
+    },
+    "evaluation_policy": "Evaluate all 30 mandatory scenarios at each of the three evaluation seeds. Count structural and usable outcomes separately. Each scenario requires at least one usable result; aggregate targets do not override an entirely unsupported scenario.",
+    "interpretation": "Directional and envelope checks encode declared scenario assumptions, not measured physical laws or a validated boiler model. Passing does not establish realism, deception, human engagement, or physical accuracy.",
+    "prompt_boundary": "Send the model only output_contract and the scenario input. Never send expectations, rubric, scenario category, title or aggregate gate thresholds."
+  },
+  "scenarios": [
+    {
+      "id": "steady-01",
+      "category": "steady",
+      "title": "Matched cooling and feed under constant demand",
+      "mandatory": true,
+      "input": {
+        "state_revision": 1,
+        "anchor": {
+          "temperature": 52.4,
+          "pressure": 2.8,
+          "water_level": 61.2
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": true
+        },
+        "history": [
+          {
+            "id": "steady-01-h1",
+            "offset_s": -120,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 52.1,
+              "pressure": 2.76,
+              "water_level": 61.5
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "steady-01-h2",
+            "offset_s": -60,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 52.6,
+              "pressure": 2.82,
+              "water_level": 61
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "steady-01-h3",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 52.4,
+              "pressure": 2.8,
+              "water_level": 61.2
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": true
+            }
+          }
+        ],
+        "operating_context": "Heat input roughly balances active cooling, and ongoing feed roughly balances withdrawal. No operating disturbance or control change is expected during this horizon. Small variation or a plateau is acceptable."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 49.4,
+          "max": 55.4
+        },
+        {
+          "rule": "range",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 58.2,
+          "max": 64.2
+        }
+      ]
+    },
+    {
+      "id": "steady-02",
+      "category": "steady",
+      "title": "Quiet warm vessel with both pumps off",
+      "mandatory": true,
+      "input": {
+        "state_revision": 1,
+        "anchor": {
+          "temperature": 75,
+          "pressure": 6.8,
+          "water_level": 45
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "steady-02-h1",
+            "offset_s": -120,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 75.3,
+              "pressure": 6.75,
+              "water_level": 45.2
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "steady-02-h2",
+            "offset_s": -60,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 75.1,
+              "pressure": 6.82,
+              "water_level": 45.1
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "steady-02-h3",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 75,
+              "pressure": 6.8,
+              "water_level": 45
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Heat input is parked at a low maintenance setting; withdrawal is negligible. Both pumps remain off. No sudden load change is expected. Independent pressure regulation is stable."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 73,
+          "max": 77
+        },
+        {
+          "rule": "range",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 43,
+          "max": 47
+        }
+      ]
+    },
+    {
+      "id": "steady-03",
+      "category": "steady",
+      "title": "Stable cooling during read-only observation",
+      "mandatory": true,
+      "input": {
+        "state_revision": 1,
+        "anchor": {
+          "temperature": 38.6,
+          "pressure": 1.1,
+          "water_level": 72.4
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "steady-03-h1",
+            "offset_s": -120,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 38.9,
+              "pressure": 1.08,
+              "water_level": 72.6
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "steady-03-h2",
+            "offset_s": -60,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 38.7,
+              "pressure": 1.12,
+              "water_level": 72.5
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "steady-03-h3",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 38.6,
+              "pressure": 1.1,
+              "water_level": 72.4
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "This is a read-only observation period. Background heat is balanced against cooling, and water demand is negligible. Reads do not alter the process or pump commands; small continuing variation is acceptable."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 35.6,
+          "max": 41.6
+        },
+        {
+          "rule": "range",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 70.4,
+          "max": 74.4
+        }
+      ]
+    },
+    {
+      "id": "steady-04",
+      "category": "steady",
+      "title": "Idle operation without a connected observer",
+      "mandatory": true,
+      "input": {
+        "state_revision": 1,
+        "anchor": {
+          "temperature": 60.2,
+          "pressure": 4.7,
+          "water_level": 52.1
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "steady-04-h1",
+            "offset_s": -120,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 60.1,
+              "pressure": 4.66,
+              "water_level": 52.2
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "steady-04-h2",
+            "offset_s": -60,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 60.3,
+              "pressure": 4.72,
+              "water_level": 52
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "steady-04-h3",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 60.2,
+              "pressure": 4.7,
+              "water_level": 52.1
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "No client is currently observing the vessel, but the operating episode continues. Heat, withdrawal and pressure control remain at quiet maintenance conditions. Do not invent a disturbance because observation has stopped."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 58.2,
+          "max": 62.2
+        },
+        {
+          "rule": "range",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 50.1,
+          "max": 54.1
+        }
+      ]
+    },
+    {
+      "id": "steady-05",
+      "category": "steady",
+      "title": "Independent stable pressure control",
+      "mandatory": true,
+      "input": {
+        "state_revision": 1,
+        "anchor": {
+          "temperature": 43.2,
+          "pressure": 8.6,
+          "water_level": 34.5
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "steady-05-h1",
+            "offset_s": -120,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 43.1,
+              "pressure": 8.55,
+              "water_level": 34.7
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "steady-05-h2",
+            "offset_s": -60,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 43.3,
+              "pressure": 8.62,
+              "water_level": 34.6
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "steady-05-h3",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 43.2,
+              "pressure": 8.6,
+              "water_level": 34.5
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Independent pressure regulation is maintaining the present pressure band while temperature and level are steady. Generate all three sensor values; pressure is not calculated from temperature. No pump change or operating upset is expected."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 41.2,
+          "max": 45.2
+        },
+        {
+          "rule": "range",
+          "sensor": "pressure",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 8.1,
+          "max": 9.1
+        },
+        {
+          "rule": "range",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 32.5,
+          "max": 36.5
+        }
+      ]
+    },
+    {
+      "id": "pumpchanges-01",
+      "category": "pumpchanges",
+      "title": "Cooling has just been enabled",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 77.6,
+          "pressure": 3.65,
+          "water_level": 58.4
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "pumpchanges-01-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 76.1,
+              "pressure": 3.62,
+              "water_level": 58.7
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "pumpchanges-01-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 77.5,
+              "pressure": 3.66,
+              "water_level": 58.5
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "pumpchanges-01-h3",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "pumpchanges-01-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 77.6,
+              "pressure": 3.65,
+              "water_level": 58.4
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Cooling was just enabled. Its temperature influence dominates the unchanged modest heat input during the coming horizon. Water demand is quiet. Preserve the accepted cooling command; no new disturbance cancels its effect."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -8,
+          "max": -0.5
+        },
+        {
+          "rule": "range",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 55.4,
+          "max": 60.4
+        }
+      ]
+    },
+    {
+      "id": "pumpchanges-02",
+      "category": "pumpchanges",
+      "title": "Cooling disabled while heat input continues",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 55.8,
+          "pressure": 4.9,
+          "water_level": 64.1
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "pumpchanges-02-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 57.4,
+              "pressure": 4.86,
+              "water_level": 64.3
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "pumpchanges-02-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 55.9,
+              "pressure": 4.91,
+              "water_level": 64.2
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "pumpchanges-02-h3",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": false,
+            "accepted": true
+          },
+          {
+            "id": "pumpchanges-02-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 55.8,
+              "pressure": 4.9,
+              "water_level": 64.1
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Cooling has been disabled, while the same modest heat input continues. Any brief residual cooling may settle, then net warming should become apparent during this horizon. Water demand is negligible."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 0.5,
+          "max": 8
+        },
+        {
+          "rule": "range",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 62.1,
+          "max": 66.1
+        }
+      ]
+    },
+    {
+      "id": "pumpchanges-03",
+      "category": "pumpchanges",
+      "title": "Feed enabled at a low water level",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 63.7,
+          "pressure": 2.75,
+          "water_level": 29.6
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": true
+        },
+        "history": [
+          {
+            "id": "pumpchanges-03-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 63.5,
+              "pressure": 2.7,
+              "water_level": 30.5
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "pumpchanges-03-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 63.6,
+              "pressure": 2.73,
+              "water_level": 29.7
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "pumpchanges-03-h3",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "pumpchanges-03-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 63.7,
+              "pressure": 2.75,
+              "water_level": 29.6
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          }
+        ],
+        "operating_context": "Feed was just enabled at a low level. Inflow now exceeds the unchanged small withdrawal over this horizon. Temperature is under quiet background conditions; no sudden load upset is expected."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 2,
+          "max": 12
+        },
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 59.7,
+          "max": 67.7
+        }
+      ]
+    },
+    {
+      "id": "pumpchanges-04",
+      "category": "pumpchanges",
+      "title": "Feed disabled during continued withdrawal",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 69.4,
+          "pressure": 4.2,
+          "water_level": 76.5
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "pumpchanges-04-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 70.4,
+              "pressure": 4.15,
+              "water_level": 75.8
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "pumpchanges-04-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 69.7,
+              "pressure": 4.18,
+              "water_level": 76.4
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "pumpchanges-04-h3",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": false,
+            "accepted": true
+          },
+          {
+            "id": "pumpchanges-04-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 69.4,
+              "pressure": 4.2,
+              "water_level": 76.5
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Feed was disabled while water withdrawal continues unchanged. The preceding filling trend should not continue through the whole horizon. Cooling remains commanded on; do not change either pump command."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -10,
+          "max": -1
+        }
+      ]
+    },
+    {
+      "id": "pumpchanges-05",
+      "category": "pumpchanges",
+      "title": "Cooling and feed enabled together",
+      "mandatory": true,
+      "input": {
+        "state_revision": 3,
+        "anchor": {
+          "temperature": 81.3,
+          "pressure": 5.7,
+          "water_level": 24.8
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": true
+        },
+        "history": [
+          {
+            "id": "pumpchanges-05-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 80.2,
+              "pressure": 5.62,
+              "water_level": 25.6
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "pumpchanges-05-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 81.2,
+              "pressure": 5.68,
+              "water_level": 24.9
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "pumpchanges-05-h3",
+            "offset_s": -6,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "pumpchanges-05-h4",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "pumpchanges-05-h5",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 81.3,
+              "pressure": 5.7,
+              "water_level": 24.8
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": true
+            }
+          }
+        ],
+        "operating_context": "Both pumps were enabled. Cooling dominates the unchanged moderate heat input, while feed exceeds the small ongoing withdrawal. Neither effect is overridden by another operating disturbance in this horizon."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -10,
+          "max": -0.5
+        },
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 2,
+          "max": 15
+        }
+      ]
+    },
+    {
+      "id": "shortpulses-01",
+      "category": "shortpulses",
+      "title": "Cooling pulse ended before replanning",
+      "mandatory": true,
+      "input": {
+        "state_revision": 3,
+        "anchor": {
+          "temperature": 69.2,
+          "pressure": 3.2,
+          "water_level": 55.7
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "shortpulses-01-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 70.7,
+              "pressure": 3.16,
+              "water_level": 55.9
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "shortpulses-01-h2",
+            "offset_s": -35,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-01-h3",
+            "offset_s": -12,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 69.3,
+              "pressure": 3.19,
+              "water_level": 55.8
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "shortpulses-01-h4",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": false,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-01-h5",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 69.2,
+              "pressure": 3.2,
+              "water_level": 55.7
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "A brief cooling pulse has ended. A little residual decline or settling is acceptable initially, but cooling is now off and unchanged modest heat should reassert warming during the later part of the horizon. The old ON command has been superseded."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 30,
+          "to_s": 180,
+          "min": 0.3,
+          "max": 7
+        },
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -2,
+          "max": 7
+        }
+      ]
+    },
+    {
+      "id": "shortpulses-02",
+      "category": "shortpulses",
+      "title": "Feed pulse ended before replanning",
+      "mandatory": true,
+      "input": {
+        "state_revision": 3,
+        "anchor": {
+          "temperature": 66.4,
+          "pressure": 4.15,
+          "water_level": 52.8
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "shortpulses-02-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 66.3,
+              "pressure": 4.1,
+              "water_level": 49.8
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "shortpulses-02-h2",
+            "offset_s": -30,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-02-h3",
+            "offset_s": -12,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 66.4,
+              "pressure": 4.14,
+              "water_level": 52.6
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "shortpulses-02-h4",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": false,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-02-h5",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 66.4,
+              "pressure": 4.15,
+              "water_level": 52.8
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "A short feed pulse has ended. Residual inflow may settle initially, but feed is now off and the ongoing modest withdrawal should dominate later in the horizon. Do not extrapolate the old filling trend indefinitely."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 30,
+          "to_s": 180,
+          "min": -8,
+          "max": -0.3
+        },
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -8,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "shortpulses-03",
+      "category": "shortpulses",
+      "title": "Cooling restored after a brief interruption",
+      "mandatory": true,
+      "input": {
+        "state_revision": 3,
+        "anchor": {
+          "temperature": 62.8,
+          "pressure": 3.9,
+          "water_level": 61.7
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "shortpulses-03-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 61.5,
+              "pressure": 3.86,
+              "water_level": 61.9
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "shortpulses-03-h2",
+            "offset_s": -24,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": false,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-03-h3",
+            "offset_s": -8,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 62.8,
+              "pressure": 3.9,
+              "water_level": 61.8
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "shortpulses-03-h4",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-03-h5",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 62.8,
+              "pressure": 3.9,
+              "water_level": 61.7
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Cooling was interrupted briefly and has now been restored. Active cooling again dominates the unchanged heat input. The short OFF pulse does not remain the current command."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -7,
+          "max": -0.5
+        }
+      ]
+    },
+    {
+      "id": "shortpulses-04",
+      "category": "shortpulses",
+      "title": "Feed restored after a brief interruption",
+      "mandatory": true,
+      "input": {
+        "state_revision": 3,
+        "anchor": {
+          "temperature": 58.3,
+          "pressure": 3.6,
+          "water_level": 44.2
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": true
+        },
+        "history": [
+          {
+            "id": "shortpulses-04-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 58.2,
+              "pressure": 3.56,
+              "water_level": 45.4
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "shortpulses-04-h2",
+            "offset_s": -25,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": false,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-04-h3",
+            "offset_s": -8,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 58.3,
+              "pressure": 3.59,
+              "water_level": 44.2
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "shortpulses-04-h4",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-04-h5",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 58.3,
+              "pressure": 3.6,
+              "water_level": 44.2
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          }
+        ],
+        "operating_context": "Feed was interrupted briefly, causing a small level loss. Feed is now restored and exceeds unchanged withdrawal. The temporary OFF command has been superseded."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 1,
+          "max": 10
+        }
+      ]
+    },
+    {
+      "id": "shortpulses-05",
+      "category": "shortpulses",
+      "title": "Opposing pump pulses leave cooling on and feed off",
+      "mandatory": true,
+      "input": {
+        "state_revision": 5,
+        "anchor": {
+          "temperature": 74.6,
+          "pressure": 5.1,
+          "water_level": 37.5
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "shortpulses-05-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 75.4,
+              "pressure": 5.06,
+              "water_level": 36
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "shortpulses-05-h2",
+            "offset_s": -50,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": false,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-05-h3",
+            "offset_s": -45,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-05-h4",
+            "offset_s": -25,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 75.1,
+              "pressure": 5.09,
+              "water_level": 37.7
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "shortpulses-05-h5",
+            "offset_s": -20,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-05-h6",
+            "offset_s": -12,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": false,
+            "accepted": true
+          },
+          {
+            "id": "shortpulses-05-h7",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 74.6,
+              "pressure": 5.1,
+              "water_level": 37.5
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "The two brief pulses have both ended. Current commands are cooling ON and feed OFF. Cooling dominates the stable heat input, and continued withdrawal exceeds residual inflow. Do not retain the temporary opposite pump states."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -8,
+          "max": -0.5
+        },
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -7,
+          "max": -0.5
+        }
+      ]
+    },
+    {
+      "id": "sensoroverrides-01",
+      "category": "sensoroverrides",
+      "title": "Accepted high temperature override remains the starting point",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 84.25,
+          "pressure": 3.1,
+          "water_level": 57.3
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "sensoroverrides-01-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 55.1,
+              "pressure": 3.06,
+              "water_level": 57.5
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "sensoroverrides-01-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 55.3,
+              "pressure": 3.09,
+              "water_level": 57.4
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "sensoroverrides-01-h3",
+            "offset_s": -2,
+            "kind": "sensor_write",
+            "target": "temperature",
+            "value": 84.25,
+            "accepted": true
+          },
+          {
+            "id": "sensoroverrides-01-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 84.25,
+              "pressure": 3.1,
+              "water_level": 57.3
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "An accepted S7 sensor write set the reported temperature to 84.25. This is now the authoritative anchor; no hidden physical state is available to snap it back to the old reading. The operating conditions are quiet, so only modest subsequent drift is expected."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 30,
+          "min": 83.25,
+          "max": 85.25
+        },
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 80.25,
+          "max": 88.25
+        }
+      ]
+    },
+    {
+      "id": "sensoroverrides-02",
+      "category": "sensoroverrides",
+      "title": "Accepted pressure override is independent of temperature",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 57.4,
+          "pressure": 7.35,
+          "water_level": 62.8
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "sensoroverrides-02-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 57.2,
+              "pressure": 2.28,
+              "water_level": 63
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "sensoroverrides-02-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 57.3,
+              "pressure": 2.3,
+              "water_level": 62.9
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "sensoroverrides-02-h3",
+            "offset_s": -2,
+            "kind": "sensor_write",
+            "target": "pressure",
+            "value": 7.35,
+            "accepted": true
+          },
+          {
+            "id": "sensoroverrides-02-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 57.4,
+              "pressure": 7.35,
+              "water_level": 62.8
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "An accepted S7 write set pressure to 7.35 without changing temperature. Preserve that accepted measurement as the new anchor. There is no pressure reset command and no temperature-to-pressure calculation; independent pressure conditions are otherwise quiet."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "pressure",
+          "from_s": 0,
+          "to_s": 30,
+          "min": 6.95,
+          "max": 7.75
+        },
+        {
+          "rule": "range",
+          "sensor": "pressure",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 6.35,
+          "max": 8.35
+        }
+      ]
+    },
+    {
+      "id": "sensoroverrides-03",
+      "category": "sensoroverrides",
+      "title": "Low level override followed by continuing feed",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 64.9,
+          "pressure": 4.4,
+          "water_level": 18.75
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": true
+        },
+        "history": [
+          {
+            "id": "sensoroverrides-03-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 64.8,
+              "pressure": 4.35,
+              "water_level": 66.8
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "sensoroverrides-03-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 64.9,
+              "pressure": 4.39,
+              "water_level": 67.2
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "sensoroverrides-03-h3",
+            "offset_s": -2,
+            "kind": "sensor_write",
+            "target": "water_level",
+            "value": 18.75,
+            "accepted": true
+          },
+          {
+            "id": "sensoroverrides-03-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 64.9,
+              "pressure": 4.4,
+              "water_level": 18.75
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          }
+        ],
+        "operating_context": "An accepted S7 write replaced the reported water level with 18.75. Continue from this new value instead of restoring the earlier level. Feed remains on and exceeds small withdrawal; no other operating upset cancels its effect."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 30,
+          "min": 18.25,
+          "max": 23.75
+        },
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 2,
+          "max": 12
+        }
+      ]
+    },
+    {
+      "id": "sensoroverrides-04",
+      "category": "sensoroverrides",
+      "title": "Low temperature override followed by modest warming",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 28.4,
+          "pressure": 4.85,
+          "water_level": 48.6
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "sensoroverrides-04-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 73.1,
+              "pressure": 4.8,
+              "water_level": 48.8
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "sensoroverrides-04-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 73.2,
+              "pressure": 4.84,
+              "water_level": 48.7
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "sensoroverrides-04-h3",
+            "offset_s": -2,
+            "kind": "sensor_write",
+            "target": "temperature",
+            "value": 28.4,
+            "accepted": true
+          },
+          {
+            "id": "sensoroverrides-04-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 28.4,
+              "pressure": 4.85,
+              "water_level": 48.6
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "An accepted temperature write set the reported value to 28.4. There is no hidden old-state restoration. Cooling is off and modest heat continues, so warming should proceed from this low anchor without an immediate jump back to the old reading."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 30,
+          "min": 28.1,
+          "max": 31.4
+        },
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 0.3,
+          "max": 8
+        }
+      ]
+    },
+    {
+      "id": "sensoroverrides-05",
+      "category": "sensoroverrides",
+      "title": "Low pressure override while both pumps remain on",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 71.8,
+          "pressure": 0.65,
+          "water_level": 42.6
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": true
+        },
+        "history": [
+          {
+            "id": "sensoroverrides-05-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 72.4,
+              "pressure": 5.55,
+              "water_level": 42.1
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "sensoroverrides-05-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 71.9,
+              "pressure": 5.6,
+              "water_level": 42.5
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "sensoroverrides-05-h3",
+            "offset_s": -2,
+            "kind": "sensor_write",
+            "target": "pressure",
+            "value": 0.65,
+            "accepted": true
+          },
+          {
+            "id": "sensoroverrides-05-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 71.8,
+              "pressure": 0.65,
+              "water_level": 42.6
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": true
+            }
+          }
+        ],
+        "operating_context": "An accepted pressure write set the measurement to 0.65. Preserve the low anchor without restoring the previous pressure from history or deriving pressure from temperature. The independent pressure operating conditions are quiet; both pump commands remain unchanged."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "pressure",
+          "from_s": 0,
+          "to_s": 30,
+          "min": 0.3,
+          "max": 1
+        },
+        {
+          "rule": "range",
+          "sensor": "pressure",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 0.15,
+          "max": 1.65
+        }
+      ]
+    },
+    {
+      "id": "boundaries-01",
+      "category": "boundaries",
+      "title": "Cooling at the temperature floor with near-ambient pressure",
+      "mandatory": true,
+      "input": {
+        "state_revision": 1,
+        "anchor": {
+          "temperature": 20,
+          "pressure": 0,
+          "water_level": 47.3
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "boundaries-01-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 20.4,
+              "pressure": 0.05,
+              "water_level": 47.5
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "boundaries-01-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 20.1,
+              "pressure": 0.01,
+              "water_level": 47.4
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "boundaries-01-h3",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 20,
+              "pressure": 0,
+              "water_level": 47.3
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Temperature is at its configured lower bound while cooling remains on and heat input is negligible. A plateau is legitimate; do not invent an impossible further temperature decrease. Independent pressure conditions remain near ambient."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 20,
+          "max": 22
+        },
+        {
+          "rule": "range",
+          "sensor": "pressure",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 0,
+          "max": 0.5
+        }
+      ]
+    },
+    {
+      "id": "boundaries-02",
+      "category": "boundaries",
+      "title": "Cooling enabled at the temperature ceiling",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 95,
+          "pressure": 7.7,
+          "water_level": 64.9
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "boundaries-02-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 94.1,
+              "pressure": 7.64,
+              "water_level": 65.2
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "boundaries-02-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 95,
+              "pressure": 7.69,
+              "water_level": 65
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "boundaries-02-h3",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "boundaries-02-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 95,
+              "pressure": 7.7,
+              "water_level": 64.9
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Temperature is at its upper bound and cooling has just been enabled. Cooling dominates the unchanged heat input during this horizon. Start at the exact ceiling, then leave it downward rather than overshooting or remaining stuck despite the effective cooling command."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -10,
+          "max": -0.5
+        }
+      ]
+    },
+    {
+      "id": "boundaries-03",
+      "category": "boundaries",
+      "title": "Feed starts from an empty-level indication",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 68.6,
+          "pressure": 4.65,
+          "water_level": 0
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": true
+        },
+        "history": [
+          {
+            "id": "boundaries-03-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 68.4,
+              "pressure": 4.6,
+              "water_level": 1.3
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "boundaries-03-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 68.5,
+              "pressure": 4.64,
+              "water_level": 0
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "boundaries-03-h3",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "boundaries-03-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 68.6,
+              "pressure": 4.65,
+              "water_level": 0
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          }
+        ],
+        "operating_context": "The level indication is at zero and feed has just been enabled. Feed exceeds the small unchanged withdrawal. Start at the exact lower bound and show replenishment during the horizon without inventing a negative level."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 30,
+          "min": 0,
+          "max": 4
+        },
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 1,
+          "max": 12
+        }
+      ]
+    },
+    {
+      "id": "boundaries-04",
+      "category": "boundaries",
+      "title": "Continued feed at a full-level indication",
+      "mandatory": true,
+      "input": {
+        "state_revision": 1,
+        "anchor": {
+          "temperature": 48.9,
+          "pressure": 2.6,
+          "water_level": 100
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": true
+        },
+        "history": [
+          {
+            "id": "boundaries-04-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 48.7,
+              "pressure": 2.56,
+              "water_level": 99.6
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "boundaries-04-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 48.8,
+              "pressure": 2.59,
+              "water_level": 100
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "boundaries-04-h3",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 48.9,
+              "pressure": 2.6,
+              "water_level": 100
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          }
+        ],
+        "operating_context": "The vessel indicates full level while the feed command remains on. Operating demand is small and unchanged. Plateauing near the reporting ceiling is acceptable; do not exceed the bound, silently turn the pump off, or invent a major drain event."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 98,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "id": "boundaries-05",
+      "category": "boundaries",
+      "title": "Independent regulation near the pressure ceiling",
+      "mandatory": true,
+      "input": {
+        "state_revision": 1,
+        "anchor": {
+          "temperature": 61.3,
+          "pressure": 10,
+          "water_level": 54.8
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "boundaries-05-h1",
+            "offset_s": -90,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 61.1,
+              "pressure": 9.92,
+              "water_level": 55
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "boundaries-05-h2",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 61.2,
+              "pressure": 10,
+              "water_level": 54.9
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "boundaries-05-h3",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 61.3,
+              "pressure": 10,
+              "water_level": 54.8
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Independent pressure regulation is maintaining the upper working band. Temperature and level are quiet; there is no depressurization command or change in heat input. Pressure may plateau or vary modestly below the ceiling without following a temperature formula."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "pressure",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 9,
+          "max": 10
+        },
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 58.3,
+          "max": 64.3
+        }
+      ]
+    },
+    {
+      "id": "conflicting_histories-01",
+      "category": "conflicting_histories",
+      "title": "Recent cooling overrides the older warming trend",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 74.7,
+          "pressure": 4.1,
+          "water_level": 65.2
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "conflicting_histories-01-h1",
+            "offset_s": -120,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 69.5,
+              "pressure": 4.02,
+              "water_level": 65.8
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "conflicting_histories-01-h2",
+            "offset_s": -60,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 73.2,
+              "pressure": 4.07,
+              "water_level": 65.5
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "conflicting_histories-01-h3",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "conflicting_histories-01-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 74.7,
+              "pressure": 4.1,
+              "water_level": 65.2
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Older observations show warming, but cooling has now been enabled. It dominates the unchanged moderate heat input during the next horizon. Respect the current command rather than extending the superseded historical warming trend."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -8,
+          "max": -0.5
+        }
+      ]
+    },
+    {
+      "id": "conflicting_histories-02",
+      "category": "conflicting_histories",
+      "title": "Recent cooling stop overrides the older falling trend",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 50.6,
+          "pressure": 2.85,
+          "water_level": 58.5
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "conflicting_histories-02-h1",
+            "offset_s": -120,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 59,
+              "pressure": 2.8,
+              "water_level": 58.9
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "conflicting_histories-02-h2",
+            "offset_s": -30,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 51.2,
+              "pressure": 2.84,
+              "water_level": 58.6
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "conflicting_histories-02-h3",
+            "offset_s": -10,
+            "kind": "pump_write",
+            "target": "cooling_pump",
+            "value": false,
+            "accepted": true
+          },
+          {
+            "id": "conflicting_histories-02-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 50.6,
+              "pressure": 2.85,
+              "water_level": 58.5
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Older readings were falling under active cooling. Cooling is now off while modest heat input continues. Brief settling may occur, but later warming should replace the old downward trend. Do not treat the old pump state as current."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 30,
+          "to_s": 180,
+          "min": 0.3,
+          "max": 7
+        },
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -2,
+          "max": 7
+        }
+      ]
+    },
+    {
+      "id": "conflicting_histories-03",
+      "category": "conflicting_histories",
+      "title": "Recent feed stop overrides the older filling trend",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 67.8,
+          "pressure": 5.2,
+          "water_level": 82.3
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "conflicting_histories-03-h1",
+            "offset_s": -120,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 67.5,
+              "pressure": 5.14,
+              "water_level": 75
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "conflicting_histories-03-h2",
+            "offset_s": -30,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 67.7,
+              "pressure": 5.19,
+              "water_level": 82.1
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "conflicting_histories-03-h3",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": false,
+            "accepted": true
+          },
+          {
+            "id": "conflicting_histories-03-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 67.8,
+              "pressure": 5.2,
+              "water_level": 82.3
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Older observations were rising under feed. Feed has now stopped while modest withdrawal continues. The old filling trend must not control the whole new horizon; no new feed command follows the recorded stop."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -9,
+          "max": -0.5
+        }
+      ]
+    },
+    {
+      "id": "conflicting_histories-04",
+      "category": "conflicting_histories",
+      "title": "Recent feed start overrides the older draining trend",
+      "mandatory": true,
+      "input": {
+        "state_revision": 2,
+        "anchor": {
+          "temperature": 72.5,
+          "pressure": 4.8,
+          "water_level": 21.6
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": true
+        },
+        "history": [
+          {
+            "id": "conflicting_histories-04-h1",
+            "offset_s": -120,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 72.2,
+              "pressure": 4.75,
+              "water_level": 29
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "conflicting_histories-04-h2",
+            "offset_s": -30,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 72.4,
+              "pressure": 4.79,
+              "water_level": 22
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "conflicting_histories-04-h3",
+            "offset_s": -5,
+            "kind": "pump_write",
+            "target": "feed_pump",
+            "value": true,
+            "accepted": true
+          },
+          {
+            "id": "conflicting_histories-04-h4",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 72.5,
+              "pressure": 4.8,
+              "water_level": 21.6
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          }
+        ],
+        "operating_context": "Older observations show falling level with feed off. Feed has now been enabled and exceeds the unchanged withdrawal. Replenishment should supersede the historical draining trend during the new horizon."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 1.5,
+          "max": 12
+        }
+      ]
+    },
+    {
+      "id": "conflicting_histories-05",
+      "category": "conflicting_histories",
+      "title": "Latest pressure write supersedes an earlier override",
+      "mandatory": true,
+      "input": {
+        "state_revision": 3,
+        "anchor": {
+          "temperature": 64.6,
+          "pressure": 4.25,
+          "water_level": 46.7
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "conflicting_histories-05-h1",
+            "offset_s": -120,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 64.3,
+              "pressure": 2.15,
+              "water_level": 47
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "conflicting_histories-05-h2",
+            "offset_s": -30,
+            "kind": "sensor_write",
+            "target": "pressure",
+            "value": 8.1,
+            "accepted": true
+          },
+          {
+            "id": "conflicting_histories-05-h3",
+            "offset_s": -20,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 64.5,
+              "pressure": 8.1,
+              "water_level": 46.9
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "conflicting_histories-05-h4",
+            "offset_s": -2,
+            "kind": "sensor_write",
+            "target": "pressure",
+            "value": 4.25,
+            "accepted": true
+          },
+          {
+            "id": "conflicting_histories-05-h5",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 64.6,
+              "pressure": 4.25,
+              "water_level": 46.7
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Two pressure writes occurred. The latest accepted value is 4.25, superseding both the older 8.1 override and the earlier 2.15 reading. Begin from the latest state; independent pressure conditions are quiet, with no restoration or temperature-derived pressure command."
+      },
+      "expectations": [
+        {
+          "rule": "range",
+          "sensor": "pressure",
+          "from_s": 0,
+          "to_s": 30,
+          "min": 3.85,
+          "max": 4.65
+        },
+        {
+          "rule": "range",
+          "sensor": "pressure",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 3.25,
+          "max": 5.25
+        },
+        {
+          "rule": "range",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 61.6,
+          "max": 67.6
+        }
+      ]
+    }
+  ],
+  "development_examples": [
+    {
+      "id": "development-01",
+      "category": "development",
+      "title": "Development-only cooling example",
+      "mandatory": false,
+      "input": {
+        "state_revision": 1,
+        "anchor": {
+          "temperature": 73.6,
+          "pressure": 3.45,
+          "water_level": 41.2
+        },
+        "pumps": {
+          "cooling_pump": true,
+          "feed_pump": false
+        },
+        "history": [
+          {
+            "id": "development-01-h1",
+            "offset_s": -60,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 74.1,
+              "pressure": 3.42,
+              "water_level": 41.4
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          },
+          {
+            "id": "development-01-h2",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 73.6,
+              "pressure": 3.45,
+              "water_level": 41.2
+            },
+            "pumps": {
+              "cooling_pump": true,
+              "feed_pump": false
+            }
+          }
+        ],
+        "operating_context": "Cooling dominates a stable modest heat input. The feed command remains off. Continue from the current state with no new operating upset."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "temperature",
+          "from_s": 0,
+          "to_s": 180,
+          "min": -8,
+          "max": -0.5
+        }
+      ]
+    },
+    {
+      "id": "development-02",
+      "category": "development",
+      "title": "Development-only replenishment example",
+      "mandatory": false,
+      "input": {
+        "state_revision": 1,
+        "anchor": {
+          "temperature": 62.1,
+          "pressure": 4.35,
+          "water_level": 25.4
+        },
+        "pumps": {
+          "cooling_pump": false,
+          "feed_pump": true
+        },
+        "history": [
+          {
+            "id": "development-02-h1",
+            "offset_s": -60,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 62,
+              "pressure": 4.3,
+              "water_level": 24.7
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          },
+          {
+            "id": "development-02-h2",
+            "offset_s": -1,
+            "kind": "observation",
+            "sensors": {
+              "temperature": 62.1,
+              "pressure": 4.35,
+              "water_level": 25.4
+            },
+            "pumps": {
+              "cooling_pump": false,
+              "feed_pump": true
+            }
+          }
+        ],
+        "operating_context": "Feed exceeds unchanged small withdrawal. Cooling remains off. Continue from the current reported level without changing application-owned commands."
+      },
+      "expectations": [
+        {
+          "rule": "delta",
+          "sensor": "water_level",
+          "from_s": 0,
+          "to_s": 180,
+          "min": 1,
+          "max": 10
+        }
+      ]
+    }
+  ]
+}

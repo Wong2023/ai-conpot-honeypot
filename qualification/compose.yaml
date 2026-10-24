@@ -1,0 +1,264 @@
+# Standalone CPU/model qualification stack. Never combine with the normal files.
+# Laptop qualification: Intel Core Ultra 7 155H, 16 cores / 22 logical CPUs.
+# Ollama and monitoring share all 22 logical CPUs (0-21); inference uses 16 threads.
+# Docker memory is 12 GiB. Results apply to this laptop, not a four-CPU server.
+# No host ports, normal data mounts, explicit container names or mutable store reuse.
+name: conpot1-qualification
+
+x-shared-cpu: &shared-cpu
+  cpuset: "${QUALIFICATION_CPUSET:-0-21}"
+
+x-python: &python
+  <<: *shared-cpu
+  image: python:3.14-slim
+  working_dir: /workspace
+  environment:
+    PYTHONDONTWRITEBYTECODE: "1"
+    PYTHONUNBUFFERED: "1"
+  volumes:
+    - ..:/workspace:ro
+    - results:/results
+  networks: [qualification]
+  restart: "no"
+
+services:
+  data-init:
+    <<: *shared-cpu
+    image: python:3.14-slim
+    command:
+      - python
+      - -c
+      - "from pathlib import Path; import os; paths=[Path('/ingest'),Path('/ingest/original'),Path('/ingest/benchmark'),Path('/results')]; [p.mkdir(parents=True,exist_ok=True) for p in paths]; files=['conpot_events.json','aiconpot_native.json','original/original_conpot.json','benchmark/benchmark_results.json','benchmark/benchmark_samples.json']; [(Path('/ingest')/f).touch(exist_ok=True) for f in files]; [os.chown(p,1000,1000) for p in paths]"
+    volumes:
+      - ingest:/ingest
+      - results:/results
+    network_mode: none
+
+  ollama:
+    <<: *shared-cpu
+    image: ollama/ollama:0.40.8
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+      CUDA_VISIBLE_DEVICES: "-1"
+      HIP_VISIBLE_DEVICES: "-1"
+      ROCR_VISIBLE_DEVICES: "-1"
+    # No GPU devices/runtime/reservations. Evaluator must also send num_gpu=0.
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 10s
+    networks: [qualification]
+    restart: "no"
+
+  model-init:
+    <<: *shared-cpu
+    build:
+      context: ..
+      dockerfile: Dockerfile.model-init
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      LOCAL_MODEL_CONTEXT: "4096"
+    volumes:
+      - model_downloads:/models
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks: [qualification, model-download]
+    restart: "no"
+
+  # Optional, explicit preflight: copy only locked artifacts from a READ-ONLY
+  # existing download cache. Never mount the normal mutable Ollama model store.
+  # Run this profile's job before starting model-init; its destination is private.
+  seed-model-cache:
+    <<: *shared-cpu
+    image: python:3.14-slim
+    working_dir: /workspace
+    profiles: [reuse-model-cache]
+    command:
+      - python
+      - qualification/monitor_workload.py
+      - seed-model-cache
+      - --source
+      - /source-models
+      - --destination
+      - /models
+    volumes:
+      - ..:/workspace:ro
+      - results:/results
+      - model_cache_source:/source-models:ro
+      - model_downloads:/models
+    network_mode: none
+
+  elasticsearch:
+    <<: *shared-cpu
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health | grep -q status"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 30s
+    networks: [qualification]
+    restart: "no"
+
+  elastic-bootstrap:
+    <<: *shared-cpu
+    build:
+      context: ..
+      dockerfile: Dockerfile.dashboard-importer
+    environment:
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    entrypoint: ["python", "/opt/aiconpot-dashboard-importer/elasticsearch/setup_resources.py"]
+    command: ["--url", "http://elasticsearch:9200"]
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks: [qualification]
+    restart: "no"
+
+  logstash:
+    <<: *shared-cpu
+    image: docker.elastic.co/logstash/logstash:8.17.0
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      LS_JAVA_OPTS: -Xms256m -Xmx256m
+    volumes:
+      - ../logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ../logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ../logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
+      - ingest:/usr/share/logstash/ingest:ro
+      - logstash_checkpoints:/usr/share/logstash/data
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+      elastic-bootstrap:
+        condition: service_completed_successfully
+    networks: [qualification]
+    restart: "no"
+
+  kibana:
+    <<: *shared-cpu
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      SERVER_NAME: conpot1-qualification-kibana
+      SERVER_HOST: 0.0.0.0
+      XPACK_SECURITY_ENABLED: "false"
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: qualification-local-only-encryption-key-2026
+    volumes:
+      - kibana_data:/usr/share/kibana/data
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 45s
+    networks: [qualification]
+    restart: "no"
+
+  dashboard-importer:
+    <<: *shared-cpu
+    build:
+      context: ..
+      dockerfile: Dockerfile.dashboard-importer
+    environment:
+      KIBANA_URL: http://kibana:5601
+    depends_on:
+      kibana:
+        condition: service_healthy
+      elastic-bootstrap:
+        condition: service_completed_successfully
+    networks: [qualification]
+    restart: "no"
+
+  monitor-workload:
+    <<: *python
+    command:
+      - python
+      - qualification/monitor_workload.py
+      - monitor
+      - --data-dir
+      - /ingest
+      - --status-path
+      - /results/monitor-status.json
+      - --events-per-second
+      - "10"
+      - --query-interval
+      - "5"
+    volumes:
+      - ..:/workspace:ro
+      - ingest:/ingest
+      - results:/results
+    depends_on:
+      logstash:
+        condition: service_started
+      dashboard-importer:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "qualification/monitor_workload.py", "check", "--status-path", "/results/monitor-status.json"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+
+  evaluator:
+    <<: *python
+    profiles: [runner]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+      OLLAMA_URL: http://ollama:11434
+      LOCAL_MODEL_CONTEXT: "4096"
+      QUALIFICATION_CPUSET: "${QUALIFICATION_CPUSET:-0-21}"
+      QUALIFICATION_CPUS: "unlimited_within_cpuset"
+      MONITOR_STATUS: /results/monitor-status.json
+    entrypoint: ["python", "-m", "qualification.run"]
+    command: ["--phase", "evaluate", "--manifest", "/results/frozen.json", "--output", "/results/evaluation-01"]
+    volumes:
+      - ..:/workspace:ro
+      - model_downloads:/models:ro
+      - results:/results
+    depends_on:
+      model-init:
+        condition: service_completed_successfully
+      monitor-workload:
+        condition: service_healthy
+
+volumes:
+  ollama_data:
+  model_downloads:
+  ingest:
+  results:
+  es_data:
+  logstash_checkpoints:
+  kibana_data:
+  # Used only by the explicit seeding profile, always read-only.
+  model_cache_source:
+    external: true
+    name: "${QUALIFICATION_MODEL_CACHE_SOURCE:-aihoneypot_local_model_downloads}"
+
+networks:
+  qualification:
+    driver: bridge
+    internal: true
+  # Only the initializer needs Internet access when no verified cache is seeded.
+  model-download:
+    driver: bridge

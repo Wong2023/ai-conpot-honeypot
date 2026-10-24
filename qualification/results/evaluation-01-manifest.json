@@ -1,0 +1,46 @@
+{
+  "created_at": "2026-10-24T11:28:01.508021+00:00",
+  "files": {
+    "qualification/contract.py": "4a19df0fb907a2a0d0a2c5879b08bab4bc7288193aaa420429bdae049e8fc4bb",
+    "qualification/run.py": "e5ecd37121a358609a848ecc0f4fa9c01028693b09406c45d8e2b0881feff8ff",
+    "qualification/prompt.txt": "adac86733b3a131ff744bed19492a657a520a0a23644009329fef4092b6f9cf0",
+    "qualification/scenarios.json": "f2dc2812faabb307897af69a51717aca30e7317f910a2eaf4d397e6a0eb6960e",
+    "qualification/compose.yaml": "ccd5ce68c6b8c31cc466bf66433bc84405eaf9e6055189c806b1d2eabad5f723",
+    "qualification/monitor_workload.py": "1c2b61d049225b711fc035517b4069b9786c2b38b71140195b2ab0f3ed6c5df6",
+    "local-model/model.lock.json": "264d79d5627699cefa0dda65422aa857cb0be52a3b63a94cbb10da012566d252",
+    "local-model/initialize.py": "1d35d62c115694655e7149036c92e43ff4b5b11f9dc78be3f2b5389aeec81bde",
+    "Dockerfile.model-init": "76e4c282233e0cdee45cb43904686b685dbf4a54ee8dfcf019ce60496645a6c8",
+    "Dockerfile.dashboard-importer": "15aaf1a2b244e2be3d527522bf2fbf52b8616b4b78092711b42511d28bd40b58",
+    "elasticsearch/setup_resources.py": "f35cf7800bdfad42f13921c09b3c94e147c3c84253d59e2583031860bd9b93a7",
+    "kibana/import_dashboards.py": "c251f7a3bde78339f1066d2888405a727b6623bda63568245d081808d9fa66b2",
+    "qualification/capture_environment.ps1": "e3f851f4859fe044e5ec83fb3d37f95f6a86e3245c9ea23036adc7a8948bb0da",
+    "logstash/pipeline/conpot_benchmark_samples_template.json": "0fdf54bcbabd4dd9fd71ac2d7dac0fa37ac2cc8d27f4a89b3725278046e90314",
+    "logstash/pipeline/conpot_benchmarks_template.json": "c50b596df53d99c76a4dbf4c9ee03f1476caf811b8a176f5912b95cb11984af1",
+    "logstash/pipeline/conpot_events_template.json": "858922c4e75d20bedc19468c0fc7b6d0d8b6b20c1ca28a41b8af1ab2ab6420e5",
+    "logstash/pipeline/logstash.conf": "5afc3aef7412eb2fdc9e5577af679395380dd8f91a754f3ce193e757fef01d8e",
+    "logstash/config/logstash.yml": "596be9be90f33d94ecb377136550766c6176fb2e7bb67ebcdbec66b357e6304d",
+    "logstash/config/pipelines.yml": "eada17e40db97ed3aeb19c2c6a00298469077fdc8d3385897e15ac40f5ae9761",
+    "elasticsearch/templates/conpot_benchmark_samples_template.json": "0fdf54bcbabd4dd9fd71ac2d7dac0fa37ac2cc8d27f4a89b3725278046e90314",
+    "elasticsearch/templates/conpot_benchmarks_template.json": "c50b596df53d99c76a4dbf4c9ee03f1476caf811b8a176f5912b95cb11984af1",
+    "elasticsearch/templates/conpot_events_template.json": "858922c4e75d20bedc19468c0fc7b6d0d8b6b20c1ca28a41b8af1ab2ab6420e5",
+    "kibana/dashboards/aiconpot_soc.ndjson": "77a804fe9d9f2b8ae5833c6675a5b15df64dbd84138e34b5a2a7aa7cccfabc2c",
+    "kibana/dashboards/comparative_benchmark.ndjson": "90285e4b2b79cd9e99350c05a5e580e7564bf3e3d48eb1677252d4e6976eb83d",
+    "kibana/dashboards/original_conpot_soc.ndjson": "4703333b86d991a41a81974a11746afdd350101866adac637af633badde73678"
+  },
+  "settings": {
+    "num_ctx": 4096,
+    "temperature": 0.2,
+    "num_predict": 768,
+    "num_gpu": 0,
+    "num_thread": 16
+  },
+  "seeds": [
+    13,
+    17,
+    23
+  ],
+  "hard_timeout_s": 300,
+  "playback_step_s": 2,
+  "base_commit": "c860b98cb9072639f5aae19a234acf5424a406b3",
+  "target_upstream_commit": "c9245e6cb0fe7166298068dc983f273ad282f0de"
+}

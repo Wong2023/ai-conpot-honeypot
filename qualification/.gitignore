@@ -1,0 +1,4 @@
+# Python bytecode is already ignored at the repository root.
+# Complete machine-generated evidence is retained locally and checksummed;
+# concise results and reproducibility notes are tracked in this directory.
+evidence/

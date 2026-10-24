@@ -1,0 +1,6 @@
+time="2026-10-24T15:41:18+03:00" level=warning msg="Found orphan containers ([conpot1-qualification-evaluation-01 conpot1-qualification-development-04 conpot1-qualification-development-03 conpot1-qualification-development-02 conpot1-qualification-development-01]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+...............................................................................................
+----------------------------------------------------------------------
+Ran 95 tests in 1.759s
+
+OK

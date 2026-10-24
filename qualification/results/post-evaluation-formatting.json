@@ -1,0 +1,77 @@
+{
+  "formatter": "Black 26.10.1",
+  "scope": "Post-evaluation formatting only; frozen evaluated bytes remain in the evidence archive.",
+  "files": {
+    "qualification/__init__.py": {
+      "before_sha256": "15b17e498bff4c0adad5e77aaee21210fd1e9c7c9357ca2f956a01bfe8b00968",
+      "before_ast_sha256": "17e9d8ecd84fb7d81dc3ff774041395118ec61f996e3ca0d7da6089a5b587141",
+      "after_sha256": "15b17e498bff4c0adad5e77aaee21210fd1e9c7c9357ca2f956a01bfe8b00968",
+      "after_ast_sha256": "17e9d8ecd84fb7d81dc3ff774041395118ec61f996e3ca0d7da6089a5b587141",
+      "strict_ast_unchanged": true,
+      "executable_ast_unchanged": true
+    },
+    "qualification/contract.py": {
+      "before_sha256": "4a19df0fb907a2a0d0a2c5879b08bab4bc7288193aaa420429bdae049e8fc4bb",
+      "before_ast_sha256": "c8e2f46dc53d4482df5865ca5ad0ac97793b0e3fc20a2209ef117644cd4f5be0",
+      "after_sha256": "46471289ed51c3394faa4dd94eb74ce6e437e017ece2be17b170fd32609f1803",
+      "after_ast_sha256": "f01d44588ce6459bb2b6c605e5c73cb2aea3e0a058581a525aa9012fae83f322",
+      "strict_ast_unchanged": false,
+      "only_docstring_layout_changed": true,
+      "executable_ast_unchanged": true
+    },
+    "qualification/monitor_workload.py": {
+      "before_sha256": "1c2b61d049225b711fc035517b4069b9786c2b38b71140195b2ab0f3ed6c5df6",
+      "before_ast_sha256": "4a94b5c412b66ac276e6203a4a20f44684ddf9e07555b0cc65b30976dc98a6cb",
+      "after_sha256": "46428d68a764f84c742f7a511b983f64820e24a656e736f06e496cb542d06574",
+      "after_ast_sha256": "4a94b5c412b66ac276e6203a4a20f44684ddf9e07555b0cc65b30976dc98a6cb",
+      "strict_ast_unchanged": true,
+      "executable_ast_unchanged": true
+    },
+    "qualification/report.py": {
+      "before_sha256": "8597e23c204e19f356302fb79f3e9a9c1cafaafa6f7dcebc5f6c7119c1140394",
+      "before_ast_sha256": "3e0b49e910e5de738d64942374b4c5a57b1fad0f04726a836fb1432015efdace",
+      "after_sha256": "dc31335c1574e5cc70527a682d7c909f8077f3a7f547935468f403a47c276849",
+      "after_ast_sha256": "3e0b49e910e5de738d64942374b4c5a57b1fad0f04726a836fb1432015efdace",
+      "strict_ast_unchanged": true,
+      "executable_ast_unchanged": true
+    },
+    "qualification/run.py": {
+      "before_sha256": "e5ecd37121a358609a848ecc0f4fa9c01028693b09406c45d8e2b0881feff8ff",
+      "before_ast_sha256": "8f4fd18c1a38ef0c2c459cb6c1965990ee66294d139d36e2bd69265f9b6ee301",
+      "after_sha256": "2e695af2fdc1176bf24b7c038c39165b3dd72a5664295f48414a0a6fe42d822b",
+      "after_ast_sha256": "8f4fd18c1a38ef0c2c459cb6c1965990ee66294d139d36e2bd69265f9b6ee301",
+      "strict_ast_unchanged": true,
+      "executable_ast_unchanged": true
+    },
+    "qualification/test_contract.py": {
+      "before_sha256": "8a5db710de25cd6626a4d9a37d2535cc846b96ede9b03dd81b9d692ecfa3a7e3",
+      "before_ast_sha256": "387ea0c067d5a5f48aca8db59397cc98a970a6aa301c8367922f73b00d3aa5d1",
+      "after_sha256": "546461ffc38f8dcdcd1927c11a14b5434648ce915a1fa6ee513ce366c4518f19",
+      "after_ast_sha256": "387ea0c067d5a5f48aca8db59397cc98a970a6aa301c8367922f73b00d3aa5d1",
+      "strict_ast_unchanged": true,
+      "executable_ast_unchanged": true
+    },
+    "qualification/test_report.py": {
+      "before_sha256": "d28e4956dda5ff9215fda4740803748c463e20936021767d961c93b52c8fc81b",
+      "before_ast_sha256": "060e02abd3a1341300995f240dc26249349992442ae8fa2179b9004ac7fbb814",
+      "after_sha256": "ce2c350c05e4f6c09bfbe477e1d24b209bcf4005e8af91534ce0de002cb2fa57",
+      "after_ast_sha256": "060e02abd3a1341300995f240dc26249349992442ae8fa2179b9004ac7fbb814",
+      "strict_ast_unchanged": true,
+      "executable_ast_unchanged": true
+    },
+    "qualification/test_runner.py": {
+      "before_sha256": "5d4dd7d3007c6418bf129cc7a7f561901b4e965410581cbb62d836a69c49174e",
+      "before_ast_sha256": "a643ce9f1e9f8d15fae5020d6c7adcdee9f790d7c93c6ff2f6789d950a72e520",
+      "after_sha256": "63b2bf75b9d50e6f23241020c1e5a9d27a84575149d1ee869366f4205e0fa743",
+      "after_ast_sha256": "a643ce9f1e9f8d15fae5020d6c7adcdee9f790d7c93c6ff2f6789d950a72e520",
+      "strict_ast_unchanged": true,
+      "executable_ast_unchanged": true
+    }
+  },
+  "compose_before_sha256": "ccd5ce68c6b8c31cc466bf66433bc84405eaf9e6055189c806b1d2eabad5f723",
+  "compose_stripped_sha256": "b428e5f023a3ca6bda4badef68003b4ea3799b24f5b00d762036611981a10e2c",
+  "compose_after_sha256": "fa4a33306c4084ab11cda24891a5b9cb6ba53c75b048a519b0b2d1d2a3523ba3",
+  "compose_only_trailing_whitespace_changed": true,
+  "all_executable_python_asts_unchanged": true,
+  "docstring_exception": "Black indented interpolate.__doc__; inspect.cleandoc normalization proves this is the only AST difference. No prompt or runtime string changed."
+}
