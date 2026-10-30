@@ -39,7 +39,11 @@ important is written down here. Update the "Session log" section after work.
 - Fork of `mushorg/conpot` (ICS honeypot) extended with an AI-driven
   physical process simulation of an industrial boiler.
 - Remote: https://github.com/Wong2023/ai-conpot-honeypot (origin)
-- Local path: `C:\Users\arsen\conpot`, Windows host, PowerShell.
+- Active 1.0 worktree: `C:\Users\minns\.codex\worktrees\conpot-1-api-release\Ai Honeypot`,
+  Windows host, PowerShell.
+- Ongoing 1.0 development branch: `conpot-1.0-test`, tracking
+  `origin/conpot-1.0-test`. Continue future 1.0 work here; the separate
+  `CONPOT-0.6-AI` line and local-model research are preserved.
 - Authoring language: all code comments, prompts and docs in English.
 
 ## Architecture (what this fork adds)
@@ -164,6 +168,26 @@ Raw HEX instead of the test script also works (standard Modbus/TCP on
 exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 
 ## Session log
+
+### 2026-10-30 - Continue directly on conpot-1.0-test
+- User requested renaming the complete local implementation branch to
+  conpot-1.0-test, publishing it under that name and continuing future work
+  on the same local/remote branch instead of using a separate PR target.
+- GitHub now records PR #12 as merged by Wong2023 at 18:46:43 UTC,
+  merge commit 5852d68d4fb3870e121399762d58820c5ad2ae10. This was an external
+  collaborator action, superseding the earlier draft/unmerged status below.
+  Remote inspection found only CONPOT-0.6-AI; both 1.0 branch refs were absent.
+- Complete implementation commit 46c7953 remains safe in this worktree.
+  Renamed its local branch from codex/conpot-1-api-release to conpot-1.0-test;
+  publish with matching upstream tracking. No merge or force push is needed.
+- Current branch instructions and migration/API_MODEL.md reflect this workflow.
+  Original remains unmodified and the known acceptance/deployment hold remains.
+  Credentials, private thesis notes and runtime evidence stay excluded.
+- CI at unchanged source 46c7953 has both a passing run (591 tests/81 subtests)
+  and a later run failing only FTP test_mdtm during login with a connection
+  reset (590 passed/81 subtests). Six skips in each. This is intermittent;
+  root cause is unconfirmed. Black/templates passed. No source fix or new
+  application test was needed for this branch/documentation change.
 
 ### 2026-10-30 - Authorized separate review PR with Original limitation
 - After real OpenAI success/error checks and the prepared review draft, user

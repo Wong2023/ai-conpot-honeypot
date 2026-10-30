@@ -6,13 +6,25 @@ retained. Empty `AI_BASE_URL` selects the default OpenAI endpoint. Original
 Conpot 1.0 must remain completely unmodified. Historical Gemini failures below
 remain evidence; Gemini is no longer the active provider.
 
-Draft PR [**conpot 1.0 (#12)**](https://github.com/Wong2023/ai-conpot-honeypot/pull/12)
-compares `codex/conpot-1-api-release` into the separate release branch
-`conpot-1.0`. It remains unmerged and must not target or merge into `main`.
-The user explicitly authorized an unmerged review PR with the known Original
-limitation documented, relaxing the earlier all-tests-pass publication condition.
-Deployment remains on hold. The 0.6 checkout, previous migration evidence and
-local AI research remain separate.
+Continue development on **`conpot-1.0-test`**, locally and at
+[`origin/conpot-1.0-test`](https://github.com/Wong2023/ai-conpot-honeypot/tree/conpot-1.0-test).
+The user requested this ongoing branch instead of a separate working/target
+branch pair. It preserves the complete implementation previously published on
+`codex/conpot-1-api-release`; no merge into another branch is needed to use it.
+
+[**Conpot 1.0 PR #12**](https://github.com/Wong2023/ai-conpot-honeypot/pull/12)
+is a historical review record. GitHub records that Wong2023 merged it on
+30 October 2026 at 18:46:43 UTC; both earlier 1.0 remote branch refs were later
+absent. This supersedes the earlier draft/unmerged status. The original review
+publication had been explicitly authorized with the known Original limitation
+documented. Deployment remains on hold. The 0.6 checkout, previous migration
+evidence and local AI research remain separate.
+
+The former head `46c7953` passed one GitHub code-test run (591 tests and
+81 subtests, six skips), then failed a later run only on an FTP connection
+reset during login in `test_mdtm` (590 passed, 81 subtests, six skips).
+The cause is unconfirmed; Black and template checks passed. Renaming the
+branch does not resolve that intermittent failure or the Original hold below.
 
 ## OpenAI validation: 30 October 2026
 
