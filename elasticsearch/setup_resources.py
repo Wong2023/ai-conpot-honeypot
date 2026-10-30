@@ -300,6 +300,76 @@ def wait_for_elasticsearch(base_url: str, retries=30, delay=2) -> None:
     raise RuntimeError("Elasticsearch did not become available in time")
 
 
+def install_migration_mappings(base_url: str) -> None:
+    """Add provenance mappings to existing backing indices without rewriting data.
+
+    Installing a template alone affects future indices. Current write indices
+    also need these newly introduced fields before the migrated producers start.
+    Existing field definitions remain untouched, including historical schemas.
+    """
+    for _name, patterns, filename, _lifecycle, _description in DATA_STREAMS:
+        template = _load_json(os.path.join(TEMPLATE_DIR, filename))
+        properties = template["template"]["mappings"]["properties"]
+        if filename == "conpot_events_template.json":
+            additions = {
+                "framework": properties["framework"],
+                "conpot": {
+                    "properties": {
+                        key: properties["conpot"]["properties"][key]
+                        for key in ("data_raw", "error_raw")
+                    }
+                },
+            }
+        else:
+            additions = {
+                "provenance": {
+                    "properties": {
+                        key: properties["provenance"]["properties"][key]
+                        for key in (
+                            "framework_version",
+                            "framework_revision",
+                            "source_revision",
+                            "framework_evidence",
+                        )
+                    }
+                }
+            }
+        for pattern in patterns:
+            existing = request_json(
+                base_url,
+                "GET",
+                f"/{pattern}/_mapping?allow_no_indices=true&ignore_unavailable=true",
+            )
+            for index_name, mapping in existing.items():
+
+                def missing_fields(current, desired):
+                    result = {}
+                    for key, definition in desired.items():
+                        if key not in current:
+                            result[key] = definition
+                        elif (
+                            "properties" in definition and "properties" in current[key]
+                        ):
+                            nested = missing_fields(
+                                current[key]["properties"], definition["properties"]
+                            )
+                            if nested:
+                                result[key] = {"properties": nested}
+                    return result
+
+                missing = missing_fields(
+                    mapping.get("mappings", {}).get("properties", {}), additions
+                )
+                if missing:
+                    request_json(
+                        base_url,
+                        "PUT",
+                        f"/{index_name}/_mapping",
+                        {"properties": missing},
+                    )
+                    print(f"[+] Added migration provenance mappings to {index_name}.")
+
+
 def install_resources(base_url: str, install_transforms=False) -> None:
     for name, retention in LIFECYCLES.items():
         request_json(
@@ -310,6 +380,8 @@ def install_resources(base_url: str, install_transforms=False) -> None:
     for name, template in build_index_templates().items():
         request_json(base_url, "PUT", f"/_index_template/{name}", template)
         print(f"[+] Installed data-stream template {name}.")
+
+    install_migration_mappings(base_url)
 
     if not install_transforms:
         print("[=] Optional session/source transforms were not requested.")

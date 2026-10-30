@@ -1,192 +1,489 @@
-import os
-
-# Aggressively clear proxy env duplicates (protects against a boot loop on Windows Docker)
-proxy_keys_to_clear = [
-    "http_proxy",
-    "https_proxy",
-    "all_proxy",
-    "no_proxy",
-    "HTTP_PROXY",
-    "HTTPS_PROXY",
-    "ALL_PROXY",
-    "NO_PROXY",
-]
-for key in proxy_keys_to_clear:
-    if key in os.environ:
-        del os.environ[key]
-
-import struct
 import logging
-import sys
-import socket
-import time
-import codecs
+import struct
 import json
+import os
 import threading
+import time
 import urllib.parse
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-try:
-    from lxml import etree
-except ImportError:
-    etree = None
+from . import ai_honeypot
+from conpot.core.unified_logger import (
+    unified_logger,
+    log_ics_request,
+    get_plant_state_snapshot,
+)
 
-try:
-    from gevent.server import StreamServer
-except ImportError:
-    StreamServer = None
+process_hacker_action = ai_honeypot.process_hacker_action
 
-try:
-    import modbus_tk.modbus_tcp as modbus_tcp
-    from modbus_tk.modbus import (
-        Slave,
-        ModbusError,
-        ModbusInvalidRequestError,
-        InvalidArgumentError,
-        DuplicatedKeyError,
-        InvalidModbusBlockError,
-        OverlapModbusBlockError,
-        Server,
-        Databank,
-    )
-    import modbus_tk.defines as mdef
-    from modbus_tk import defines, utils
-except ImportError:
-    modbus_tcp = None
-    mdef = None
-    utils = None
 
-    class defines:
-        SLAVE_DEVICE_FAILURE = 4
-        ILLEGAL_FUNCTION = 1
-        READ_COILS = 1
-        READ_DISCRETE_INPUTS = 2
-        READ_HOLDING_REGISTERS = 3
-        READ_INPUT_REGISTERS = 4
-        WRITE_SINGLE_COIL = 5
-        WRITE_SINGLE_REGISTER = 6
-        WRITE_MULTIPLE_COILS = 15
-        WRITE_MULTIPLE_REGISTERS = 16
-        DEVICE_INFO = 43
-        REPORT_SLAVE_ID = 17
+def load_permanent_state():
+    with ai_honeypot.STATE_LOCK:
+        return ai_honeypot.load_permanent_state()
 
-    class Slave:
-        def __init__(self, slave_id):
-            self._id = slave_id
-            self._data_lock = threading.Lock()
-            self._blocks = {}
-            self._memory = {}
-            self.function_code = 0
 
-        def _read_coils(self, request_pdu):
-            return b""
+STATE_FILE = ai_honeypot.STATE_FILE
 
-        def _read_discrete_inputs(self, request_pdu):
-            return b""
+# Requests may run in different executor threads and share databus blocks.
+_MODBUS_DATA_LOCK = threading.RLock()
 
-        def _read_input_registers(self, request_pdu):
-            return b""
-
-        def _read_holding_registers(self, request_pdu):
-            return b""
-
-        def _write_single_coil(self, request_pdu):
-            return b""
-
-        def _write_single_register(self, request_pdu):
-            return b""
-
-        def _write_multiple_coils(self, request_pdu):
-            return b""
-
-        def _write_multiple_registers(self, request_pdu):
-            return b""
-
-        def _device_info(self, request_pdu):
-            return b""
-
-        def _report_slave_id(self, request_pdu):
-            return b""
-
-    class Server:
-        pass
-
-    class Databank:
-        pass
-
-    class ModbusError(Exception):
-        def __init__(self, exception_code=1):
-            self.exception_code = exception_code
-
-        def get_exception_code(self):
-            return self.exception_code
-
-    class ModbusInvalidRequestError(Exception):
-        pass
-
-    class InvalidArgumentError(Exception):
-        pass
-
-    class DuplicatedKeyError(Exception):
-        pass
-
-    class InvalidModbusBlockError(Exception):
-        pass
-
-    class OverlapModbusBlockError(Exception):
-        pass
-
+from pymodbus.constants import ExcCodes
+from pymodbus.pdu import DecodePDU, ExceptionResponse
+from pymodbus.pdu.bit_message import (
+    ReadCoilsRequest,
+    ReadCoilsResponse,
+    ReadDiscreteInputsRequest,
+    ReadDiscreteInputsResponse,
+    WriteMultipleCoilsRequest,
+    WriteMultipleCoilsResponse,
+    WriteSingleCoilRequest,
+    WriteSingleCoilResponse,
+)
+from pymodbus.pdu.register_message import (
+    ReadHoldingRegistersRequest,
+    ReadHoldingRegistersResponse,
+    ReadInputRegistersRequest,
+    ReadInputRegistersResponse,
+    WriteMultipleRegistersRequest,
+    WriteMultipleRegistersResponse,
+    WriteSingleRegisterRequest,
+    WriteSingleRegisterResponse,
+)
 
 from conpot.utils.networking import str_to_bytes
 
-try:
-    from .modbus_block_databus_mediator import ModbusBlockDatabusMediator
-except ImportError:
-    ModbusBlockDatabusMediator = None
-from conpot.core.protocol_wrapper import conpot_protocol
-from conpot.protocols.modbus import slave_db
-import conpot.core as conpot_core
-
-# Prefer the package import so Modbus, S7comm, the HMI, and tests all share
-# one module instance (and therefore one lock and one state-file pointer).
-# Keep the path fallback for direct/standalone execution outside the package.
-try:
-    from . import ai_honeypot
-except ImportError:
-    current_dir = os.path.dirname(os.path.abspath(__file__))
-    if current_dir not in sys.path:
-        sys.path.insert(0, current_dir)
-    import ai_honeypot
-
-process_hacker_action = ai_honeypot.process_hacker_action
-STATE_FILE = ai_honeypot.STATE_FILE
-load_permanent_state = ai_honeypot.load_permanent_state
-
-try:
-    from conpot.core.unified_logger import (
-        unified_logger,
-        log_ics_request,
-        get_plant_state_snapshot,
-        compute_alarm_state,
-        format_timestamp,
-    )
-except ImportError:
-    _core_dir = os.path.normpath(
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "core")
-    )
-    if _core_dir not in sys.path:
-        sys.path.insert(0, _core_dir)
-    from unified_logger import (
-        unified_logger,
-        log_ics_request,
-        get_plant_state_snapshot,
-        compute_alarm_state,
-        format_timestamp,
-    )
+from .modbus_block_databus_mediator import DatabusBlock
 
 logger = logging.getLogger(__name__)
 
-# --- INTEGRATED HMI & CYBER-PHYSICAL SCADA DASHBOARD ---
+# Template <type> names. Values are the Modbus function codes modbus_tk used
+# as block-type keys, which is also how requests address these tables.
+BLOCK_TYPES = {
+    "COILS": ReadCoilsRequest.function_code,
+    "DISCRETE_INPUTS": ReadDiscreteInputsRequest.function_code,
+    "HOLDING_REGISTERS": ReadHoldingRegistersRequest.function_code,
+    "ANALOG_INPUTS": ReadInputRegistersRequest.function_code,
+}
+
+_READ_BIT_LIMIT = 2000
+_READ_REGISTER_LIMIT = 125
+_WRITE_COIL_LIMIT = 1968
+_WRITE_REGISTER_LIMIT = 123
+
+_BROADCAST_FUNCTIONS = (
+    WriteSingleCoilRequest.function_code,
+    WriteSingleRegisterRequest.function_code,
+    WriteMultipleCoilsRequest.function_code,
+    WriteMultipleRegistersRequest.function_code,
+)
+
+# Importing the message modules registers their PDUs on DecodePDU.
+_DECODER = DecodePDU(True)
+
+# Schneider UMAS rides on Modbus function 90. Start/stop do not need a
+# reservation when no application password is set; other UMAS codes are
+# acknowledged and rejected so the unit still looks like it speaks UMAS.
+_UMAS_FUNCTION = 0x5A
+_UMAS_START = 0x40
+_UMAS_STOP = 0x41
+_UMAS_OK = 0xFE
+_UMAS_ERROR = 0xFD
+
+
+class ModbusInvalidRequestError(Exception):
+    """A PDU that cannot be turned into an exception response."""
+
+
+class MBSlave(object):
+    """One Modbus unit id: template blocks plus pymodbus encode/decode."""
+
+    def __init__(self, slave_id, template):
+        self._id = slave_id
+        standalone_plant = template is None
+        template = template or {}
+        self.template = template
+        self._plant_enabled = bool(template.get("ai_plant_enabled", standalone_plant))
+        self.running = True
+        self._umas_enabled = bool(template.get("umas_enabled", False))
+        self._blocks = {}
+        self._memory = {block_type: [] for block_type in BLOCK_TYPES.values()}
+        logger.debug("Modbus slave (ID: %d) created", self._id)
+
+    def add_block(self, block_name, block_type, starting_address, size):
+        if size <= 0:
+            raise ValueError("size must be a positive number")
+        if starting_address < 0:
+            raise ValueError("starting address must be zero or positive number")
+        if block_name in self._blocks:
+            raise ValueError("Block %s already exists." % block_name)
+        if block_type not in self._memory:
+            raise ValueError("Invalid block type %s" % block_type)
+
+        index = len(self._memory[block_type])
+        for i, block in enumerate(self._memory[block_type]):
+            if block.is_in(starting_address, size):
+                raise ValueError(
+                    "Overlap block at %d size %d" % (block.starting_address, block.size)
+                )
+            if block.starting_address > starting_address:
+                index = i
+                break
+
+        self._blocks[block_name] = (block_type, starting_address)
+        self._memory[block_type].insert(
+            index, DatabusBlock(block_name, starting_address)
+        )
+
+    def handle_request(self, request_pdu, broadcast=False, session_context=None):
+        """Handle one PDU with request-local metadata and synchronized storage."""
+        if not request_pdu:
+            raise ModbusInvalidRequestError("Request PDU is empty")
+        function_code = request_pdu[0]
+        if broadcast and function_code not in _BROADCAST_FUNCTIONS:
+            raise ModbusInvalidRequestError(
+                "Function %d can not be broadcasted" % function_code
+            )
+        request_snapshot = {}
+        try:
+            if self._plant_enabled and function_code == 4:
+                # The plant engine synchronizes its own coherent snapshot.
+                # Cache/journal I/O must not hold the native memory lock.
+                response = self._handle_plant(
+                    request_pdu, session_context, request_snapshot
+                )
+                if response is None:
+                    with _MODBUS_DATA_LOCK:
+                        response = self._handle_standard(request_pdu)
+            else:
+                with _MODBUS_DATA_LOCK:
+                    if function_code == _UMAS_FUNCTION and self._umas_enabled:
+                        response = self._umas(request_pdu)
+                    elif function_code == 0x11:
+                        response = self._report_slave_id()
+                    elif function_code == 0x2B:
+                        response = self._device_info(request_pdu)
+                    else:
+                        response = self._handle_plant(request_pdu, session_context)
+                        if response is None:
+                            response = self._handle_standard(request_pdu)
+        except (struct.error, IndexError, ValueError):
+            response = _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
+        except Exception:
+            logger.exception("Modbus request failed for unit %s", self._id)
+            response = _exception_pdu(function_code, ExcCodes.DEVICE_FAILURE)
+        _log_request(
+            self._id,
+            request_pdu,
+            response,
+            session_context,
+            broadcast,
+            plant_state=request_snapshot.get("plant_state"),
+        )
+        return None if broadcast else response
+
+    def _handle_plant(self, request_pdu, session_context, request_snapshot=None):
+        """Overlay the existing plant addresses on the native template tables."""
+        function_code = request_pdu[0]
+        if not self._plant_enabled or function_code not in (1, 4, 5):
+            return None
+        if len(request_pdu) != 5:
+            return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
+        address, quantity = struct.unpack(">HH", request_pdu[1:])
+        if function_code in (1, 4):
+            limit = _READ_BIT_LIMIT if function_code == 1 else _READ_REGISTER_LIMIT
+            if not 1 <= quantity <= limit:
+                return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
+            if address + quantity > 65536:
+                return _exception_pdu(function_code, ExcCodes.ILLEGAL_ADDRESS)
+        if function_code == 4:
+            base = 30001 if address in (0, 1) else address
+            if base not in (30001, 30002, 30003):
+                return None
+            registers = [
+                str(register) for register in range(base, min(base + quantity, 30004))
+            ]
+            hex_values, raw_state = ai_honeypot.read_sensor_registers(
+                registers, session_context=session_context, slave_id=self._id
+            )
+            values = [int(str(value), 16) for value in hex_values]
+            values.extend([0] * (quantity - len(values)))
+            if request_snapshot is not None:
+                request_snapshot["plant_state"] = get_plant_state_snapshot(raw_state)
+            return _success_pdu(ReadInputRegistersResponse(registers=values))
+        if function_code == 5 and self._id == 1 and address in (0, 1):
+            if quantity not in (0, 0xFF00):
+                return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
+            process_hacker_action(
+                "WRITE",
+                str(address + 1),
+                value=int(quantity == 0xFF00),
+                slave_id=self._id,
+                session_context=session_context,
+            )
+            return request_pdu
+        if function_code == 1 and self._id == 1 and address < 2:
+            native_start = max(address, 2)
+            native_count = max(0, address + quantity - native_start)
+            values = [False] * quantity
+            if native_count:
+                found = self._block_and_offset(
+                    BLOCK_TYPES["COILS"], native_start, native_count
+                )
+                if found is None:
+                    return _exception_pdu(function_code, ExcCodes.ILLEGAL_ADDRESS)
+                block, offset = found
+                values[native_start - address :] = block.get_values(
+                    offset, native_count
+                )
+            with ai_honeypot.STATE_LOCK:
+                for coil in range(address, min(address + quantity, 2)):
+                    value = process_hacker_action(
+                        "READ",
+                        str(coil + 1),
+                        slave_id=self._id,
+                        session_context=session_context,
+                    )
+                    values[coil - address] = bool(int(str(value), 16))
+            return _success_pdu(ReadCoilsResponse(bits=values))
+        return None
+
+    def _handle_standard(self, request_pdu):
+        function_code = request_pdu[0]
+        if function_code in (1, 2, 3, 4, 5, 6) and len(request_pdu) != 5:
+            return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
+        if function_code in (15, 16):
+            if len(request_pdu) < 6 or len(request_pdu) != 6 + request_pdu[5]:
+                return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
+        try:
+            pdu = _DECODER.decode(request_pdu)
+        except struct.error:
+            return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
+        if pdu is None:
+            return _exception_pdu(function_code, ExcCodes.ILLEGAL_FUNCTION)
+
+        if isinstance(pdu, (ReadCoilsRequest, ReadDiscreteInputsRequest)):
+            return self._read_bits(pdu)
+        if isinstance(pdu, (ReadHoldingRegistersRequest, ReadInputRegistersRequest)):
+            return self._read_registers(pdu)
+        if isinstance(pdu, WriteSingleCoilRequest):
+            return self._write_single_coil(pdu, request_pdu)
+        if isinstance(pdu, WriteSingleRegisterRequest):
+            return self._write_single_register(pdu)
+        if isinstance(pdu, WriteMultipleCoilsRequest):
+            return self._write_multiple_coils(pdu, request_pdu)
+        if isinstance(pdu, WriteMultipleRegistersRequest):
+            return self._write_multiple_registers(pdu)
+        return _exception_pdu(function_code, ExcCodes.ILLEGAL_FUNCTION)
+
+    def _read_bits(self, pdu):
+        if pdu.count <= 0 or pdu.count > _READ_BIT_LIMIT:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_VALUE)
+        found = self._block_and_offset(pdu.function_code, pdu.address, pdu.count)
+        if found is None:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_ADDRESS)
+        block, offset = found
+        values = block.get_values(offset, pdu.count)
+        if pdu.function_code == ReadCoilsRequest.function_code:
+            response = ReadCoilsResponse(bits=values)
+        else:
+            response = ReadDiscreteInputsResponse(bits=values)
+        return _success_pdu(response)
+
+    def _read_registers(self, pdu):
+        if pdu.count <= 0 or pdu.count > _READ_REGISTER_LIMIT:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_VALUE)
+        found = self._block_and_offset(pdu.function_code, pdu.address, pdu.count)
+        if found is None:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_ADDRESS)
+        block, offset = found
+        values = [int(value) for value in block.get_values(offset, pdu.count)]
+        if pdu.function_code == ReadHoldingRegistersRequest.function_code:
+            response = ReadHoldingRegistersResponse(registers=values)
+        else:
+            response = ReadInputRegistersResponse(registers=values)
+        return _success_pdu(response)
+
+    def _write_single_coil(self, pdu, request_pdu):
+        try:
+            _address, raw_value = struct.unpack(">HH", request_pdu[1:5])
+        except struct.error:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_VALUE)
+        if raw_value == 0:
+            stored = 0
+        elif raw_value == 0xFF00:
+            stored = 1
+        else:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_VALUE)
+        found = self._block_and_offset(BLOCK_TYPES["COILS"], pdu.address, 1)
+        if found is None:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_ADDRESS)
+        block, offset = found
+        block.set_values(offset, [stored])
+        response = WriteSingleCoilResponse(address=pdu.address, bits=[bool(stored)])
+        return _success_pdu(response)
+
+    def _write_single_register(self, pdu):
+        if not pdu.registers:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_VALUE)
+        found = self._block_and_offset(BLOCK_TYPES["HOLDING_REGISTERS"], pdu.address, 1)
+        if found is None:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_ADDRESS)
+        block, offset = found
+        block.set_values(offset, [int(pdu.registers[0])])
+        response = WriteSingleRegisterResponse(
+            address=pdu.address, registers=[int(pdu.registers[0])]
+        )
+        return _success_pdu(response)
+
+    def _write_multiple_coils(self, pdu, request_pdu):
+        try:
+            _address, count, byte_count = struct.unpack(">HHB", request_pdu[1:6])
+        except struct.error:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_VALUE)
+        expected = count // 8
+        if count % 8:
+            expected += 1
+        if count <= 0 or count > _WRITE_COIL_LIMIT or byte_count != expected:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_VALUE)
+        found = self._block_and_offset(BLOCK_TYPES["COILS"], pdu.address, count)
+        if found is None:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_ADDRESS)
+        block, offset = found
+        block.set_values(offset, list(pdu.bits[:count]))
+        response = WriteMultipleCoilsResponse(address=pdu.address, count=count)
+        return _success_pdu(response)
+
+    def _write_multiple_registers(self, pdu):
+        if (
+            pdu.count <= 0
+            or pdu.count > _WRITE_REGISTER_LIMIT
+            or len(pdu.registers) != pdu.count
+        ):
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_VALUE)
+        found = self._block_and_offset(
+            BLOCK_TYPES["HOLDING_REGISTERS"], pdu.address, pdu.count
+        )
+        if found is None:
+            return _exception_pdu(pdu.function_code, ExcCodes.ILLEGAL_ADDRESS)
+        block, offset = found
+        block.set_values(offset, [int(value) for value in pdu.registers])
+        response = WriteMultipleRegistersResponse(address=pdu.address, count=pdu.count)
+        return _success_pdu(response)
+
+    def _block_and_offset(self, block_type, address, length):
+        for block in self._memory[block_type]:
+            if address >= block.starting_address:
+                offset = address - block.starting_address
+                if block.size >= offset + length:
+                    return block, offset
+        return None
+
+    def _umas(self, request_pdu):
+        """Answer Schneider UMAS (function 90) start/stop. Do not stop the server."""
+        if len(request_pdu) < 3:
+            return _exception_pdu(_UMAS_FUNCTION, ExcCodes.ILLEGAL_VALUE)
+        session_key = request_pdu[1]
+        umas_code = request_pdu[2]
+        if umas_code == _UMAS_START:
+            self.running = True
+            status = _UMAS_OK
+        elif umas_code == _UMAS_STOP:
+            self.running = False
+            status = _UMAS_OK
+        else:
+            status = _UMAS_ERROR
+        return struct.pack(">BBB", _UMAS_FUNCTION, session_key, status)
+
+    def _report_slave_id(self):
+        # Historical Conpot PDU: function code is present twice. Scanners and
+        # test_report_slave_id lock this layout; pymodbus ReportDeviceIdResponse
+        # encodes a different one.
+        logger.debug("Requested to report slave ID (0x11)")
+        return bytes((0x11, 0x11, 0x01, 0x01, 0xFF))
+
+    def _device_info(self, request_pdu):
+        # Always return all three objects. The stock MEI handler would return
+        # only the requested object id; the default template test asks for
+        # object 2 and still expects VendorName and ProductCode in the body.
+        try:
+            info = self.template["device_info"]
+            vendor_name = info["VendorName"]
+            product_code = info["ProductCode"]
+            major_minor_revision = info["MajorMinorRevision"]
+            _req_device_id, _object_id = struct.unpack(">BB", request_pdu[2:4])
+        except (struct.error, IndexError, KeyError, TypeError):
+            return _exception_pdu(0x2B, ExcCodes.ILLEGAL_VALUE)
+
+        device_info = {0: vendor_name, 1: product_code, 2: major_minor_revision}
+        response = struct.pack(">B", 0x2B)
+        response += struct.pack(">B", 0x0E)
+        response += struct.pack(">B", _req_device_id)
+        response += struct.pack(">B", 0x01)
+        response += struct.pack(">B", 0x00)
+        response += struct.pack(">B", 0x00)
+        response += struct.pack(">B", len(device_info))
+        for object_id in range(len(device_info)):
+            response += struct.pack(">B", object_id)
+            response += struct.pack(">B", len(device_info[object_id]))
+            response += str_to_bytes(device_info[object_id])
+        return response
+
+
+def _exception_pdu(function_code, code):
+    pdu = ExceptionResponse(function_code, int(code))
+    return struct.pack(">B", pdu.function_code) + pdu.encode()
+
+
+def _success_pdu(pdu):
+    return struct.pack(">B", pdu.function_code) + pdu.encode()
+
+
+def _log_request(
+    unit_id, request, response, session_context=None, broadcast=False, plant_state=None
+):
+    context = session_context or {}
+    fc = request[0]
+    failed = bool(response and response[0] & 0x80)
+    writing = fc in _BROADCAST_FUNCTIONS
+    address = struct.unpack(">H", request[1:3])[0] if len(request) >= 3 else None
+    count = struct.unpack(">H", request[3:5])[0] if len(request) >= 5 else None
+    if fc in (5, 6):
+        count = 1
+    if address is not None and fc in (1, 5):
+        address += 1
+    if fc == 4 and address in (0, 1):
+        address = 30001
+    names = {
+        1: "READ_COILS",
+        2: "READ_DISCRETE_INPUTS",
+        3: "READ_HOLDING_REGISTERS",
+        4: "READ_INPUT_REGISTERS",
+        5: "WRITE_SINGLE_COIL",
+        6: "WRITE_SINGLE_REGISTER",
+        15: "WRITE_MULTIPLE_COILS",
+        16: "WRITE_MULTIPLE_REGISTERS",
+    }
+    log_ics_request(
+        **{
+            key: context.get(key)
+            for key in ("session_id", "src_ip", "src_port", "dst_ip", "dst_port")
+        },
+        protocol="modbus",
+        unit_id=unit_id,
+        function_code=fc,
+        function_name=names.get(fc),
+        request_type="ERROR" if failed else "WRITE" if writing else "READ",
+        register_address=address,
+        register_count=count,
+        raw_pdu_hex=request.hex(),
+        response_pdu_hex="" if broadcast else response.hex(),
+        outcome="failure" if failed else "success",
+        write_accepted=not failed if writing else None,
+        plant_state=plant_state,
+        extra={"is_error": True, "exception_code": response[1]} if failed else None,
+    )
+
+
 HTML_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -551,7 +848,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         </button>
         <button class="tab-btn" onclick="switchTab('tab-thesis')">
             <span>📑</span> Tab 4: Thesis Evaluation & Comparison
-            <span class="tab-badge badge-cyan">3.6x</span>
+            <span class="tab-badge badge-cyan">Not evaluated</span>
         </button>
     </nav>
 
@@ -773,7 +1070,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 <div class="kpi-card">
                     <div class="kpi-title">Avg Inference Latency</div>
                     <div class="kpi-num" id="aiAvgLatency">-- <span style="font-size: 14px; font-weight: normal; color: var(--text-dim);">ms</span></div>
-                    <div class="kpi-sub">Target &lt; 1,200 ms</div>
+                    <div class="kpi-sub">Measured from recent AI calls</div>
                 </div>
                 <div class="kpi-card">
                     <div class="kpi-title">Total Token Volume</div>
@@ -800,7 +1097,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                         <span id="aiCoherenceBadge" class="pill-status pill-ok">100% COHERENT</span>
                     </div>
                     <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
-                        The background LLM physics engine continuously verifies physical thermodynamic laws. Modbus and S7comm protocol reads are served in &lt;3 ms from memory cache while LLM reasoning executes asynchronously in the background.
+                        The local physics loop advances the boiler every two seconds. Protocol reads use cached state while AI requests execute in the background. Timing and model behavior must be evaluated separately.
                     </p>
                     <div style="background: #0d121d; border: 1px solid var(--border-color); border-radius: 6px; padding: 14px; font-family: monospace; font-size: 12px; line-height: 1.6;">
                         <div style="color: #38bdf8;"># Physical Coupling Law:</div>
@@ -829,7 +1126,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 <div style="font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 1.5px;">Master's Thesis Evaluation Benchmark</div>
                 <div style="font-size: 18px; font-weight: 800; margin: 4px 0 8px 0;">Physics-Consistent Dynamic Deception in Industrial Honeypots</div>
                 <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">
-                    Traditional static honeypots (e.g., vanilla Conpot) return constant frozen values (e.g., 0.0) without thermodynamic coupling, making them trivially detectable by industrial scanners and adversaries within 15 seconds. AiConpot provides continuous thermodynamic physics, LLM reasoning, and unified cross-protocol state synchronization.
+                    Both applications now use Conpot 1.0. AiConpot retains continuous local boiler physics, background AI, and shared Modbus/S7 state. Comparative scores require fresh measurements; historical observations retain their original framework version.
                 </p>
             </div>
 
@@ -878,7 +1175,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <!-- FOOTER -->
     <footer class="footer">
         <div>
-            <span>AiConpot v2.0</span> &middot;
+            <span>AiConpot / Conpot 1.0.0</span> &middot;
             <span>Modbus TCP (:5020) + Siemens S7comm (:102) + ELK Telemetry Stack</span>
         </div>
         <div>
@@ -1212,14 +1509,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                         html += `<div class="eval-dimension">
                             <div class="eval-title-row">
                                 <span>${dim.dimension}</span>
-                                <span style="color: #22c55e;">Improvement: ${dim.improvement}</span>
+                                <span style="color: #22c55e;">Improvement: ${dim.improvement ?? 'Not evaluated'}</span>
                             </div>
                             <div class="bar-container">
                                 <div class="bar-track">
-                                    <div class="bar-fill-static" style="width: ${dim.static_score}%;">Static Baseline: ${dim.static_score}/100</div>
+                                    <div class="bar-fill-static" style="width: ${dim.static_score ?? 100}%; ${dim.static_score == null ? 'background: transparent; color: #94a3b8;' : ''}">Static Baseline: ${dim.static_score == null ? 'Not evaluated' : dim.static_score + '/100'}</div>
                                 </div>
                                 <div class="bar-track">
-                                    <div class="bar-fill-ai" style="width: ${dim.ai_score}%;">AI-Augmented Conpot: ${dim.ai_score}/100</div>
+                                    <div class="bar-fill-ai" style="width: ${dim.ai_score ?? 100}%; ${dim.ai_score == null ? 'background: transparent; color: #94a3b8;' : ''}">AI-Augmented Conpot: ${dim.ai_score == null ? 'Not evaluated' : dim.ai_score + '/100'}</div>
                                 </div>
                             </div>
                         </div>`;
@@ -1236,9 +1533,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                             <td><strong>${dim.dimension}</strong></td>
                             <td style="color: var(--text-muted); font-size: 11px;">${dim.static_baseline}</td>
                             <td style="color: #e2e8f0; font-size: 11px;">${dim.ai_conpot}</td>
-                            <td><span class="code-box" style="color:#94a3b8;">${dim.static_score}</span></td>
-                            <td><span class="code-box" style="color:#4ade80;">${dim.ai_score}</span></td>
-                            <td><span style="color:#38bdf8;font-weight:bold;">${dim.improvement}</span></td>
+                            <td><span class="code-box" style="color:#94a3b8;">${dim.static_score ?? 'Not evaluated'}</span></td>
+                            <td><span class="code-box" style="color:#4ade80;">${dim.ai_score ?? 'Not evaluated'}</span></td>
+                            <td><span style="color:#38bdf8;font-weight:bold;">${dim.improvement ?? 'Not evaluated'}</span></td>
                         </tr>`;
                     });
                     tbody.innerHTML = tableHtml;
@@ -1624,70 +1921,42 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
             e.get("session_id") for e in recent_events if e.get("session_id")
         )
 
+        labels = [
+            ("physics_realism", "Physical Simulation Realism"),
+            ("response_timing", "Dynamic Response Time"),
+            ("interaction_depth", "Attacker Interaction Depth & Dwell Time"),
+            ("protocol_conformance", "Protocol Semantic Conformance"),
+            ("threat_intel", "Threat Intelligence Enrichment"),
+        ]
         dimensions = [
             {
-                "id": "physics_realism",
-                "dimension": "Physical Simulation Realism",
-                "static_baseline": "Frozen/static registers (0.0), zero thermodynamic coupling; identical responses immediately identify honeypots.",
-                "ai_conpot": "Dynamic continuous thermodynamics (dT=2.0s loop), multi-variable coupling (P=T*0.04, evaporation), LLM stochastic sensor jitter.",
-                "static_score": 15,
-                "ai_score": 95,
-                "improvement": "+533%",
-                "unit": "Realism Index / 100",
-            },
-            {
-                "id": "response_timing",
-                "dimension": "Dynamic Response Time",
-                "static_baseline": "Immediate static response (1-2 ms), completely devoid of physical process inertia or realistic execution delays.",
-                "ai_conpot": "Asynchronous dual-tier architecture: Protocol response served in <3 ms (matching real PLC scan cycles) while LLM reasons in background (700-1200 ms).",
-                "static_score": 30,
-                "ai_score": 92,
-                "improvement": "+206%",
-                "unit": "Timing Fidelity / 100",
-            },
-            {
-                "id": "interaction_depth",
-                "dimension": "Attacker Interaction Depth & Dwell Time",
-                "static_baseline": "Attacker probe disconnects in <15s upon noticing actuators (coils/valves) have no physical impact on process variables.",
-                "ai_conpot": "High-fidelity feedback loop: Actuator manipulation alters boiler temperatures and pressure dynamically, prolonging attacker engagement and reconnaissance.",
-                "static_score": 20,
-                "ai_score": 90,
-                "improvement": "+350%",
-                "unit": "Engagement Score / 100",
-            },
-            {
-                "id": "protocol_conformance",
-                "dimension": "Protocol Semantic Conformance",
-                "static_baseline": "Single-protocol simulation with disconnected data tables; S7comm and Modbus do not share state.",
-                "ai_conpot": "Unified cyber-physical state memory: Modbus FC1/FC4/FC5 and Siemens S7comm DB1 Read/Write Var operate on identical live thermodynamic variables.",
-                "static_score": 40,
-                "ai_score": 98,
-                "improvement": "+145%",
-                "unit": "Coherence %",
-            },
-            {
-                "id": "threat_intel",
-                "dimension": "Threat Intelligence Enrichment",
-                "static_baseline": "Raw unstructured syslog text, missing process-state delta, requiring manual analysis.",
-                "ai_conpot": "Structured NDJSON schema with automated industrial engineer commentary, GeoIP tagging, and correlated attack chain tracking.",
-                "static_score": 25,
-                "ai_score": 94,
-                "improvement": "+276%",
-                "unit": "Enrichment Index / 100",
-            },
+                "id": key,
+                "dimension": label,
+                "static_baseline": "Conpot 1.0 baseline; independent evaluation required.",
+                "ai_conpot": "Conpot 1.0 with the existing shared boiler simulation and background AI.",
+                "static_score": None,
+                "ai_score": None,
+                "improvement": None,
+                "unit": "Not evaluated",
+                "evaluation_status": "not_evaluated",
+            }
+            for key, label in labels
         ]
-
         data = {
             "status": "success",
-            "evaluation_title": "AI-Augmented ICS Honeypot vs Static Honeypot Benchmark",
+            "framework_version": "1.0.0",
+            "evaluation_status": "not_evaluated",
+            "evaluation_title": "Conpot 1.0 Comparison — Not Evaluated",
+            "historical_framework_version": "0.6.0",
+            "historical_note": "Earlier observations remain in their original journals and indexes. Legacy dashboard score constants were not measured benchmark results.",
             "dimensions": dimensions,
             "summary": {
-                "static_composite_score": 130,
-                "ai_composite_score": 469,
-                "overall_fidelity_multiplier": "3.6x",
-                "protocol_response_latency_ms": 2.4,
-                "ai_inference_latency_ms": 845.0,
-                "cross_protocol_coherence_pct": 100.0,
+                "static_composite_score": None,
+                "ai_composite_score": None,
+                "overall_fidelity_multiplier": None,
+                "protocol_response_latency_ms": None,
+                "ai_inference_latency_ms": None,
+                "cross_protocol_coherence_pct": None,
                 "active_sessions_tracked": len(unique_sessions),
                 "total_ics_requests": ics_requests,
                 "total_hacker_actions": hacker_actions,
@@ -1719,522 +1988,42 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
         self._send_html(html, status=200)
 
 
-def run_telemetry_web():
-    try:
-        # Port 9999 is guaranteed to be free inside the Conpot container
-        server = HTTPServer(("0.0.0.0", 9999), SCADAHttpHandler)
-        print(" [WEB HMI] Dashboard active on port 9999", flush=True)
-        server.serve_forever()
-    except Exception as e:
-        print(f" [WEB HMI] Error starting dashboard: {e}", flush=True)
+_HMI_LOCK = threading.RLock()
+_HMI_SERVER = None
+_HMI_THREAD = None
 
 
-# Start the HMI web dashboard as soon as the Conpot module loads
-threading.Thread(target=run_telemetry_web, daemon=True).start()
-
-
-class MBSlave(Slave):
-    def __init__(self, slave_id, dom):
-        Slave.__init__(self, slave_id)
-        self._fn_code_map = {
-            defines.READ_COILS: self._read_coils,
-            defines.READ_DISCRETE_INPUTS: self._read_discrete_inputs,
-            defines.READ_INPUT_REGISTERS: self._read_input_registers,
-            defines.READ_HOLDING_REGISTERS: self._read_holding_registers,
-            defines.WRITE_SINGLE_COIL: self._write_single_coil,
-            defines.WRITE_SINGLE_REGISTER: self._write_single_register,
-            defines.WRITE_MULTIPLE_COILS: self._write_multiple_coils,
-            defines.WRITE_MULTIPLE_REGISTERS: self._write_multiple_registers,
-            defines.DEVICE_INFO: self._device_info,
-            defines.REPORT_SLAVE_ID: self._report_slave_id,
-        }
-        self.dom = dom
-        self.function_code = 0
-        logger.debug("Modbus slave (ID: %d) created" % self._id)
-
-    def _report_slave_id(self, request_pdu):
-        response = struct.pack(">B", 0x11)
-        response += struct.pack(">B", 1)
-        response += struct.pack(">B", 1)
-        response += struct.pack(">B", 0xFF)
-        return response
-
-    def _device_info(self, request_pdu):
-        info_root = self.dom.xpath("//modbus/device_info")[0]
-        vendor_name = info_root.xpath("./VendorName/text()")[0]
-        product_code = info_root.xpath("./ProductCode/text()")[0]
-        major_minor_revision = info_root.xpath("./MajorMinorRevision/text()")[0]
-
-        req_device_id, _ = struct.unpack(">BB", request_pdu[2:4])
-        device_info = {0: vendor_name, 1: product_code, 2: major_minor_revision}
-
-        response = struct.pack(">B", 0x0E)
-        response += struct.pack(">B", req_device_id)
-        response += struct.pack(">B", 0x01)
-        response += struct.pack(">B", 0x00)
-        response += struct.pack(">B", 0x00)
-        response += struct.pack(">B", len(device_info))
-        for i in range(len(device_info)):
-            response += struct.pack(">B", i)
-            response += struct.pack(">B", len(device_info[i]))
-            response += str_to_bytes(device_info[i])
-        return response
-
-    def handle_request(self, request_pdu, broadcast=False, session_context=None):
-        with self._data_lock:
-            src_ip = session_context.get("src_ip") if session_context else None
-            src_port = session_context.get("src_port") if session_context else None
-            dst_ip = session_context.get("dst_ip") if session_context else None
-            dst_port = session_context.get("dst_port") if session_context else None
-            session_id = session_context.get("session_id") if session_context else None
-
-            if not request_pdu or len(request_pdu) < 1:
-                fc = 0
-                err_resp = struct.pack(
-                    ">BB", (fc + 128) & 0xFF, defines.ILLEGAL_FUNCTION
-                )
-                log_ics_request(
-                    session_id=session_id,
-                    src_ip=src_ip,
-                    src_port=src_port,
-                    dst_ip=dst_ip,
-                    dst_port=dst_port,
-                    protocol="modbus",
-                    unit_id=self._id,
-                    function_code=fc,
-                    request_type="ERROR",
-                    raw_pdu_hex="",
-                    response_pdu_hex=err_resp.hex(),
-                    extra={
-                        "error": "Empty Modbus PDU",
-                        "is_error": True,
-                        "exception_code": defines.ILLEGAL_FUNCTION,
-                    },
-                )
-                return err_resp
-
-            try:
-                (self.function_code,) = struct.unpack(">B", request_pdu[:1])
-                logger.debug(
-                    "Modbus PDU: slave=%d fc=%d raw=%s",
-                    self._id,
-                    self.function_code,
-                    request_pdu.hex(),
-                )
-
-                if not self.function_code in self._fn_code_map:
-                    raise ModbusError(defines.ILLEGAL_FUNCTION)
-
-                can_broadcast = [
-                    defines.WRITE_MULTIPLE_COILS,
-                    defines.WRITE_MULTIPLE_REGISTERS,
-                    defines.WRITE_SINGLE_COIL,
-                    defines.WRITE_SINGLE_REGISTER,
-                ]
-                if broadcast and (self.function_code not in can_broadcast):
-                    raise ModbusInvalidRequestError(
-                        "Function %d can not be broadcasted" % self.function_code
-                    )
-
-                # --- AI INDUSTRIAL LOGIC INTERCEPT ---
-                try:
-                    # 1. Read analog inputs (Read Input Registers, FC4)
-                    if self.function_code == defines.READ_INPUT_REGISTERS:
-                        starting_address, quantity = struct.unpack(
-                            ">HH", request_pdu[1:5]
-                        )
-                        base_reg = (
-                            30001
-                            if starting_address in (0x0000, 0x0001)
-                            else starting_address
-                        )
-                        data_bytes = b""
-                        for offset in range(quantity):
-                            reg_key = str(base_reg + offset)
-                            if reg_key in ("30001", "30002", "30003"):
-                                hex_res = process_hacker_action(
-                                    "READ_ANALOG",
-                                    reg_key,
-                                    slave_id=self._id,
-                                    session_context=session_context,
-                                )
-                                data_bytes += struct.pack(">H", int(str(hex_res), 16))
-                            else:
-                                data_bytes += struct.pack(">H", 0)
-                        resp_pdu = (
-                            struct.pack(">BB", self.function_code, len(data_bytes))
-                            + data_bytes
-                        )
-                        logger.debug(
-                            "AI hook: FC4 slave=%d start=%d qty=%d",
-                            self._id,
-                            starting_address,
-                            quantity,
-                        )
-
-                        log_ics_request(
-                            session_id=session_id,
-                            src_ip=src_ip,
-                            src_port=src_port,
-                            dst_ip=dst_ip,
-                            dst_port=dst_port,
-                            protocol="modbus",
-                            unit_id=self._id,
-                            function_code=self.function_code,
-                            function_name="READ_INPUT_REGISTERS",
-                            request_type="READ",
-                            register_address=base_reg,
-                            register_count=quantity,
-                            raw_pdu_hex=request_pdu.hex(),
-                            response_pdu_hex="" if broadcast else resp_pdu.hex(),
-                        )
-                        return "" if broadcast else resp_pdu
-
-                    # 2. Pump control (Write Single Coil, FC5): coil address N maps to state key N+1
-                    elif self.function_code == defines.WRITE_SINGLE_COIL:
-                        address, value = struct.unpack(">HH", request_pdu[1:5])
-                        if address in (0x0000, 0x0001):
-                            int_val = 1 if value == 0xFF00 else 0
-                            process_hacker_action(
-                                "WRITE",
-                                str(address + 1),
-                                value=int_val,
-                                slave_id=self._id,
-                                session_context=session_context,
-                            )
-                        resp_pdu = (
-                            request_pdu  # FC5 response is an echo of the request PDU
-                        )
-
-                        log_ics_request(
-                            session_id=session_id,
-                            src_ip=src_ip,
-                            src_port=src_port,
-                            dst_ip=dst_ip,
-                            dst_port=dst_port,
-                            protocol="modbus",
-                            unit_id=self._id,
-                            function_code=self.function_code,
-                            function_name="WRITE_SINGLE_COIL",
-                            request_type="WRITE",
-                            register_address=address + 1,
-                            register_count=1,
-                            raw_pdu_hex=request_pdu.hex(),
-                            response_pdu_hex="" if broadcast else resp_pdu.hex(),
-                        )
-                        return "" if broadcast else resp_pdu
-
-                    # 3. Pump status (Read Coils, FC1): bits packed LSB-first per Modbus spec
-                    elif self.function_code == defines.READ_COILS:
-                        address, quantity = struct.unpack(">HH", request_pdu[1:5])
-                        packed = 0
-                        if not 1 <= quantity <= 2000:
-                            raise ModbusError(3)
-                        native_start = max(address, 2)
-                        native_count = address + quantity - native_start
-                        if native_count > 0:
-                            native_response = self._read_coils(
-                                struct.pack(
-                                    ">BHH",
-                                    self.function_code,
-                                    native_start,
-                                    native_count,
-                                )
-                            )
-                            packed = (
-                                int.from_bytes(native_response[1:], "little")
-                                & ((1 << native_count) - 1)
-                            ) << (native_start - address)
-                        for offset in range(quantity):
-                            coil_addr = address + offset
-                            if coil_addr in (0, 1):
-                                hex_res = process_hacker_action(
-                                    "READ",
-                                    str(coil_addr + 1),
-                                    slave_id=self._id,
-                                    session_context=session_context,
-                                )
-                                if int(str(hex_res), 16):
-                                    packed |= 1 << offset
-                        coil_bytes = packed.to_bytes((quantity + 7) // 8, "little")
-                        resp_pdu = (
-                            struct.pack(">BB", self.function_code, len(coil_bytes))
-                            + coil_bytes
-                        )
-
-                        log_ics_request(
-                            session_id=session_id,
-                            src_ip=src_ip,
-                            src_port=src_port,
-                            dst_ip=dst_ip,
-                            dst_port=dst_port,
-                            protocol="modbus",
-                            unit_id=self._id,
-                            function_code=self.function_code,
-                            function_name="READ_COILS",
-                            request_type="READ",
-                            register_address=address + 1,
-                            register_count=quantity,
-                            raw_pdu_hex=request_pdu.hex(),
-                            response_pdu_hex="" if broadcast else resp_pdu.hex(),
-                        )
-                        return "" if broadcast else resp_pdu
-
-                except Exception as ai_err:
-                    logger.error(
-                        "AI engine exception: %s. Falling back to native Conpot mapping.",
-                        ai_err,
-                    )
-                # -------------------------------------------------------------------------
-
-                try:
-                    response_pdu = self._fn_code_map[self.function_code](request_pdu)
-                except struct.error:
-                    raise ModbusError(exception_code=defines.ILLEGAL_DATA_VALUE)
-                except ModbusError:
-                    raise
-                except Exception as fn_err:
-                    logger.debug(
-                        "Handler error for fc %d: %s", self.function_code, fn_err
-                    )
-                    raise ModbusError(defines.SLAVE_DEVICE_FAILURE)
-
-                if response_pdu:
-                    if broadcast:
-                        return ""
-                    else:
-                        return struct.pack(">B", self.function_code) + response_pdu
-                raise ModbusError(defines.SLAVE_DEVICE_FAILURE)
-
-            except ModbusInvalidRequestError:
-                raise
-            except ModbusError as e:
-                fc = self.function_code if self.function_code is not None else 0
-                err_code = (
-                    e.get_exception_code()
-                    if hasattr(e, "get_exception_code")
-                    else defines.SLAVE_DEVICE_FAILURE
-                )
-                err_resp = struct.pack(">BB", (fc + 128) & 0xFF, err_code)
-                log_ics_request(
-                    session_id=session_id,
-                    src_ip=src_ip,
-                    src_port=src_port,
-                    dst_ip=dst_ip,
-                    dst_port=dst_port,
-                    protocol="modbus",
-                    unit_id=self._id,
-                    function_code=fc,
-                    request_type="ERROR",
-                    raw_pdu_hex=(
-                        request_pdu.hex()
-                        if isinstance(request_pdu, bytes)
-                        else str(request_pdu)
-                    ),
-                    response_pdu_hex=err_resp.hex(),
-                    extra={
-                        "error": f"ModbusError: {e}",
-                        "is_error": True,
-                        "exception_code": err_code,
-                    },
-                )
-                return err_resp
-            except Exception as e:
-                logger.error("Unhandled exception in handle_request: %s", e)
-                fc = self.function_code if self.function_code is not None else 0
-                err_code = defines.SLAVE_DEVICE_FAILURE
-                err_resp = struct.pack(">BB", (fc + 128) & 0xFF, err_code)
-                log_ics_request(
-                    session_id=session_id,
-                    src_ip=src_ip,
-                    src_port=src_port,
-                    dst_ip=dst_ip,
-                    dst_port=dst_port,
-                    protocol="modbus",
-                    unit_id=self._id,
-                    function_code=fc,
-                    request_type="ERROR",
-                    raw_pdu_hex=(
-                        request_pdu.hex()
-                        if isinstance(request_pdu, bytes)
-                        else str(request_pdu)
-                    ),
-                    response_pdu_hex=err_resp.hex(),
-                    extra={
-                        "error": f"Exception: {e}",
-                        "is_error": True,
-                        "exception_code": err_code,
-                    },
-                )
-                return err_resp
-
-    def add_block(self, block_name, block_type, starting_address, size):
-        with self._data_lock:
-            if size <= 0:
-                raise InvalidArgumentError("size must be a positive number")
-            if starting_address < 0:
-                raise InvalidArgumentError(
-                    "starting address must be zero or positive number"
-                )
-            if block_name in self._blocks:
-                raise DuplicatedKeyError("Block %s already exists. " % block_name)
-            if block_type not in self._memory:
-                raise InvalidModbusBlockError("Invalid block type %d" % block_type)
-
-            index = 0
-            for i in range(len(self._memory[block_type])):
-                block = self._memory[block_type][i]
-                if block.is_in(starting_address, size):
-                    raise OverlapModbusBlockError(
-                        "Overlap block at %d size %d"
-                        % (block.starting_address, block.size)
-                    )
-                if block.starting_address > starting_address:
-                    index = i
-                    break
-
-            self._blocks[block_name] = (block_type, starting_address)
-            self._memory[block_type].insert(
-                index, ModbusBlockDatabusMediator(block_name, starting_address)
-            )
-
-
-@conpot_protocol
-class ModbusServer(Server):
-    def __init__(self, template, template_directory, args):
-        self.timeout = 5
-        self.delay = None
-        self.mode = None
-        self.host = None
-        self.port = None
-        self.server = None
-
-        databank = slave_db.SlaveBase(template)
-        # SlaveBase is empty at this point and therefore may evaluate as
-        # false.  Always pass the instance explicitly so its context-aware
-        # handle_request() method receives session/source/destination data.
-        Server.__init__(self, databank)
-        # modbus_tk.Server.__init__ performs its own ``databank if databank``
-        # check, so an empty SlaveBase is still replaced internally. Restore
-        # it explicitly before slaves are configured.
-        self._databank = databank
-
-        self._get_mode_and_delay(template)
-        self.remove_all_slaves()
-        self._configure_slaves(template)
-
-    def _get_mode_and_delay(self, template):
-        dom = etree.parse(template)
-        self.mode = dom.xpath("//modbus/mode/text()")[0].lower()
-        if self.mode not in ["tcp", "serial"]:
-            sys.exit(3)
-        try:
-            self.delay = int(dom.xpath("//modbus/delay/text()")[0])
-        except ValueError:
-            sys.exit(3)
-
-    def _configure_slaves(self, template):
-        dom = etree.parse(template)
-        slaves = dom.xpath("//modbus/slaves/*")
-        try:
-            for s in slaves:
-                slave_id = int(s.attrib["id"])
-                slave = MBSlave(slave_id, dom)
-                self._databank.add_slave(slave)
-                for b in s.xpath("./blocks/*"):
-                    name = b.attrib["name"]
-                    request_type = eval("mdef." + b.xpath("./type/text()")[0])
-                    start_addr = int(b.xpath("./starting_address/text()")[0])
-                    size = int(b.xpath("./size/text()")[0])
-                    slave.add_block(name, request_type, start_addr, size)
-            logger.info("Conpot modbus initialized")
-        except Exception as e:
-            logger.error(e)
-
-    def handle(self, sock, address):
-        sock.settimeout(self.timeout)
-        session = conpot_core.get_session(
-            "modbus",
-            address[0],
-            address[1],
-            sock.getsockname()[0],
-            sock.getsockname()[1],
+def start_hmi_server(host=None, port=None):
+    """Start the existing HMI exactly once; imports have no server side effects."""
+    global _HMI_SERVER, _HMI_THREAD
+    with _HMI_LOCK:
+        if _HMI_SERVER is not None:
+            return _HMI_SERVER
+        server = ThreadingHTTPServer(
+            (
+                host or os.getenv("HMI_HOST", "0.0.0.0"),
+                int(os.getenv("HMI_PORT", "9999")) if port is None else port,
+            ),
+            SCADAHttpHandler,
         )
-        self.start_time = time.time()
-        logger.info(
-            "New Modbus connection from %s:%s. (%s)", address[0], address[1], session.id
+        server.daemon_threads = True
+        thread = threading.Thread(
+            target=server.serve_forever, name="conpot-hmi", daemon=True
         )
-        session.add_event({"type": "NEW_CONNECTION"})
-        summary_ctx = {
-            "session_id": str(session.id),
-            "src_ip": address[0],
-            "src_port": address[1],
-            "dst_ip": sock.getsockname()[0],
-            "dst_port": sock.getsockname()[1],
-        }
+        _HMI_SERVER, _HMI_THREAD = server, thread
+        thread.start()
+        logger.info("HMI dashboard listening on %s:%s", *server.server_address)
+        return server
 
-        try:
-            while True:
-                request = None
-                try:
-                    request = sock.recv(7)
-                except Exception as e:
-                    pass
 
-                if not request:
-                    break
-                if request.strip().lower() == b"quit.":
-                    break
-                if len(request) < 7:
-                    break
-                _, _, length = struct.unpack(">HHH", request[:6])
-                while len(request) < (length + 6):
-                    try:
-                        new_byte = sock.recv(1)
-                        request += new_byte
-                    except Exception:
-                        break
-                session_context = {
-                    "session_id": str(session.id),
-                    "src_ip": address[0],
-                    "src_port": address[1],
-                    "dst_ip": sock.getsockname()[0],
-                    "dst_port": sock.getsockname()[1],
-                }
-                query = modbus_tcp.TcpQuery()
-                response, logdata = self._databank.handle_request(
-                    query, request, self.mode, session_context=session_context
-                )
-                logdata["request"] = codecs.encode(request, "hex")
-                session.add_event(logdata)
-
-                if response:
-                    sock.sendall(response)
-                else:
-                    break
-        except socket.timeout:
-            pass
-        finally:
-            # AI recap of this session for the SOC/blue team (background, never blocks).
-            try:
-                from conpot.protocols.modbus.ai_honeypot import trigger_session_summary
-
-                trigger_session_summary(
-                    summary_ctx,
-                    reason="session_closed",
-                    duration_sec=time.time() - self.start_time,
-                )
-            except Exception as _sum_err:
-                logger.debug("session summary trigger failed: %s", _sum_err)
-
-    def start(self, host, port):
-        self.host = host
-        self.port = port
-        connection = (host, port)
-
-        self.server = StreamServer(connection, self.handle)
-        logger.info("Modbus server started on: %s", connection)
-        self.server.serve_forever()
-
-    def stop(self):
-        self.server.stop()
+def stop_hmi_server():
+    """Stop and close the listener before allowing a later restart."""
+    global _HMI_SERVER, _HMI_THREAD
+    with _HMI_LOCK:
+        if _HMI_SERVER is None:
+            return
+        _HMI_SERVER.shutdown()
+        _HMI_SERVER.server_close()
+        if _HMI_THREAD is not threading.current_thread():
+            _HMI_THREAD.join(timeout=5)
+        _HMI_SERVER, _HMI_THREAD = None, None

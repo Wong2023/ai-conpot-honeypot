@@ -4,6 +4,12 @@ The comparative Kibana dashboard is designed for thesis evidence. It must be
 fed by controlled paired runs, not by operational SOC event counts or the
 synthetic preview data. No preview events are installed by Docker startup.
 
+The current pair uses Conpot v1.0.0 at
+`c9245e6cb0fe7166298068dc983f273ad282f0de`. Historical 0.6 measurements are kept
+with their original framework labels and must not be presented as v1 results.
+Stock v1 supports S7 memory reads/writes; the current matched S7 workload still
+measures connection and PDU negotiation only.
+
 ## Experimental rule
 
 Run the same protocol operation, request count, concurrency, timing, client
@@ -20,8 +26,10 @@ Default endpoints:
 
 Use a warm-up phase and exclude it from recorded percentiles. Keep the
 generated provenance with every thesis export: runner and Git version, dirty
-state, host/Python details, container image identity, Original upstream ref,
-and AiConpot model mode.
+state, host/Python details, container image identity, framework release and
+upstream revision, application source revision, and AiConpot model mode.
+The upstream Original source declares `0.6.0` internally despite the v1 release;
+use the exact source pin and image framework labels to identify that build.
 
 ## Bundled paired runner
 
@@ -35,6 +43,9 @@ This Docker job writes to the same benchmark files that Logstash tails, and
 connects directly to both honeypots on their separate Docker networks. It does
 not mount the Docker socket; CPU/memory panels remain empty for these runs.
 Container/Git provenance is reported as unknown when it cannot be observed.
+A configured framework ref is explicitly labelled `configured_build_ref`;
+observed image framework labels use `image_labels`. The former alone is not
+runtime image verification.
 Use the host runner below when resource sampling and Git/image provenance are
 required, from the repository with Python 3.10+ and the Docker CLI installed:
 
@@ -65,7 +76,9 @@ not a claim that individual requests were paired.
 The default `--minimum-success-rate 100` makes the command fail if any measured
 row is below 100% success or fails validation. Use
 `python benchmark_conpot.py --help` for endpoint, protocol, model-mode, timing,
-and threshold options.
+and threshold options. For isolated deployments, set `--ai-container` and
+`--original-container` to the actual test container names so resource sampling
+and image inspection cannot accidentally target the normal deployment.
 
 ## Result file
 
@@ -87,10 +100,10 @@ and `metrics-conpot.benchmark_samples-default` data streams. Use
 needed, or `--sample-output` to select another sample file. Reuse the same
 `experiment.id` only for rows belonging to one controlled comparison.
 
-Example shape (values abbreviated):
+Illustrative current-contract example (invented values, not measured evidence):
 
 ```json
-{"timestamp":"2026-09-01T12:00:00Z","event_type":"benchmark_result","experiment":{"id":"thesis-run-001","name":"paired protocol reads"},"deployment":{"variant":"ai"},"benchmark":{"round":1,"execution_order":2,"protocol":"modbus","operation":"read_input_registers","workload":"connect_read_close","concurrency":10,"request_count":1000,"successful_request_count":1000,"warmup_count":20,"timeout_seconds":2.0,"success_threshold":100.0,"latency_sample_count":1000,"latency_mean_ms":2.1,"latency_stddev_ms":0.4,"latency_ci95_low_ms":2.08,"latency_ci95_high_ms":2.12,"latency_p50_ms":1.8,"latency_p95_ms":4.2,"latency_p99_ms":7.1,"throughput_rps":648.5,"success_rate":100.0,"failure_rate":0.0,"error_count":0,"validation_status":"pass","physics_status":"pass","synthetic":false},"comparison":{"baseline_variant":"original","pair_complete":true,"latency_p95_overhead_percent":8.4,"latency_mean_overhead_percent":7.2,"latency_cohens_d":0.31,"throughput_change_percent":-2.1},"provenance":{"runner_version":"2.1.0","git_commit":"...","git_dirty":false,"image_digest":"...","upstream_ref":"...","ai_mode":"disabled","ai_model":"not_configured"}}
+{"timestamp":"2026-10-25T12:00:00Z","event_type":"benchmark_result","experiment":{"id":"illustrative-format-only","name":"format example, not a measurement"},"deployment":{"variant":"ai"},"benchmark":{"round":1,"execution_order":2,"protocol":"modbus","operation":"read_input_registers","workload":"tcp_connect_read_close","concurrency":10,"request_count":1000,"successful_request_count":1000,"warmup_count":20,"timeout_seconds":2.0,"success_threshold":100.0,"latency_sample_count":1000,"latency_mean_ms":2.1,"latency_stddev_ms":0.4,"latency_ci95_low_ms":2.08,"latency_ci95_high_ms":2.12,"latency_p50_ms":1.8,"latency_p95_ms":4.2,"latency_p99_ms":7.1,"throughput_rps":648.5,"success_rate":100.0,"failure_rate":0.0,"error_count":0,"validation_status":"pass","physics_status":"pass","synthetic":true},"comparison":{"baseline_variant":"original","pair_complete":true,"latency_p95_overhead_percent":8.4,"latency_mean_overhead_percent":7.2,"latency_cohens_d":0.31,"throughput_change_percent":-2.1},"provenance":{"runner_version":"3.0.0","git_commit":"...","git_dirty":false,"image_digest":"...","upstream_ref":"c9245e6cb0fe7166298068dc983f273ad282f0de","ai_mode":"disabled","ai_model":"not_configured","framework_version":"1.0.0","framework_revision":"c9245e6cb0fe7166298068dc983f273ad282f0de","source_revision":"...","framework_evidence":"configured_build_ref"}}
 ```
 
 ## Field contract
@@ -124,7 +137,11 @@ Example shape (values abbreviated):
 | `benchmark.synthetic` | boolean | `false` for runner evidence; `true` for mock preview |
 | `benchmark.notes` | text | Short methodological note |
 | `comparison.*` | keyword/boolean/float | Paired baseline identity and Ai latency/resource/throughput deltas |
-| `provenance.*` | keyword/boolean | Runner, Git, host, Python, image, upstream, and AI-mode identity |
+| `provenance.framework_version` / `framework_revision` | keyword | Framework release and exact upstream source revision |
+| `provenance.source_revision` | keyword | Application source revision, separate from framework and runner |
+| `provenance.framework_evidence` | keyword | `image_labels` when inspected; otherwise `configured_build_ref` |
+| `provenance.upstream_ref` | keyword | Compatibility field for the framework revision on both variants |
+| Other `provenance.*` | keyword/boolean | Runner Git/dirty state, host, Python, image and AI-mode identity |
 
 Each sample has `event.dataset=conpot.benchmark_samples` and records its
 experiment, variant, round, protocol/workload identity, request order,
@@ -138,7 +155,9 @@ Open `Original Conpot vs AiConpot - Benchmark`. It has 15 focused panels.
 For thesis exports:
 
 1. Keep `benchmark.synthetic: false` in the KQL bar.
-2. Select one `Experiment`; exclude experiments named smoke, demo or review.
+2. Select one `Experiment` and framework release; exclude experiments named
+   smoke, demo or review. The provenance tables show `benchmark.framework_release`;
+   historical rows missing the new metadata are labelled legacy 0.6.
 3. Select matching protocol, workload and concurrency. The compact chart labels
    use `C1`, `C5`, etc. for concurrent clients; expanded rows retain exact workloads.
 4. Confirm zero failed requests and passing validation. Original physics is
@@ -149,7 +168,10 @@ For thesis exports:
 Charts compare Original and Ai side by side. Values are **means of per-trial
 summaries**, including p50/p95: they are not pooled request percentiles. Grouping
 keeps protocols/workloads/concurrency separate, but experiment selection is still
-required. CPU and memory include only trials with resource samples; an empty
+required, as is keeping framework releases separate. HMI comparison scores
+remain null/**Not evaluated** unless independently evaluated; benchmark latency
+and throughput do not fill deception or physical-realism scores.
+CPU and memory include only trials with resource samples; an empty
 panel means no eligible samples, not zero resource use. The request-sample stream
 remains available for later analysis and retains its existing 30-day policy.
 

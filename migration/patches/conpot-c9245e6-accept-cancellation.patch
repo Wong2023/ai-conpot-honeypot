@@ -1,0 +1,18 @@
+--- a/conpot/utils/asyncio_serve.py
++++ b/conpot/utils/asyncio_serve.py
+@@ -88,11 +88,10 @@
+     async def _accept_loop() -> None:
+         while not stop_event.is_set():
+             try:
+-                conn, peer = await asyncio.wait_for(
+-                    loop.sock_accept(listen_sock), timeout=0.5
+-                )
+-            except asyncio.TimeoutError:
+-                continue
++                # The owning coroutine cancels this task on shutdown. A polling
++                # timeout can cancel a completed accept before its result is handed
++                # off, silently resetting that client after a long event-loop pause.
++                conn, peer = await loop.sock_accept(listen_sock)
+             except OSError:
+                 if stop_event.is_set():
+                     break

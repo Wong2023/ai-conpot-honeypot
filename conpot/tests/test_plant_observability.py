@@ -3,6 +3,8 @@
 import json
 import os
 import tempfile
+import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -17,6 +19,21 @@ from conpot.protocols.modbus import ai_honeypot  # noqa: E402
 
 
 class TestPlantObservability(unittest.TestCase):
+    def setUp(self):
+        # Replace the engine's clock reference, never the shared time module.
+        self.enterContext(
+            patch.object(
+                ai_honeypot,
+                "time",
+                SimpleNamespace(
+                    time=time.time,
+                    monotonic=time.monotonic,
+                    sleep=time.sleep,
+                    perf_counter=time.perf_counter,
+                ),
+            )
+        )
+
     def test_write_marker_represents_accepted_requests_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             previous_path = unified_logger._target_path

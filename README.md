@@ -18,6 +18,12 @@ The FAQ is [here](https://conpot.readthedocs.io/en/latest/faq.html).
 
 ## AI-Driven Industrial Physics (this fork)
 
+This separate release ports the enhanced honeypot to Conpot **1.0.0** and
+Python **3.14**. The hosted OpenAI setup and its current acceptance status are
+documented in [migration/API_MODEL.md](migration/API_MODEL.md). Original Conpot
+remains stock upstream. The existing 0.6 branch and local-model research are
+separate; this release does not replace or merge into `main`.
+
 ### Quickstart with the packaged local model
 
 Install Docker Engine with Compose 2.24 or newer, or Docker Desktop using its
@@ -59,9 +65,16 @@ Open [Kibana](http://localhost:5601) and select Dashboards:
 
 The layouts, panels, searches, and data views reproduce the packaged dashboards.
 A new installation starts with its own telemetry, not this machine's historical
-events. Original Conpot is pinned to upstream commit
-`32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044`. The benchmark dashboard is initially
-empty; generate real measurements using:
+events. Both applications use Conpot **v1.0.0**, pinned to upstream commit
+`c9245e6cb0fe7166298068dc983f273ad282f0de`, on Python 3.14. Original Conpot
+installs that release's unmodified source; AiConpot keeps its shared plant
+physics, background AI, HMI and logging extensions. The upstream release still
+self-reports version `0.6.0`, so image framework labels and the pinned source
+revision identify the Original build. See the [migration record](migration/README.md)
+for validation status, existing-deployment cutover and rollback instructions.
+Model replacement and fine-tuning remain separate work.
+
+The benchmark dashboard is initially empty; generate real measurements using:
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm --build benchmark --requests 100 --concurrency 2
@@ -69,6 +82,9 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm --buil
 
 That job needs no host Python and does not sample Docker resource usage. See
 [BENCHMARKING.md](BENCHMARKING.md) for controlled trials and host resource sampling.
+Historical 0.6 results retain their framework labels; select a single release
+and experiment when comparing measurements. Unsupported HMI comparison scores
+show **Not evaluated** until corresponding evidence exists.
 
 The [AI HMI](http://localhost:8080) is at port 8080. AI Modbus/S7 ports are 5020/102;
 Original Modbus/S7 ports are 5021/1102 (its stock HTTP decoy is on 8081).

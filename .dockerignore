@@ -22,3 +22,11 @@ docker-compose.xml
 Dockerfile
 LICENSE.txt
 Makefile
+
+qualification
+artifacts
+.migration-venv
+*.egg-info
+
+# Personal thesis notes remain private.
+/docs/thesis/

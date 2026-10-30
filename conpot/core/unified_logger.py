@@ -4,6 +4,7 @@ Captures correlated event records for Modbus TCP, Siemens S7comm,
 plant physics state changes, hacker actions, and AI telemetry in NDJSON format.
 """
 
+import atexit
 import os
 import sys
 import json
@@ -16,6 +17,13 @@ from collections import deque
 
 logger = logging.getLogger(__name__)
 
+# The framework release is independent of the AiConpot source/model revision.
+FRAMEWORK_PROVENANCE = {
+    "name": "Conpot",
+    "version": "1.0.0",
+    "upstream_ref": "c9245e6cb0fe7166298068dc983f273ad282f0de",
+}
+
 # Primary path in Docker container: /data/conpot_events.json
 # Fallback for host/Windows execution: ./data/conpot_events.json
 DEFAULT_LOG_PATH = (
@@ -26,7 +34,7 @@ FALLBACK_LOG_PATH = os.path.abspath(
 )
 
 # Lock for thread-safe file operations
-_log_lock = threading.Lock()
+_log_lock = threading.RLock()
 
 # In-memory recent events buffer (for dashboard API / telemetry queries)
 _RECENT_EVENTS = deque(maxlen=200)
@@ -136,9 +144,15 @@ def get_plant_state_snapshot(raw_state=None):
     """Build a normalized plant state dictionary."""
     if raw_state is None:
         try:
-            from conpot.protocols.modbus.ai_honeypot import load_permanent_state
+            from conpot.protocols.modbus.ai_honeypot import (
+                STATE_LOCK,
+                load_permanent_state,
+            )
 
-            raw_state = load_permanent_state()
+            # The engine uses an RLock: accepted writes may already hold it.
+            # Release it before the independent journal file lock is acquired.
+            with STATE_LOCK:
+                raw_state = load_permanent_state()
         except Exception:
             raw_state = {}
 
@@ -170,19 +184,86 @@ def get_plant_state_snapshot(raw_state=None):
 
 class UnifiedLogger:
     def __init__(self):
-        self._target_path = None
+        self._configured_path = None
+        self._handle = None
+        self._handle_path = None
+        self._file_identity = None
+        self._written_size = 0
+
+    @property
+    def _target_path(self):
+        return self._configured_path
+
+    @_target_path.setter
+    def _target_path(self, path):
+        # Existing callers/tests may switch the destination directly. Release
+        # the old descriptor immediately, including on Windows temporary paths.
+        with _log_lock:
+            if path != self._configured_path:
+                self._close_locked()
+            self._configured_path = path
 
     def get_log_path(self):
-        if not self._target_path:
-            self._target_path = resolve_log_path()
-        return self._target_path
+        with _log_lock:
+            if not self._configured_path:
+                self._configured_path = resolve_log_path()
+            return self._configured_path
+
+    def _close_locked(self):
+        handle, self._handle = self._handle, None
+        self._handle_path = None
+        self._file_identity = None
+        self._written_size = 0
+        if handle is not None:
+            try:
+                handle.close()
+            except OSError as error:
+                logger.error("UnifiedLogger close failed: %s", error)
+
+    def close(self):
+        """Release the append descriptor; a later write can reopen it safely."""
+        with _log_lock:
+            self._close_locked()
+
+    def _append_locked(self, target, line):
+        # Check every record, like a watched file handler, so rename/delete and
+        # copy-truncate rotation cannot keep subsequent events in an old file.
+        status = None
+        if self._handle is not None:
+            if target != self._handle_path:
+                self._close_locked()
+            else:
+                try:
+                    status = os.stat(target)
+                except FileNotFoundError:
+                    self._close_locked()
+                else:
+                    if (
+                        status.st_dev,
+                        status.st_ino,
+                    ) != self._file_identity or status.st_size < self._written_size:
+                        self._close_locked()
+        if self._handle is None:
+            self._handle = open(target, "a", encoding="utf-8")
+            self._handle_path = target
+            status = os.fstat(self._handle.fileno())
+            self._file_identity = (status.st_dev, status.st_ino)
+        self._handle.write(line + "\n")
+        # Preserve close-per-record visibility/durability: each accepted record
+        # is synchronously flushed, with no queue, batch or new fsync promise.
+        self._handle.flush()
+        self._written_size = (
+            status.st_size + len(line.encode("utf-8")) + len(os.linesep)
+        )
 
     def write_event(self, event_dict):
         """Thread-safe write of a single event dictionary to NDJSON file."""
         try:
-            if "@timestamp" not in event_dict:
-                event_dict["@timestamp"] = format_timestamp()
-
+            # Copy before enriching so concurrent callers retain their input.
+            # Explicit provenance on replayed historical records stays intact.
+            event_dict = dict(event_dict)
+            event_dict.setdefault("@timestamp", format_timestamp())
+            event_dict.setdefault("framework", dict(FRAMEWORK_PROVENANCE))
             clean_event = sanitize_data(event_dict)
             line = json.dumps(clean_event, ensure_ascii=False)
 
@@ -190,19 +271,20 @@ class UnifiedLogger:
                 _RECENT_EVENTS.append(clean_event)
                 target = self.get_log_path()
                 try:
-                    with open(target, "a", encoding="utf-8") as f:
-                        f.write(line + "\n")
+                    self._append_locked(target, line)
                 except (OSError, IOError) as write_err:
+                    self._close_locked()
                     # If target failed, try fallback
                     fallback = FALLBACK_LOG_PATH
                     if target != fallback:
                         self._target_path = fallback
                         os.makedirs(os.path.dirname(fallback), exist_ok=True)
-                        with open(fallback, "a", encoding="utf-8") as f:
-                            f.write(line + "\n")
+                        self._append_locked(fallback, line)
                     else:
                         logger.error("UnifiedLogger write failed: %s", write_err)
         except Exception as e:
+            with _log_lock:
+                self._close_locked()
             logger.error("UnifiedLogger error in write_event: %s", e)
 
     def get_recent_events(self, limit=50):
@@ -213,6 +295,7 @@ class UnifiedLogger:
 
 # Global singleton instance
 unified_logger = UnifiedLogger()
+atexit.register(unified_logger.close)
 
 
 def log_event(event_dict):

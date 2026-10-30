@@ -502,8 +502,9 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
             [0x12, 0x0A, 0x10, 0x08, 0x00, 0x03, 0x00, 0x01, 0x84, 0x00, 0x00, 0x00]
         )
         s7_read.parameters = bytes([0x04, 0x01]) + spec
-        params, data, pdu_type, res_info = s7_read.handle(session_context=session_ctx)
-        self.assertEqual(pdu_type, 3)
+        params, data = s7_read.handle(session_context=session_ctx)
+        self.assertEqual(params, b"\x04\x01")
+        self.assertEqual(data[:4], b"\xff\x07\x00\x0c")
 
         # 2. Test S7 Write Var (0x05) on DB1 offset 0 (Temp)
         s7_write = S7()
@@ -513,8 +514,8 @@ class TestProtocolAndSimulationIntegration(unittest.TestCase):
         )
         s7_write.parameters = bytes([0x05, 0x01]) + spec_w
         s7_write.data = bytes([0x00, 0x04, 0x00, 0x20]) + struct.pack(">f", 77.5)
-        params, data, pdu_type, res_info = s7_write.handle(session_context=session_ctx)
-        self.assertEqual(pdu_type, 3)
+        params, data = s7_write.handle(session_context=session_ctx)
+        self.assertEqual(params, b"\x05\x01")
         self.assertEqual(data, b"\xff")
 
         with open(self.log_file, "r", encoding="utf-8") as f:

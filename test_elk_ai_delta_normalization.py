@@ -31,7 +31,8 @@ class FakeEvent
   end
 
   def keys(path)
-    path.scan(/\[([^\]]+)\]/).flatten
+    parts = path.scan(/\[([^\]]+)\]/).flatten
+    parts.empty? ? [path] : parts
   end
 
   def get(path)

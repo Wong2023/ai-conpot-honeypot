@@ -1,1 +1,4 @@
-start-local.sh text eol=lf
+# Protocol fixtures and HTTP payload sizes require stable bytes on Windows/Linux.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

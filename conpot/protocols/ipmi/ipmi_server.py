@@ -15,8 +15,7 @@
 # Author: Peter Sooky <xsooky00@stud.fit.vubtr.cz>
 # Brno University of Technology, Faculty of Information Technology
 
-from gevent import socket
-from gevent.server import DatagramServer
+import asyncio
 import struct
 import pyghmi.ipmi.private.constants as constants
 import pyghmi.ipmi.private.serversession as serversession
@@ -25,9 +24,9 @@ import hmac
 import hashlib
 import os
 import collections
-from lxml import etree
 from conpot.protocols.ipmi.fakebmc import FakeBmc
 from conpot.protocols.ipmi.fakesession import FakeSession
+from conpot.utils.asyncio_serve import serve_udp_datagram
 from conpot.utils.networking import chr_py3
 import conpot.core as conpot_core
 import logging as logger
@@ -35,11 +34,8 @@ import logging as logger
 
 class IpmiServer(object):
     def __init__(self, template, template_directory, args):
-        dom = etree.parse(template)
         databus = conpot_core.get_databus()
-        self.device_name = databus.get_value(
-            dom.xpath("//ipmi/device_info/device_name/text()")[0]
-        )
+        self.device_name = databus.get_value(template["device_info"]["device_name"])
         self.port = None
         self.sessions = dict()
 
@@ -57,27 +53,26 @@ class IpmiServer(object):
         )
         self.server = None
         self.session = None
-        self.bmc = self._configure_users(dom)
-        logger.info("Conpot IPMI initialized using %s template", template)
+        self.attack_sessions = {}
+        self.bmc = self._configure_users(template)
+        logger.info("Conpot IPMI initialized")
 
-    def _configure_users(self, dom):
-        # XML parsing
-        authdata_name = dom.xpath("//ipmi/user_list/user/user_name/text()")
-        authdata_passwd = dom.xpath("//ipmi/user_list/user/password/text()")
-        authdata_name = [i.encode("utf-8") for i in authdata_name]
-        authdata_passwd = [i.encode("utf-8") for i in authdata_passwd]
+    def _configure_users(self, template):
+        users = template["user_list"]
+        authdata_name = [u["user_name"].encode("utf-8") for u in users]
+        authdata_passwd = [u["password"].encode("utf-8") for u in users]
         self.authdata = collections.OrderedDict(zip(authdata_name, authdata_passwd))
 
-        authdata_priv = dom.xpath("//ipmi/user_list/user/privilege/text()")
+        authdata_priv = [u["privilege"] for u in users]
         if False in map(lambda k: 0 < int(k) <= 4, authdata_priv):
             raise ValueError("Privilege level must be between 1 and 4")
         authdata_priv = [int(k) for k in authdata_priv]
         self.privdata = collections.OrderedDict(zip(authdata_name, authdata_priv))
 
-        activeusers = dom.xpath("//ipmi/user_list/user/active/text()")
+        activeusers = ["true" if u["active"] else "false" for u in users]
         self.activeusers = [1 if x == "true" else 0 for x in activeusers]
 
-        fixedusers = dom.xpath("//ipmi/user_list/user/fixed/text()")
+        fixedusers = ["true" if u["fixed"] else "false" for u in users]
         self.fixedusers = [1 if x == "true" else 0 for x in fixedusers]
         self.channelaccessdata = collections.OrderedDict(
             zip(authdata_name, activeusers)
@@ -92,11 +87,43 @@ class IpmiServer(object):
         csum &= 0xFF
         return csum
 
+    def _ensure_sock(self):
+        if self.sock is None and self.server is not None:
+            self.sock = self.server.socket
+            self.port = self.server.server_port
+
+    def _get_attack_session(self, address):
+        self._ensure_sock()
+        key = address[0]
+        attack_session = self.attack_sessions.get(key)
+        if attack_session is None:
+            attack_session = conpot_core.get_session(
+                "ipmi",
+                address[0],
+                address[1],
+                self.sock.getsockname()[0],
+                self.port,
+            )
+            self.attack_sessions[key] = attack_session
+        return attack_session
+
+    def _log_event(self, address, event_type=None, request=None, response=None):
+        attack_session = self._get_attack_session(address)
+        attack_session.log_event(
+            event_type=event_type, request=request, response=response
+        )
+
     def handle(self, data, address):
+        self._ensure_sock()
         # make sure self.session exists
         if not address[0] in self.sessions.keys() or not hasattr(self, "session"):
             # new session for new source
             logger.info("New IPMI traffic from %s", address)
+            self._log_event(
+                address,
+                event_type="NEW_CONNECTION",
+                request=data,
+            )
             self.session = FakeSession(address[0], "", "", address[1])
             self.session.server = self
             self.uuid = uuid.uuid4()
@@ -165,10 +192,12 @@ class IpmiServer(object):
                     clientaddr, clientlun = struct.unpack("BB", data[17:19])
                     level &= 0b1111
                     self.send_auth_cap(
-                        myaddr, mylun, clientaddr, clientlun, session.sockaddr
+                        myaddr, mylun, clientaddr, clientlun, session.sockaddr, data
                     )
 
-    def send_auth_cap(self, myaddr, mylun, clientaddr, clientlun, sockaddr):
+    def send_auth_cap(
+        self, myaddr, mylun, clientaddr, clientlun, sockaddr, request=None
+    ):
         header = b"\x06\x00\xff\x07\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10"
 
         headerdata = (clientaddr, clientlun | (7 << 2))
@@ -182,12 +211,20 @@ class IpmiServer(object):
         self.session.stage += 1
         self.session.ipmicallback = self.handle_client_request
         logger.info("Connection established with %s", sockaddr)
+        self._log_event(
+            sockaddr,
+            event_type="GET_CHANNEL_AUTH_CAPABILITIES",
+            request=request,
+            response=header,
+        )
         self.session.send_data(header, sockaddr)
 
     def close_server_session(self):
         logger.info("IPMI Session closed %s", self.session.sockaddr[0])
         # cleanup session
+        self._log_event(self.session.sockaddr, event_type="CONNECTION_LOST")
         del self.sessions[self.session.sockaddr[0]]
+        self.attack_sessions.pop(self.session.sockaddr[0], None)
         del self.session
 
     def _got_request(self, data, address, session):
@@ -545,18 +582,22 @@ class IpmiServer(object):
                 "IPMI response sent (Invalid Command) to %s", self.session.sockaddr
             )
 
-    def start(self, host, port):
-        connection = (host, port)
+    async def start(self, host, port):
         self.port = port
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.sock.setblocking(True)
-        self.sock.bind(connection)
-        self.server = DatagramServer(self.sock, self.handle)
-        self.server.start()
-        logger.info("IPMI server started on: %s", (host, self.server.server_port))
-        self.server.serve_forever()
+        self._stop = asyncio.Event()
+        self._ready = asyncio.Event()
+        logger.info("IPMI server started on: %s", (host, port))
+        await serve_udp_datagram(
+            host,
+            port,
+            self,
+            stop_event=self._stop,
+            ready_event=self._ready,
+            name="IPMIServer",
+            reuse_address=True,
+            broadcast=True,
+        )
 
     def stop(self):
-        self.server.stop()
+        if hasattr(self, "_stop"):
+            self._stop.set()

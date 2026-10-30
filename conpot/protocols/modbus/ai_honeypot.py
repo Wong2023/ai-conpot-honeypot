@@ -1,38 +1,53 @@
 import json
+import math
 import os
 import struct
-import sys
 import threading
+import tempfile
 import time
 
 import httpx
 from openai import OpenAI
 
-try:
-    from conpot.core.unified_logger import (
-        log_hacker_action,
-        log_plant_state_change,
-        log_ai_telemetry,
-        log_cache_telemetry,
-        log_session_summary,
-        log_plant_observation,
-        get_plant_state_snapshot,
-    )
-except ImportError:
-    _core_dir = os.path.normpath(
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "core")
-    )
-    if _core_dir not in sys.path:
-        sys.path.insert(0, _core_dir)
-    from unified_logger import (
-        log_hacker_action,
-        log_plant_state_change,
-        log_ai_telemetry,
-        log_cache_telemetry,
-        log_session_summary,
-        log_plant_observation,
-        get_plant_state_snapshot,
-    )
+from conpot.core.unified_logger import (
+    log_hacker_action,
+    log_plant_state_change,
+    log_ai_telemetry,
+    log_cache_telemetry,
+    log_session_summary,
+    log_plant_observation,
+    get_plant_state_snapshot,
+)
+
+
+def _ai_request_options():
+    """Override SDK request limits only when explicitly configured."""
+    options = {}
+    timeout = os.environ.get("AI_REQUEST_TIMEOUT_SECONDS")
+    if timeout is not None:
+        try:
+            value = float(timeout)
+        except ValueError:
+            raise ValueError(
+                "AI_REQUEST_TIMEOUT_SECONDS must be a positive finite number"
+            ) from None
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(
+                "AI_REQUEST_TIMEOUT_SECONDS must be a positive finite number"
+            )
+        options["timeout"] = value
+
+    retries = os.environ.get("AI_MAX_RETRIES")
+    if retries is not None:
+        try:
+            value = int(retries)
+        except ValueError:
+            raise ValueError("AI_MAX_RETRIES must be an integer from 0 to 10") from None
+        if not 0 <= value <= 10:
+            raise ValueError("AI_MAX_RETRIES must be an integer from 0 to 10")
+        options["max_retries"] = value
+    return options
+
 
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 # Optional OpenAI-compatible endpoint. Empty = api.openai.com (unchanged
@@ -44,10 +59,12 @@ client = None
 _client_key = OPENAI_API_KEY or ("ollama" if AI_BASE_URL else "")
 if _client_key and not _client_key.startswith("YOUR_"):
     try:
+        _request_options = _ai_request_options()
         client = OpenAI(
             api_key=_client_key,
             base_url=AI_BASE_URL or None,
             http_client=httpx.Client(trust_env=False),
+            **_request_options,
         )
     except Exception as e:
         print(f"[!] OpenAI init error: {e}", flush=True)
@@ -68,7 +85,16 @@ try:
     )
 except ValueError:
     PLANT_TELEMETRY_INTERVAL = 30.0
-STATE_LOCK = threading.Lock()
+# Reentrant so a whole S7 DB operation can share the same state transaction.
+STATE_LOCK = threading.RLock()
+_LIFECYCLE_LOCK = threading.Lock()
+_PHYSICS_STOP = threading.Event()
+_STOPPING = threading.Event()
+_PHYSICS_THREAD = None
+_WORKERS = set()
+_WORKERS_LOCK = threading.Lock()
+_RUNTIME_GENERATION = 0
+_RUNTIME_STARTED = False
 AI_IN_FLIGHT = False  # True while a background OpenAI request is running
 
 DEFAULT_STATE = {
@@ -112,24 +138,39 @@ def _normalize_state(state):
 
 
 def load_permanent_state():
-    if os.path.exists(STATE_FILE):
-        try:
-            with open(STATE_FILE, "r") as f:
-                return _normalize_state(json.load(f))
-        except Exception:
-            pass
-    return _normalize_state(None)
+    with STATE_LOCK:
+        if os.path.exists(STATE_FILE):
+            try:
+                with open(STATE_FILE, "r") as f:
+                    return _normalize_state(json.load(f))
+            except Exception:
+                pass
+        return _normalize_state(None)
 
 
 def save_permanent_state(state):
     # This timestamp is for persistence/HMI only, never the physics stopwatch.
-    state["last_update"] = time.time()
-    try:
-        os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
-        with open(STATE_FILE, "w") as f:
-            json.dump(state, f, indent=2)
-    except Exception:
-        pass
+    with STATE_LOCK:
+        state["last_update"] = time.time()
+        temporary = None
+        try:
+            directory = os.path.dirname(os.path.abspath(STATE_FILE))
+            os.makedirs(directory, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=directory,
+                prefix=".factory-state-",
+                suffix=".tmp",
+                delete=False,
+            ) as handle:
+                temporary = handle.name
+                json.dump(state, handle, indent=2)
+            # Preserve the existing schema while readers see only complete files.
+            os.replace(temporary, STATE_FILE)
+        except Exception:
+            if temporary and os.path.exists(temporary):
+                os.unlink(temporary)
 
 
 def _history_snapshot(state, now, event_text=None):
@@ -304,7 +345,7 @@ def fallback_if_ai_failed_or_throttled(state, time_delta):
 # --- 1. Background physics engine (runs every 2 s) ---
 # Advances the simulation using local math only, so it never spends OpenAI
 # tokens and keeps the plant alive even when nobody is attacking.
-def physics_simulation_loop():
+def physics_simulation_loop(stop_event=None):
     print(" [PHYSICS ENGINE] Delta-time simulation loop started", flush=True)
     # Runtime-only anchors: restore saved readings after restart without
     # simulating downtime or letting file saves reset the elapsed interval.
@@ -314,9 +355,16 @@ def physics_simulation_loop():
     last_alarm_state = None
     observation_sequence = 0
     while True:
-        time.sleep(2.0)
+        if stop_event is None:
+            time.sleep(2.0)
+        elif stop_event.wait(2.0):
+            return
         observation = None
         with STATE_LOCK:
+            # Shutdown can arrive after the timer fires while this tick waits
+            # for another state transaction. A stopped run must not write again.
+            if stop_event is not None and stop_event.is_set():
+                return
             state = load_permanent_state()
             tick = time.monotonic()
             now = time.time()
@@ -361,12 +409,56 @@ def physics_simulation_loop():
             )
 
 
-if os.environ.get("CONPOT_DISABLE_PHYSICS_THREAD", "").strip().lower() not in {
-    "1",
-    "true",
-    "yes",
-}:
-    threading.Thread(target=physics_simulation_loop, daemon=True).start()
+def start_physics_engine():
+    """Start the plant exactly once, explicitly from application startup."""
+    global _PHYSICS_THREAD, _PHYSICS_STOP, _RUNTIME_GENERATION, _RUNTIME_STARTED
+    with _LIFECYCLE_LOCK:
+        if _RUNTIME_STARTED:
+            return _PHYSICS_THREAD
+        _RUNTIME_STARTED = True
+        # Never revive a predecessor that exceeded the bounded shutdown wait.
+        # Each loop retains its own stop signal until that thread has exited.
+        _PHYSICS_STOP = threading.Event()
+        _STOPPING.clear()
+        _RUNTIME_GENERATION += 1
+        if os.environ.get("CONPOT_DISABLE_PHYSICS_THREAD", "").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+        }:
+            return None
+        _PHYSICS_THREAD = threading.Thread(
+            target=physics_simulation_loop,
+            args=(_PHYSICS_STOP,),
+            name="conpot-plant-physics",
+            daemon=True,
+        )
+        _PHYSICS_THREAD.start()
+        return _PHYSICS_THREAD
+
+
+def stop_background_workers(timeout=5.0):
+    """Stop physics and drain background AI work within a total time budget.
+
+    Network requests use daemon workers; a late provider response cannot merge
+    into state after shutdown or a subsequent runtime generation.
+    """
+    global _RUNTIME_GENERATION, _RUNTIME_STARTED
+    deadline = time.monotonic() + max(0.0, timeout)
+    with _LIFECYCLE_LOCK:
+        _RUNTIME_STARTED = False
+        _STOPPING.set()
+        _PHYSICS_STOP.set()
+        with STATE_LOCK:
+            _RUNTIME_GENERATION += 1
+        physics_thread = _PHYSICS_THREAD
+    with _WORKERS_LOCK:
+        threads = list(_WORKERS)
+    if physics_thread is not None:
+        threads.insert(0, physics_thread)
+    for thread in threads:
+        if thread is not threading.current_thread():
+            thread.join(max(0.0, deadline - time.monotonic()))
 
 
 # --- 2. Attacker action handler with AI reaction ---
@@ -410,6 +502,8 @@ def _ai_refresh_worker(snapshot, snapshot_age, session_context=None):
         ai_t = float(result.get("30001", base_t))
         ai_p = float(result.get("30002", base_p))
         ai_w = float(result.get("30003", base_w))
+        if not all(math.isfinite(value) for value in (ai_t, ai_p, ai_w)):
+            raise ValueError("AI sensor values must be finite numbers")
 
         # BUG FIX 1: Enforce ±0.2 noise limit (clamp AI deviation from baseline)
         MAX_NOISE = 0.2
@@ -429,20 +523,40 @@ def _ai_refresh_worker(snapshot, snapshot_age, session_context=None):
         }
 
         with STATE_LOCK:
+            if (
+                _STOPPING.is_set()
+                or snapshot.get("_runtime_generation", _RUNTIME_GENERATION)
+                != _RUNTIME_GENERATION
+            ):
+                return
             state = load_permanent_state()
             # BUG FIX 2: Detect if sensors changed during AI call (stale-write protection)
             # If attacker wrote to a sensor while AI was running, preserve attacker's value
             snapshot_vals = snapshot["analog_inputs"]
             current_vals = state["analog_inputs"]
+            applied_sensors = []
+            stale_sensors = []
 
             # JSON preserves unchanged float values. Changes below 0.01 can be
             # real physics progress or newer writes, so require equality.
             if current_vals["30001"] == snapshot_vals["30001"]:
                 state["analog_inputs"]["30001"] = new_t
+                if "30001" in result:
+                    applied_sensors.append("30001")
+            elif "30001" in result:
+                stale_sensors.append("30001")
             if current_vals["30002"] == snapshot_vals["30002"]:
                 state["analog_inputs"]["30002"] = new_p
+                if "30002" in result:
+                    applied_sensors.append("30002")
+            elif "30002" in result:
+                stale_sensors.append("30002")
             if current_vals["30003"] == snapshot_vals["30003"]:
                 state["analog_inputs"]["30003"] = new_w
+                if "30003" in result:
+                    applied_sensors.append("30003")
+            elif "30003" in result:
+                stale_sensors.append("30003")
 
             _record_history_entry(state, "AI: physics updated")
             save_permanent_state(state)
@@ -465,6 +579,13 @@ def _ai_refresh_worker(snapshot, snapshot_age, session_context=None):
             jitter_delta=jitter,
             status="success",
             plant_state=get_plant_state_snapshot(state),
+            extra={
+                "ai_application": {
+                    "applied": bool(applied_sensors),
+                    "applied_sensors": applied_sensors,
+                    "stale_sensors": stale_sensors,
+                }
+            },
         )
     except Exception as e:
         latency_ms = (time.perf_counter() - t_start) * 1000.0
@@ -482,14 +603,18 @@ def _ai_refresh_worker(snapshot, snapshot_age, session_context=None):
             error_message=str(e),
         )
     finally:
-        AI_IN_FLIGHT = False
+        # Completion and launch use the same lock under the threaded runtime.
+        with STATE_LOCK:
+            AI_IN_FLIGHT = False
+        with _WORKERS_LOCK:
+            _WORKERS.discard(threading.current_thread())
 
 
 def _trigger_ai_refresh(state, current_time, session_context=None):
     """Fire-and-forget OpenAI refresh. Caller must hold STATE_LOCK."""
     global AI_IN_FLIGHT
-    if client is None or AI_IN_FLIGHT:
-        return
+    if client is None or AI_IN_FLIGHT or _STOPPING.is_set():
+        return False
     AI_IN_FLIGHT = True
     # Mark the attempt now: if the API is down we retry only after AI_COOLDOWN.
     state["last_ai_update"] = current_time
@@ -503,16 +628,85 @@ def _trigger_ai_refresh(state, current_time, session_context=None):
     save_permanent_state(state)
     snapshot = json.loads(json.dumps(state))
     snapshot["snapshot_time"] = current_time
-    threading.Thread(
+    snapshot["_runtime_generation"] = _RUNTIME_GENERATION
+    worker = threading.Thread(
         target=_ai_refresh_worker,
-        args=(snapshot, snapshot_age, session_context),
+        args=(
+            snapshot,
+            snapshot_age,
+            dict(session_context) if session_context else None,
+        ),
+        name="conpot-ai-refresh",
         daemon=True,
-    ).start()
+    )
+    with _WORKERS_LOCK:
+        _WORKERS.add(worker)
+    try:
+        worker.start()
+    except Exception:
+        AI_IN_FLIGHT = False
+        with _WORKERS_LOCK:
+            _WORKERS.discard(worker)
+        raise
+    return True
+
+
+def read_sensor_registers(registers, session_context=None, slave_id=1):
+    """Read one coherent Modbus sensor transaction, then emit its cache events.
+
+    The returned state is private to this request. Callers can attach its exact
+    snapshot to protocol telemetry without loading the file again. Each supplied
+    register retains the existing per-register cache telemetry contract.
+    """
+    context = dict(session_context or {})
+    telemetry = []
+    values = []
+    with STATE_LOCK:
+        state = load_permanent_state()
+        for register in registers:
+            current_time = time.time()
+            last_ai = state.get("last_ai_update", 0)
+            cache_age_ms = (
+                round(max(0.0, current_time - last_ai) * 1000.0, 2)
+                if last_ai
+                else round(AI_COOLDOWN * 1000.0, 2)
+            )
+            refresh_triggered = False
+            if not last_ai or current_time - last_ai >= AI_COOLDOWN:
+                refresh_triggered = bool(
+                    _trigger_ai_refresh(state, current_time, session_context=context)
+                )
+            telemetry.append(
+                {
+                    "session_id": context.get("session_id"),
+                    "src_ip": context.get("src_ip"),
+                    "src_port": context.get("src_port"),
+                    "protocol": "modbus",
+                    "outcome": "miss" if refresh_triggered else "hit",
+                    "cache_age_ms": cache_age_ms,
+                    "cooldown_ms": round(AI_COOLDOWN * 1000.0, 2),
+                    "ai_available": client is not None,
+                    "ai_in_flight": AI_IN_FLIGHT,
+                    "refresh_triggered": refresh_triggered,
+                }
+            )
+            value = state["analog_inputs"].get(str(register), 0.0)
+            values.append(f"{int(round(float(value))):04X}")
+        snapshot = get_plant_state_snapshot(state)
+    # File I/O must not hold the plant transaction lock across unrelated clients.
+    for event in telemetry:
+        log_cache_telemetry(**event, plant_state=snapshot)
+    return values, state
 
 
 def process_hacker_action(
     action_type, register, value=None, slave_id=1, session_context=None
 ):
+    if action_type == "READ_ANALOG":
+        values, _state = read_sensor_registers(
+            [register], session_context=session_context, slave_id=slave_id
+        )
+        return values[0]
     with STATE_LOCK:
         PLANT_STATE = load_permanent_state()
         current_time = time.time()
@@ -521,6 +715,7 @@ def process_hacker_action(
         src_port = session_context.get("src_port") if session_context else None
         dst_ip = session_context.get("dst_ip") if session_context else None
         dst_port = session_context.get("dst_port") if session_context else None
+        action_protocol = (session_context or {}).get("protocol", "modbus")
 
         # 1. WRITE coils (attacker toggles a pump)
         if action_type == "WRITE" and slave_id == 1:
@@ -550,7 +745,7 @@ def process_hacker_action(
                     src_port=src_port,
                     dst_ip=dst_ip,
                     dst_port=dst_port,
-                    protocol="modbus",
+                    protocol=action_protocol,
                     target=target_name,
                     old_value=old_val,
                     new_value=new_val,
@@ -564,7 +759,7 @@ def process_hacker_action(
                     source=(
                         {"ip": src_ip, "port": src_port} if src_ip or src_port else None
                     ),
-                    network={"protocol": "modbus", "transport": "tcp"},
+                    network={"protocol": action_protocol, "transport": "tcp"},
                 )
                 return f"{new_val:02X}"
 
@@ -572,43 +767,6 @@ def process_hacker_action(
         if action_type == "READ" and slave_id == 1:
             if register in ["1", "2"]:
                 return f"{int(PLANT_STATE['coils'][register]):02X}"
-
-        # 3. READ analog inputs (temperature, pressure, water level)
-        if action_type == "READ_ANALOG":
-            last_ai = PLANT_STATE.get("last_ai_update", 0)
-            # last_ai == 0 means "never refreshed / just invalidated by a write";
-            # report age as the cooldown window rather than epoch-since-1970.
-            cache_age_ms = (
-                round(max(0.0, current_time - last_ai) * 1000.0, 2)
-                if last_ai
-                else round(AI_COOLDOWN * 1000.0, 2)
-            )
-            cooldown_elapsed = (not last_ai) or (current_time - last_ai >= AI_COOLDOWN)
-            refresh_triggered = False
-            if cooldown_elapsed:
-                _trigger_ai_refresh(
-                    PLANT_STATE, current_time, session_context=session_context
-                )
-                # _trigger_ai_refresh only starts a thread if the client exists
-                # and no request is already in flight.
-                refresh_triggered = bool(client is not None and AI_IN_FLIGHT)
-            # Always answer from the cached state: the attacker never waits for
-            # the AI, so response timing stays PLC-realistic (milliseconds).
-            log_cache_telemetry(
-                session_id=session_id,
-                src_ip=src_ip,
-                src_port=src_port,
-                protocol="modbus",
-                outcome="miss" if refresh_triggered else "hit",
-                cache_age_ms=cache_age_ms,
-                cooldown_ms=round(AI_COOLDOWN * 1000.0, 2),
-                ai_available=client is not None,
-                ai_in_flight=AI_IN_FLIGHT,
-                refresh_triggered=refresh_triggered,
-                plant_state=get_plant_state_snapshot(PLANT_STATE),
-            )
-            val = PLANT_STATE["analog_inputs"].get(register, 0.0)
-            return f"{int(round(float(val))):04X}"
 
         return "0000"
 
@@ -638,8 +796,11 @@ def s7_get_sensor_floats(session_context=None):
         )
         refresh_triggered = False
         if (not last_ai) or (current_time - last_ai >= AI_COOLDOWN):
-            _trigger_ai_refresh(state, current_time, session_context=session_context)
-            refresh_triggered = bool(client is not None and AI_IN_FLIGHT)
+            refresh_triggered = bool(
+                _trigger_ai_refresh(
+                    state, current_time, session_context=session_context
+                )
+            )
         # Answer from cache, exactly like the Modbus path: the attacker never
         # waits for the AI.
         sid = session_context.get("session_id") if session_context else None
@@ -673,6 +834,23 @@ def s7_get_pump_bits():
 
 
 def s7_apply_db_write(offset, raw_bytes, session_context=None):
+    """Atomically apply an S7 DB1 write across pumps and complete REAL fields."""
+    if offset < 0 or not raw_bytes or offset + len(raw_bytes) > 24:
+        return False
+    context = dict(session_context or {})
+    context["protocol"] = "s7comm"
+    for base in S7_SENSOR_BY_OFFSET:
+        if offset <= base and offset + len(raw_bytes) >= base + 4:
+            value = struct.unpack(
+                ">f", bytes(raw_bytes[base - offset : base - offset + 4])
+            )[0]
+            if not math.isfinite(value):
+                return False
+    with STATE_LOCK:
+        return _s7_apply_db_write_locked(offset, raw_bytes, context)
+
+
+def _s7_apply_db_write_locked(offset, raw_bytes, session_context=None):
     """Attacker wrote raw_bytes at DB1 byte offset. Pump bits go through the
     Modbus coil path; sensor REALs are clamped and force an AI reaction on the
     next read, exactly like a Modbus coil write does."""
@@ -769,10 +947,8 @@ _SUMMARY_LOCK = threading.Lock()
 
 def _collect_session_events(session_id):
     """Pull this session's events from the in-memory buffer (newest kept)."""
-    try:
-        from conpot.core.unified_logger import unified_logger as _ul
-    except ImportError:
-        from unified_logger import unified_logger as _ul
+    from conpot.core.unified_logger import unified_logger as _ul
+
     events = _ul.get_recent_events(limit=200)
     return [e for e in events if e.get("session_id") == str(session_id)]
 
@@ -863,6 +1039,7 @@ def _session_summary_worker(session_context, reason, duration_sec):
             return
         reads, writes, actions, protocols = _summarize_session_stats(events)
         summary_text = None
+        summary_origin = "fallback"
         status = "success"
         error_message = None
         if client is not None:
@@ -881,6 +1058,8 @@ def _session_summary_worker(session_context, reason, duration_sec):
                     ],
                 )
                 summary_text = (resp.choices[0].message.content or "").strip()
+                if summary_text:
+                    summary_origin = "model"
             except Exception as ai_err:
                 status = "error"
                 error_message = str(ai_err)
@@ -923,12 +1102,15 @@ def _session_summary_worker(session_context, reason, duration_sec):
             model=AI_MODEL if client is not None else None,
             status=status,
             error_message=error_message,
+            extra={"summary_origin": summary_origin},
         )
     except Exception as e:
         print(f"[!] Session summary error: {e}", flush=True)
     finally:
         with _SUMMARY_LOCK:
             _SUMMARY_IN_FLIGHT.discard(str(session_id))
+        with _WORKERS_LOCK:
+            _WORKERS.discard(threading.current_thread())
 
 
 def trigger_session_summary(session_context, reason="session_closed", duration_sec=0.0):
@@ -939,16 +1121,27 @@ def trigger_session_summary(session_context, reason="session_closed", duration_s
     """
     try:
         session_id = session_context.get("session_id") if session_context else None
-        if not session_id:
+        if not session_id or _STOPPING.is_set():
             return
         with _SUMMARY_LOCK:
             if str(session_id) in _SUMMARY_IN_FLIGHT:
                 return
             _SUMMARY_IN_FLIGHT.add(str(session_id))
-        threading.Thread(
+        worker = threading.Thread(
             target=_session_summary_worker,
-            args=(session_context, reason, duration_sec),
+            args=(dict(session_context), reason, duration_sec),
+            name="conpot-session-summary",
             daemon=True,
-        ).start()
+        )
+        with _WORKERS_LOCK:
+            _WORKERS.add(worker)
+        try:
+            worker.start()
+        except Exception:
+            with _WORKERS_LOCK:
+                _WORKERS.discard(worker)
+            with _SUMMARY_LOCK:
+                _SUMMARY_IN_FLIGHT.discard(str(session_id))
+            raise
     except Exception as e:
         print(f"[!] trigger_session_summary error: {e}", flush=True)

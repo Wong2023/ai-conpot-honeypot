@@ -13,14 +13,15 @@
 # Foundation, Inc.,
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
+import asyncio
 import logging
 import socket
+import time
 
-import gevent
-from gevent.server import StreamServer
 import conpot.core as conpot_core
 from .command_responder import CommandResponder
 from conpot.core.protocol_wrapper import conpot_protocol
+from conpot.utils.asyncio_serve import serve_tcp_sync_handler
 from conpot.utils.networking import str_to_bytes
 
 logger = logging.getLogger(__name__)
@@ -29,12 +30,14 @@ logger = logging.getLogger(__name__)
 @conpot_protocol
 class KamstrupManagementServer(object):
     def __init__(self, template, template_directory, args):
+        # template is a dict from kamstrup_management.toml (enabled/host/port).
         self.command_responder = CommandResponder()
         self.banner = "\r\nWelcome...\r\nConnected to [{0}]\r\n"
         logger.info("Kamstrup management protocol server initialized.")
         self.server = None
 
     def handle(self, sock, address):
+        sock.settimeout(5)
         session = conpot_core.get_session(
             "kamstrup_management_protocol",
             address[0],
@@ -48,7 +51,7 @@ class KamstrupManagementServer(object):
             address[1],
             session.id,
         )
-        session.add_event({"type": "NEW_CONNECTION"})
+        session.log_event(event_type="NEW_CONNECTION")
 
         try:
             sock.send(
@@ -63,23 +66,21 @@ class KamstrupManagementServer(object):
                 data = sock.recv(1024)
                 if not data:
                     logger.info("Kamstrup client disconnected. (%s)", session.id)
-                    session.add_event({"type": "CONNECTION_LOST"})
+                    session.log_event(event_type="CONNECTION_LOST")
                     break
                 request = data.decode()
-                logdata = {"request": request}
                 response = self.command_responder.respond(request)
-                logdata["response"] = response
                 logger.info(
                     "Kamstrup management traffic from %s: %s (%s)",
                     address[0],
-                    logdata,
+                    {"request": request, "response": response},
                     session.id,
                 )
-                session.add_event(logdata)
-                gevent.sleep(0.25)  # TODO measure delay and/or RTT
+                session.log_event(request=request, response=response)
+                time.sleep(0.25)  # TODO measure delay and/or RTT
 
                 if response is None:
-                    session.add_event({"type": "CONNECTION_LOST"})
+                    session.log_event(event_type="CONNECTION_LOST")
                     break
                 # encode data before sending
                 reply = str_to_bytes(response)
@@ -87,17 +88,27 @@ class KamstrupManagementServer(object):
 
         except socket.timeout:
             logger.debug("Socket timeout, remote: %s. (%s)", address[0], session.id)
-            session.add_event({"type": "CONNECTION_LOST"})
+            session.log_event(event_type="CONNECTION_LOST")
 
         sock.close()
 
-    def start(self, host, port):
+    async def start(self, host, port):
         self.host = host
         self.port = port
-        connection = (host, port)
-        self.server = StreamServer(connection, self.handle)
-        logger.info("Kamstrup management protocol server started on: %s", connection)
-        self.server.serve_forever()
+        self._stop = asyncio.Event()
+        self._ready = asyncio.Event()
+        logger.info(
+            "Kamstrup management protocol server started on: {0}".format((host, port))
+        )
+        await serve_tcp_sync_handler(
+            host,
+            port,
+            self,
+            stop_event=self._stop,
+            ready_event=self._ready,
+            name="KamstrupManagementServer",
+        )
 
     def stop(self):
-        self.server.stop()
+        if hasattr(self, "_stop"):
+            self._stop.set()

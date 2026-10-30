@@ -28,6 +28,16 @@
           "namespace": {"type": "constant_keyword"}
         }
       },
+      "framework": {
+        "properties": {
+          "name": {"type": "keyword"},
+          "version": {"type": "keyword"},
+          "upstream_ref": {"type": "keyword"},
+          "declared_version": {"type": "keyword"}
+        }
+      },
+      "conpot_version": {"type": "keyword"},
+      "schema_version": {"type": "integer"},
       "session_id": {
         "type": "keyword"
       },
@@ -169,6 +179,8 @@
       },
       "conpot": {
         "properties": {
+          "data_raw": {"type": "text"},
+          "error_raw": {"type": "text"},
           "request_raw": {
             "type": "wildcard"
           },

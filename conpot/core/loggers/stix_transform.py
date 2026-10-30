@@ -16,7 +16,6 @@
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 import json
-import ast
 import textwrap
 
 from mixbox import idgen
@@ -49,24 +48,20 @@ CONPOT_NAMESPACE_URL = "http://mushmush.org/conpot"
 
 
 class StixTransformer(object):
-    def __init__(self, config, dom):
+    def __init__(self, config, template, template_directory=None):
         self.protocol_to_port_mapping = dict(
             modbus=502,
             snmp=161,
             http=80,
             s7comm=102,
         )
-        port_path_list = [
-            "//conpot_template/protocols/" + x + "/@port"
-            for x in list(self.protocol_to_port_mapping.keys())
-        ]
-        for port_path in port_path_list:
-            try:
-                protocol_port = ast.literal_eval(dom.xpath(port_path)[0])
-                protocol_name = port_path.rsplit("/", 2)[1]
-                self.protocol_to_port_mapping[protocol_name] = protocol_port
-            except IndexError:
-                continue
+        if template_directory:
+            from conpot.core.templates import discover_protocol_ports
+
+            discovered = discover_protocol_ports(
+                template_directory, list(self.protocol_to_port_mapping.keys())
+            )
+            self.protocol_to_port_mapping.update(discovered)
         conpot_namespace = Namespace(CONPOT_NAMESPACE_URL, CONPOT_NAMESPACE, "")
         idgen.set_id_namespace(conpot_namespace)
 
@@ -87,11 +82,25 @@ class StixTransformer(object):
             "Describes one or more honeypot incidents",
         )
 
-        incident = Incident(
-            id_="%s:%s-%s" % (CONPOT_NAMESPACE, "incident", event["session_id"])
-        )
+        session_id = event.get("session_id") or event.get("id")
+        protocol = event.get("protocol") or event.get("data_type")
+        src_ip = event.get("src_ip")
+        src_port = event.get("src_port")
+        if src_ip is None and "remote" in event:
+            src_ip, src_port = event["remote"][0], event["remote"][1]
+
+        event_time = event.get("event_time") or event.get("session_time")
+        if event_time is None and "timestamp" in event:
+            timestamp = event["timestamp"]
+            event_time = (
+                timestamp.isoformat()
+                if hasattr(timestamp, "isoformat")
+                else str(timestamp)
+            )
+
+        incident = Incident(id_="%s:%s-%s" % (CONPOT_NAMESPACE, "incident", session_id))
         initial_time = StixTime()
-        initial_time.initial_compromise = event["timestamp"].isoformat()
+        initial_time.initial_compromise = event_time
         incident.time = initial_time
         incident.title = "Conpot Event"
         incident.short_description = "Traffic to Conpot ICS honeypot"
@@ -132,20 +141,18 @@ class StixTransformer(object):
         indicator = Indicator(title="Conpot Event")
         indicator.description = "Conpot network event"
         indicator.confidence = "High"
-        source_port = Port.from_dict(
-            {"port_value": event["remote"][1], "layer4_protocol": "tcp"}
-        )
+        source_port = Port.from_dict({"port_value": src_port, "layer4_protocol": "tcp"})
         dest_port = Port.from_dict(
             {
-                "port_value": self.protocol_to_port_mapping[event["data_type"]],
+                "port_value": self.protocol_to_port_mapping[protocol],
                 "layer4_protocol": "tcp",
             }
         )
         source_ip = Address.from_dict(
-            {"address_value": event["remote"][0], "category": Address.CAT_IPV4}
+            {"address_value": src_ip, "category": Address.CAT_IPV4}
         )
         dest_ip = Address.from_dict(
-            {"address_value": event["public_ip"], "category": Address.CAT_IPV4}
+            {"address_value": event.get("public_ip"), "category": Address.CAT_IPV4}
         )
         source_address = SocketAddress.from_dict(
             {"ip_address": source_ip.to_dict(), "port": source_port.to_dict()}
@@ -159,15 +166,33 @@ class StixTransformer(object):
                 "destination_socket_address": dest_address.to_dict(),
                 "layer3_protocol": "IPv4",
                 "layer4_protocol": "TCP",
-                "layer7_protocol": event["data_type"],
+                "layer7_protocol": protocol,
                 "source_tcp_state": "ESTABLISHED",
                 "destination_tcp_state": "ESTABLISHED",
             }
         )
         indicator.add_observable(Observable(network_connection))
 
+        artifact_payload = {
+            "event_type": event.get("event_type"),
+            "request": event.get("request"),
+            "response": event.get("response"),
+            "error": event.get("error"),
+            "data": event.get("data", {}),
+        }
+        if (
+            artifact_payload["event_type"] is None
+            and artifact_payload["request"] is None
+            and artifact_payload["response"] is None
+            and artifact_payload["error"] is None
+            and not artifact_payload["data"]
+            and "data" in event
+        ):
+            # Legacy events stored the full payload under data only.
+            artifact_payload = event["data"]
+
         artifact = Artifact()
-        artifact.data = json.dumps(event["data"])
+        artifact.data = json.dumps(artifact_payload)
         artifact.packaging.append(ZlibCompression())
         artifact.packaging.append(Base64Encoding())
         indicator.add_observable(Observable(artifact))

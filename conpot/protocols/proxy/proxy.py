@@ -15,16 +15,16 @@
 # Foundation, Inc.,
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-import logging
-from gevent import select
-from gevent import socket as _socket
-import codecs
-import gevent
-from gevent.socket import socket
-from gevent.ssl import wrap_socket
-from gevent.server import StreamServer
 import abc
+import asyncio
+import codecs
+import logging
+import select
+import socket
+import ssl
+
 import conpot.core as conpot_core
+from conpot.utils.asyncio_serve import serve_tcp_sync_handler
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +49,7 @@ class Proxy(object):
         self.proxy_id = self.name.lower().replace(" ", "_")
         self.host = None
         self.port = None
+        self.server = None
         self.keyfile = keyfile
         self.certfile = certfile
         if decoder:
@@ -65,27 +66,47 @@ class Proxy(object):
         else:
             self.decoder = None
 
-    def get_server(self, host, port):
+    def _ssl_wrap(self, sock, *, server_side):
+        if server_side:
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_cert_chain(certfile=self.certfile, keyfile=self.keyfile)
+            return ctx.wrap_socket(sock, server_side=True)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        ctx.load_cert_chain(certfile=self.certfile, keyfile=self.keyfile)
+        return ctx.wrap_socket(sock)
+
+    async def start(self, host, port):
         self.host = host
-        connection = (host, port)
-        if self.keyfile and self.certfile:
-            server = StreamServer(
-                connection, self.handle, keyfile=self.keyfile, certfile=self.certfile
-            )
-        else:
-            server = StreamServer(connection, self.handle)
-        self.port = server.server_port
+        self.port = port
+        self._stop = asyncio.Event()
+        self._ready = asyncio.Event()
         logger.info(
             "%s proxy server started, listening on %s, proxy for: (%s, %s) using %s decoder.",
             self.name,
-            connection,
+            (host, port),
             self.proxy_host,
             self.proxy_port,
             self.decoder,
         )
-        return server
+        # Incoming TLS is wrapped in handle() (same as StreamServer keyfile/certfile),
+        # not via asyncio.start_server(ssl=...), so the sync handler owns the fd.
+        await serve_tcp_sync_handler(
+            host,
+            port,
+            self,
+            stop_event=self._stop,
+            ready_event=self._ready,
+            name=self.name or "Proxy",
+        )
 
     def handle(self, sock, address):
+        # asyncio start_server hands over a non-blocking fd; SSL wrap and
+        # blocking recv/select in this worker thread need a blocking socket.
+        sock.setblocking(True)
+        if self.keyfile and self.certfile:
+            sock = self._ssl_wrap(sock, server_side=True)
         session = conpot_core.get_session(
             self.proxy_id,
             address[0],
@@ -100,28 +121,38 @@ class Proxy(object):
             self.proxy_id,
             session.id,
         )
-        proxy_socket = socket()
+        session.log_event(event_type="NEW_CONNECTION")
+        proxy_socket = socket.socket()
 
         if self.keyfile and self.certfile:
-            proxy_socket = wrap_socket(
-                proxy_socket, keyfile=self.keyfile, certfile=self.certfile
-            )
+            proxy_socket = self._ssl_wrap(proxy_socket, server_side=False)
 
         try:
             proxy_socket.connect((self.proxy_host, self.proxy_port))
-        except _socket.error:
+        except OSError:
             logger.exception(
                 "Error while connecting to proxied service at ({}, {})".format(
                     self.proxy_host, self.proxy_port
                 )
             )
+            session.log_event(event_type="CONNECTION_FAILED")
             self._close([proxy_socket, sock])
             return
 
+        # TLS control records can make select() readable without application
+        # data. Nonblocking reads avoid waiting on one peer while the other has
+        # the request needed to produce that data.
         sockets = [proxy_socket, sock]
+        for connection in sockets:
+            connection.setblocking(False)
         while len(sockets) == 2:
-            gevent.sleep(0)
-            sockets_read, _, sockets_err = select.select(sockets, [], sockets, 10)
+            pending = [
+                s for s in sockets if isinstance(s, ssl.SSLSocket) and s.pending()
+            ]
+            sockets_read, _, sockets_err = select.select(
+                sockets, [], sockets, 0 if pending else 1
+            )
+            sockets_read = list(dict.fromkeys(pending + sockets_read))
 
             if len(sockets_err) > 0:
                 self._close([proxy_socket, sock])
@@ -131,7 +162,9 @@ class Proxy(object):
                 socket_close_reason = "socket closed"
                 try:
                     data = s.recv(1024)
-                except _socket.error as socket_err:
+                except (ssl.SSLWantReadError, ssl.SSLWantWriteError, BlockingIOError):
+                    continue
+                except OSError as socket_err:
                     data = []
                     socket_close_reason = str(socket_err)
                 if len(data) == 0:
@@ -164,7 +197,7 @@ class Proxy(object):
                         self.handle_in_data(data, proxy_socket, session)
                     else:
                         assert False
-                except _socket.error as socket_err:
+                except OSError as socket_err:
                     if s is proxy_socket:
                         destination = "proxied socket"
                     else:
@@ -177,6 +210,7 @@ class Proxy(object):
                     sockets = []
                     break
 
+        session.log_event(event_type="CONNECTION_LOST")
         session.set_ended()
         proxy_socket.close()
         sock.close()
@@ -184,7 +218,7 @@ class Proxy(object):
     def handle_in_data(self, data, sock, session):
         # convert the data from bytes to hex string
         hex_data = codecs.encode(data, "hex_codec")
-        session.add_event({"raw_request": hex_data, "raw_response": ""})
+        session.log_event(raw_request=hex_data, raw_response="")
         logger.debug(
             "Received %s bytes from outside to proxied service: %s", len(data), hex_data
         )
@@ -192,24 +226,33 @@ class Proxy(object):
             # TODO: data could be chunked, proxy needs to handle this
             decoded = self.decoder.decode_in(data)
             logger.debug("Decoded request: %s", decoded)
-            session.add_event({"request": decoded, "raw_response": ""})
-        sock.send(data)
+            session.log_event(request=decoded)
+        self._send_all(sock, data)
 
     def handle_out_data(self, data, sock, session):
         hex_data = codecs.encode(data, "hex_codec")
-        session.add_event({"raw_request": "", "raw_response": hex_data})
+        session.log_event(raw_request="", raw_response=hex_data)
         logger.debug("Received %s bytes from proxied service: %s", len(data), hex_data)
         if self.decoder:
             # TODO: data could be chunked, proxy needs to handle this
             decoded = self.decoder.decode_out(data)
             logger.debug("Decoded response: %s", decoded)
-            session.add_event({"request": "", "raw_response": decoded})
-        sock.send(data)
+            session.log_event(response=decoded)
+        self._send_all(sock, data)
+
+    @staticmethod
+    def _send_all(sock, data):
+        # Apply bounded backpressure without dropping partial writes.
+        try:
+            sock.settimeout(5.0)
+            sock.sendall(data)
+        finally:
+            sock.setblocking(False)
 
     def _close(self, sockets):
         for s in sockets:
             s.close()
 
     def stop(self):
-        # TODO: Keep active sockets in list and close them on stop()
-        return
+        if hasattr(self, "_stop"):
+            self._stop.set()

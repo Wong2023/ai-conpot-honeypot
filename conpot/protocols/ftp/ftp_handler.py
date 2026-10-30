@@ -1,16 +1,16 @@
 # This module is based on the original work done by Giampaolo Rodola and pyftpdlib authors.
-# This is a heavily customized version that supports Conpot's virtual file system os.* wrappers and gevent support.
+# This is a heavily customized version that supports Conpot's virtual file system os.* wrappers.
 
 from conpot.protocols.ftp.ftp_base_handler import FTPHandlerBase
 import logging
 import fs
 import os
 import glob
+import socket
 import sys
 import tempfile
+import time
 from datetime import datetime
-import gevent
-from gevent import socket
 from conpot.core.filesystem import FilesystemError, FSOperationNotPermitted
 from conpot.protocols.ftp.ftp_utils import FTPPrivilegeException, get_data_from_iter
 
@@ -113,7 +113,7 @@ class FTPCommandChannel(FTPHandlerBase):
 
     def do_QUIT(self, arg):
         self.respond(b"221 Bye.")
-        self.session.add_event({"type": "CONNECTION_TERMINATED"})
+        self.session.log_event(event_type="CONNECTION_TERMINATED")
         self.disconnect_client = True
 
     def do_SITE_HELP(self, line):
@@ -491,7 +491,7 @@ class FTPCommandChannel(FTPHandlerBase):
             self.stop_data_channel(purge=True, reason="Switching from PASV mode.")
         self.active_passive_mode = "PASV"
         # We are in passive mode. Here we would create a simple socket listener.
-        self._data_listener_sock = gevent.socket.socket()
+        self._data_listener_sock = socket.socket()
         self._data_listener_sock.bind((self._local_ip, 0))
         ip, port = self._data_listener_sock.getsockname()
         self.respond(
@@ -510,6 +510,8 @@ class FTPCommandChannel(FTPHandlerBase):
                 self._data_sock,
                 (self.cli_ip, self.cli_port),
             ) = self._data_listener_sock.accept()
+            self._data_sock.setblocking(True)
+            self._data_sock.settimeout(None)
             logger.info(
                 "Client {} provided ({}:{}) for PASV connection.".format(
                     self.client_address, self.cli_ip, self.cli_port
@@ -545,7 +547,8 @@ class FTPCommandChannel(FTPHandlerBase):
             if not 0 <= port <= 65535:
                 raise ValueError
             self.cli_ip, self.cli_port = ip, port
-            self._data_sock = gevent.socket.socket()
+            self._data_sock = socket.socket()
+            self._data_sock.setblocking(True)
             self._data_sock.connect((self.cli_ip, self.cli_port))
             logger.info("Client {} entered FTP active mode".format(self.client_address))
             logger.info(
@@ -878,7 +881,7 @@ class FTPCommandChannel(FTPHandlerBase):
         if self.invalid_login_attempt >= self.max_login_attempts:
             self.respond(b"421 Too many connections. Service temporarily unavailable.")
             self.disconnect_client = True
-            self.session.add_event({"type": "CONNECTION_TERMINATED"})
+            self.session.log_event(event_type="CONNECTION_TERMINATED")
         else:
             try:
                 method = getattr(self, "do_" + cmd.replace(" ", "_"))
@@ -899,13 +902,16 @@ class FTPCommandChannel(FTPHandlerBase):
             if not self._command_channel_input_q.empty() and (
                 self.metrics.timeout() < self.config.timeout
             ):
-                # decoding should be done using utf-8
-                line = self._command_channel_input_q.get().decode()
-                # Remove any CR+LF if present
-                line = line[:-2] if line[-2:] == "\r\n" else line
-                if line:
-                    cmd = line.split(" ")[0].upper()
-                    arg = line[len(cmd) + 1 :]
+                # Drain all complete framed commands. Clients may pipeline several
+                # commands into one TCP segment (e.g. PORT then LIST).
+                while not self._command_channel_input_q.empty():
+                    # decoding should be done using utf-8
+                    line = self._command_channel_input_q.get().decode()
+                    # Remove any CR+LF if present
+                    line = line[:-2] if line[-2:] == "\r\n" else line
+                    if line:
+                        cmd = line.split(" ")[0].upper()
+                        arg = line[len(cmd) + 1 :]
                     try:
                         self._pre_process_cmd(line, cmd, arg)
                     except UnicodeEncodeError:
@@ -936,7 +942,8 @@ class FTPCommandChannel(FTPHandlerBase):
                         )
                         # TODO: what to respond here? For now just terminate the session
                         self.disconnect_client = True
-                        self.session.add_event({"type": "CONNECTION_TERMINATED"})
+                        self.session.log_event(event_type="CONNECTION_TERMINATED")
+                        break
             elif not (self.metrics.timeout() < self.config.timeout) and (
                 not self._data_channel
             ):
@@ -945,11 +952,11 @@ class FTPCommandChannel(FTPHandlerBase):
                         self.client_address, self.session.id
                     )
                 )
-                self.session.add_event({"type": "CONNECTION_TIMEOUT"})
+                self.session.log_event(event_type="CONNECTION_TIMEOUT")
                 self.respond(b"421 Timeout.")
                 self.disconnect_client = True
             else:
-                gevent.sleep(0)
+                time.sleep(0.05)
 
         except UnicodeDecodeError:
             # RFC-2640 doesn't mention what to do in this case. So we'll just return 501

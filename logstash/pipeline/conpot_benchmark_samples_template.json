@@ -62,6 +62,10 @@
         },
         "provenance": {
           "properties": {
+            "framework_version": {"type": "keyword"},
+            "framework_revision": {"type": "keyword"},
+            "source_revision": {"type": "keyword"},
+            "framework_evidence": {"type": "keyword"},
             "runner_version": {"type": "keyword"},
             "git_commit": {"type": "keyword"},
             "git_dirty": {"type": "boolean"},

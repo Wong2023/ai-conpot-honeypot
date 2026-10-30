@@ -1,0 +1,105 @@
+# Private migration acceptance stack. Never combine with normal Compose files.
+name: aiconpot-migration-v1
+services:
+  aiconpot:
+    image: aihoneypot-aiconpot:conpot-1.0.0
+    environment:
+      OPENAI_API_KEY: validation-no-auth
+      AI_BASE_URL: http://ai-stub:8000/v1
+      AI_MODEL: s7-honeypot-v2
+    command: [--template, default, --config, /etc/conpot/aiconpot.cfg, --logfile, /data/aiconpot.log, --temp_dir, /tmp]
+    volumes:
+      - ../data/migration-implementation/runtime:/data
+      - ../config/aiconpot.cfg:/etc/conpot/aiconpot.cfg:ro
+    ports: ["127.0.0.1:18080:9999"]
+    networks: [validation, preview]
+    depends_on: [ai-stub]
+    stop_grace_period: 30s
+  original:
+    image: aihoneypot-conpot-original:conpot-1.0.0
+    volumes: ["../data/migration-implementation/runtime/original:/data"]
+    networks: [validation]
+    stop_grace_period: 30s
+  ai-stub:
+    image: python:3.14-slim
+    command: [python, /workspace/migration/ai_stub.py]
+    volumes: ["..:/workspace:ro"]
+    networks: [validation]
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes: ["es_data:/usr/share/elasticsearch/data"]
+    ports: ["127.0.0.1:19200:9200"]
+    networks: [validation]
+    healthcheck:
+      test: [CMD-SHELL, "curl -fsS http://localhost:9200/_cluster/health >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.17.0
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      LS_JAVA_OPTS: -Xms256m -Xmx256m
+    volumes:
+      - ../logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ../logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ../logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
+      - ../data/migration-implementation/runtime:/usr/share/logstash/ingest:ro
+      - checkpoints:/usr/share/logstash/data
+    networks: [validation]
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      SERVER_HOST: 0.0.0.0
+      XPACK_SECURITY_ENABLED: "false"
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: isolated-migration-validation-key-32chars
+    ports: ["127.0.0.1:15601:5601"]
+    networks: [validation, preview]
+  runner:
+    image: aihoneypot-migration-tests:1.0
+    profiles: [jobs]
+    working_dir: /workspace
+    environment:
+      CONPOT_DISABLE_PHYSICS_THREAD: "1"
+      OPENAI_API_KEY: ""
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ..:/workspace:ro
+      - ../data/migration-implementation/results:/results
+    networks: [validation]
+  ollama:
+    image: ollama/ollama:0.40.8
+    profiles: [model]
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+    volumes: ["ollama_data:/root/.ollama"]
+    networks: [validation]
+  model-init:
+    image: python:3.14-slim
+    profiles: [model]
+    command: [python, /workspace/local-model/initialize.py]
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      LOCAL_MODEL_CONTEXT: "4096"
+    volumes: ["..:/workspace:ro", "model_downloads:/models"]
+    networks: [validation]
+volumes:
+  es_data:
+  checkpoints:
+  ollama_data:
+  model_downloads:
+networks:
+  preview:
+    driver: bridge
+  validation:
+    internal: true

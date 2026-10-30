@@ -1,14 +1,12 @@
-name: XML Lint
-
+name: Template validation
 on: [push]
-
 jobs:
-  xmllint:
+  templates:
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v5
-    - name: Run XMLLint
-      uses: ChristophWurst/xmllint-action@v1
-      with:
-        xml-file: ./conpot/templates/default/template.xml
-        xml-schema-file: ./conpot/template.xsd
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Parse all TOML templates
+        run: python -c "import pathlib,tomllib; [tomllib.loads(p.read_text()) for p in pathlib.Path('conpot/templates').rglob('*.toml')]"

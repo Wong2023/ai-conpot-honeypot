@@ -1,21 +1,13 @@
 # Copyright (C) 2014 Johnny Vestergaard <jkv@unixcluster.dk>
+# Copyright (C) 2026 MushMush Foundation
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
 # as published by the Free Software Foundation; either version 2
 # of the License, or (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc.,
-# 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-from gevent.queue import Queue
+import asyncio
+import threading
 
 from conpot.core.attack_session import AttackSession
 
@@ -24,12 +16,38 @@ from conpot.core.attack_session import AttackSession
 class SessionManager:
     def __init__(self):
         self._sessions = []
-        self.log_queue = Queue()
+        self._sessions_lock = threading.RLock()
+        self.log_queue = asyncio.Queue()
+        self._loop = None
 
-    def _find_sessions(self, protocol, source_ip):
-        for session in self._sessions:
-            if session.protocol == protocol:
-                if session.source_ip == source_ip:
+    def attach_event_loop(self, loop):
+        """Bind the supervisor / test event loop used for thread-safe puts."""
+        self._loop = loop
+
+    def _find_sessions(
+        self,
+        protocol,
+        source_ip,
+        source_port=None,
+        destination_ip=None,
+        destination_port=None,
+    ):
+        """Identify a conversation by both endpoints, under the manager lock."""
+        with self._sessions_lock:
+            for session in self._sessions:
+                if not session._ended and (
+                    session.protocol,
+                    session.source_ip,
+                    session.source_port,
+                    session.destination_ip,
+                    session.destination_port,
+                ) == (
+                    protocol,
+                    source_ip,
+                    source_port,
+                    destination_ip,
+                    destination_port,
+                ):
                     return session
         return None
 
@@ -41,26 +59,28 @@ class SessionManager:
         destination_ip=None,
         destination_port=None,
     ):
-        # around here we would inject dependencies into the attack session
-        attack_session = self._find_sessions(protocol, source_ip)
-        if not attack_session:
-            attack_session = AttackSession(
-                protocol,
-                source_ip,
-                source_port,
-                destination_ip,
-                destination_port,
-                self.log_queue,
+        with self._sessions_lock:
+            session = self._find_sessions(
+                protocol, source_ip, source_port, destination_ip, destination_port
             )
-            self._sessions.append(attack_session)
-        return attack_session
+            if session is None:
+                session = AttackSession(
+                    protocol,
+                    source_ip,
+                    source_port,
+                    destination_ip,
+                    destination_port,
+                    self.log_queue,
+                    self._loop,
+                )
+                self._sessions.append(session)
+            return session
 
     def delete_session(self, id):
-        for i, session in enumerate(self._sessions):
-            if session.id == id:
-                del self._sessions[i]
-                break
+        with self._sessions_lock:
+            self._sessions[:] = [s for s in self._sessions if s.id != id]
 
     def purge_sessions(self):
-        # there is no native purge/clear mechanism for gevent queues, so...
-        self.log_queue = Queue()
+        with self._sessions_lock:
+            self._sessions = []
+            self.log_queue = asyncio.Queue()

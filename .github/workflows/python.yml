@@ -14,7 +14,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           architecture: "x64"
       - name: Display Python version
         run: python -c "import sys; print(sys.version)"
@@ -24,11 +24,16 @@ jobs:
           sudo apt-get install -y gcc ipmitool ruby
       - name: Install python dependencies
         run: uv sync --frozen --group dev
-      - name: Test local model installation offline
-        run: uv run python -m unittest -v test_local_model_startup test_elk_ai_delta_normalization
       - name: Test with pytest pytest-cov
         env:
           # Tests drive physics explicitly with isolated state and fake clocks.
           CONPOT_DISABLE_PHYSICS_THREAD: "1"
         run: |
-          uv run pytest --junitxml=junit/test-results.xml --cov=conpot --cov-report=xml --cov-report=html
+          uv run pytest conpot/tests test_adversarial_m2.py test_benchmark_conpot.py \
+            test_e2e_attack_pipeline.py test_elk_ai_delta_normalization.py \
+            test_elk_integration.py test_local_model_startup.py test_migration_logging.py \
+            test_migration_soak_ingestion.py test_migration_logger_handles.py \
+            test_migration_ingestion_identity.py test_migration_verification_labels.py \
+            test_migration_elk_backup.py test_migration_source_promotion.py \
+            test_migration_api_config.py test_migration_hosted_api.py test_migration_engine_probe.py \
+            --junitxml=junit/test-results.xml --cov=conpot --cov-report=xml --cov-report=html

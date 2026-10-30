@@ -6,3 +6,10 @@ __pycache__/
 # Runtime honeypot data (should NOT be committed)
 data/
 *.log
+*.egg-info/
+
+# Private hosted-API credentials for isolated migration validation.
+/.env.api
+
+# Personal thesis notes remain private.
+/docs/thesis/

@@ -3,6 +3,7 @@
 import json
 import os
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -20,6 +21,19 @@ with patch.dict(
 
 class TestPlantTimingHistory(unittest.TestCase):
     def setUp(self):
+        # Replace the engine's clock reference, never the shared time module.
+        self.enterContext(
+            patch.object(
+                ai_honeypot,
+                "time",
+                SimpleNamespace(
+                    time=time.time,
+                    monotonic=time.monotonic,
+                    sleep=time.sleep,
+                    perf_counter=time.perf_counter,
+                ),
+            )
+        )
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.state_file = os.path.join(self.directory.name, "plant.json")

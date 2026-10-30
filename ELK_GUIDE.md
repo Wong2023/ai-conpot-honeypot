@@ -43,11 +43,20 @@ this machine's attack history or private logs.
 ## Honeypots and persistence
 
 `aiconpot` builds this checkout into its image. `conpot-original` builds
-unmodified upstream Conpot at `32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044`.
+unmodified upstream Conpot v1.0.0 at
+`c9245e6cb0fe7166298068dc983f273ad282f0de`. Both images use Python 3.14.
 Its config enables native logging without adding the AI boiler to the baseline.
-Each honeypot has its own Docker network; neither joins the ELK network.
-AI dependencies come from the committed `uv.lock`; Original dependencies are
-constrained by `original-conpot/requirements.lock` from the tested baseline.
+Each honeypot has its own protocol network. AiConpot also joins `conpot-elk-net`;
+Original does not. The optional local-model override adds AiConpot to the model
+network. AI dependencies come from this checkout's committed `uv.lock`;
+Original dependencies are exported from the exact upstream release's `uv.lock`.
+
+The pinned upstream source still declares version `0.6.0` internally. Native
+`conpot_version` preserves that declaration, while `framework.version=1.0.0`
+and the image labels identify the deployed release; `framework.declared_version`
+records the discrepancy. Legacy native/enhanced records keep their original
+0.6 attribution. See [migration/README.md](migration/README.md) for the verified
+release boundary and deployment/rollback procedure.
 
 | Endpoint | AiConpot | Original Conpot |
 | --- | ---: | ---: |
@@ -73,7 +82,15 @@ Logstash tails these exact files:
 
 `data/factory_state.json` is plant state, not an event feed. Runtime files are
 Git-ignored and excluded from builds. Elasticsearch uses persistent `es_data`;
-Logstash offsets and queue use `logstash_sincedb`. Restarts preserve them.
+Logstash offsets and queue use `logstash_sincedb`. The normal Compose project
+name stays `aihoneypot`, preserving the existing named-volume identities.
+Restarts preserve them. The parser accepts both native schemas: v1 uses
+`event_time` for the event clock and `session_time` for session start; older
+native records retain their legacy session timestamp and ingestion-time event
+clock. Variable request/response/data/error payloads become stable raw text fields
+without inferring native request success. Bootstrap installs new templates and
+adds missing migration fields to existing backing indices without rewriting
+historical records or resetting file offsets.
 Retention is 90 days for security, 60 days for AI telemetry, 10 years for
 benchmark summaries, and 30 days for request samples. Host logs need separate
 rotation/archive planning for long deployments.
@@ -84,8 +101,10 @@ Allow about 30 seconds for protocol startup. Attacker connections generate
 logs for their respective honeypot. Select a Kibana time range containing
 the events. Empty panels on a fresh installation are expected until matching
 events exist. Private IP addresses have no public GeoIP location.
-The HMI's Thesis Evaluation tab contains illustrative scores, not measured
-benchmark evidence.
+The HMI's Thesis Evaluation tab shows **Not evaluated** for unsupported v1
+comparisons and returns null scores. Historical illustrative score constants
+were not measured benchmarks. New measurements populate only their measured
+metrics, and historical 0.6 results remain distinguishable by framework release.
 
 Generate controlled comparison measurements explicitly:
 

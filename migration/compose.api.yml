@@ -1,0 +1,45 @@
+# Standalone private API smoke stack. Never combine with normal Compose files.
+name: aiconpot-migration-api
+services:
+  data-init:
+    image: python:3.14-alpine
+    entrypoint: [python, -c]
+    command:
+      - "import os; os.makedirs('/data', exist_ok=True); os.chown('/data', 1000, 1000)"
+    volumes: ["../data/migration-api/runtime:/data"]
+    network_mode: none
+    restart: "no"
+  aiconpot:
+    image: aihoneypot-aiconpot:migration-api
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    env_file:
+      - path: ${AICONPOT_API_ENV_FILE:-../.env.api}
+        required: true
+    environment:
+      STATE_FILE_PATH: /data/factory_state.json
+      CONPOT_EVENTS_LOG_PATH: /data/conpot_events.json
+      http_proxy: ""
+      https_proxy: ""
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      all_proxy: ""
+      ALL_PROXY: ""
+    command: [--template, default, --config, /etc/conpot/aiconpot.cfg, --logfile, /data/aiconpot.log, --temp_dir, /tmp]
+    volumes:
+      - ../data/migration-api/runtime:/data
+      - ../config/aiconpot.cfg:/etc/conpot/aiconpot.cfg:ro
+    ports:
+      - "127.0.0.1:28080:9999"
+      - "127.0.0.1:25020:5020"
+      - "127.0.0.1:2102:10201"
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+    networks: [api]
+    stop_grace_period: 30s
+    restart: "no"
+networks:
+  api:
+    driver: bridge

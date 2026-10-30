@@ -1,28 +1,28 @@
-# modified by Sooky Peter <xsooky00@stud.fit.vutbr.cz>
-# Brno University of Technology, Faculty of Information Technology
-import struct
-import socket
-import time
-import logging
-import sys
+import asyncio
 import codecs
-from lxml import etree
-from gevent.server import StreamServer
+import logging
+import socket
+import struct
+import sys
+import time
 
-import modbus_tk.modbus_tcp as modbus_tcp
-from modbus_tk import modbus
-
-# Following imports are required for modbus template evaluation
-import modbus_tk.defines as mdef
+import conpot.core as conpot_core
 from conpot.core.protocol_wrapper import conpot_protocol
 from conpot.protocols.modbus import slave_db
-import conpot.core as conpot_core
+from conpot.protocols.modbus.slave import BLOCK_TYPES, ModbusInvalidRequestError
+from conpot.utils.asyncio_serve import serve_tcp_sync_handler
 
 logger = logging.getLogger(__name__)
 
 
 @conpot_protocol
-class ModbusServer(modbus.Server):
+class ModbusServer(object):
+    """Modbus/TCP honeypot.
+
+    pymodbus decodes and encodes PDUs. Accept / session / MBAP checks stay in
+    Conpot (stock ModbusTcpServer would hide unit-id 255 and address layout).
+    """
+
     def __init__(self, template, template_directory, args):
         self.timeout = 5
         self.delay = None
@@ -30,24 +30,13 @@ class ModbusServer(modbus.Server):
         self.host = None
         self.port = None
         self.server = None
+        self._databank = slave_db.SlaveBase(template)
 
-        databank = slave_db.SlaveBase(template)
-
-        # Constructor: initializes the server settings
-        modbus.Server.__init__(self, databank if databank else modbus.Databank())
-
-        # retrieve mode of connection and turnaround delay from the template
         self._get_mode_and_delay(template)
-
-        # not sure how this class remember slave configuration across
-        # instance creation, i guess there are some
-        # well hidden away class variables somewhere.
-        self.remove_all_slaves()
         self._configure_slaves(template)
 
     def _get_mode_and_delay(self, template):
-        dom = etree.parse(template)
-        self.mode = dom.xpath("//modbus/mode/text()")[0].lower()
+        self.mode = str(template["mode"]).lower()
         if self.mode not in ["tcp", "serial"]:
             logger.error(
                 "Conpot modbus initialization failed due to incorrect"
@@ -55,8 +44,8 @@ class ModbusServer(modbus.Server):
             )
             sys.exit(3)
         try:
-            self.delay = int(dom.xpath("//modbus/delay/text()")[0])
-        except ValueError:
+            self.delay = int(template["delay"])
+        except (ValueError, KeyError, TypeError):
             logger.error(
                 "Conpot modbus initialization failed due to incorrect"
                 " settings. Check the modbus template file"
@@ -64,21 +53,21 @@ class ModbusServer(modbus.Server):
             sys.exit(3)
 
     def _configure_slaves(self, template):
-        dom = etree.parse(template)
-        slaves = dom.xpath("//modbus/slaves/*")
+        slaves = template.get("slaves", [])
         try:
-            for s in slaves:
-                slave_id = int(s.attrib["id"])
-                slave = self.add_slave(slave_id)
+            for slave_cfg in slaves:
+                slave_id = int(slave_cfg["id"])
+                slave = self._databank.add_slave(slave_id)
                 logger.debug("Added slave with id %s.", slave_id)
-                for b in s.xpath("./blocks/*"):
-                    name = b.attrib["name"]
-                    request_type = eval("mdef." + b.xpath("./type/text()")[0])
-                    start_addr = int(b.xpath("./starting_address/text()")[0])
-                    size = int(b.xpath("./size/text()")[0])
+                for block in slave_cfg.get("blocks", []):
+                    name = block["name"]
+                    block_type_name = block["type"]
+                    request_type = BLOCK_TYPES[block_type_name]
+                    start_addr = int(block["starting_address"])
+                    size = int(block["size"])
                     slave.add_block(name, request_type, start_addr, size)
                     logger.debug(
-                        "Added block %s to slave %s. " "(type=%s, start=%s, size=%s)",
+                        "Added block %s to slave %s. (type=%s, start=%s, size=%s)",
                         name,
                         slave_id,
                         request_type,
@@ -87,8 +76,8 @@ class ModbusServer(modbus.Server):
                     )
 
             logger.info("Conpot modbus initialized")
-        except Exception as e:
-            logger.error(e)
+        except Exception as exc:
+            logger.error(exc)
 
     def handle(self, sock, address):
         sock.settimeout(self.timeout)
@@ -101,12 +90,15 @@ class ModbusServer(modbus.Server):
             sock.getsockname()[1],
         )
 
-        self.start_time = time.time()
         logger.info(
-            "New Modbus connection from %s:%s. (%s)", address[0], address[1], session.id
+            "New Modbus connection from %s:%s. (%s)",
+            address[0],
+            address[1],
+            session.id,
         )
-        session.add_event({"type": "NEW_CONNECTION"})
-        summary_ctx = {
+        session.log_event(event_type="NEW_CONNECTION")
+        start_time = time.monotonic()
+        session_context = {
             "session_id": str(session.id),
             "src_ip": address[0],
             "src_port": address[1],
@@ -119,51 +111,120 @@ class ModbusServer(modbus.Server):
                 request = None
                 try:
                     request = sock.recv(7)
-                except Exception as e:
+                    # TCP can split a valid MBAP header across packets. Keep the
+                    # same bounded socket timeout and never consume the next frame.
+                    while (
+                        request
+                        and len(request) < 7
+                        and request.strip().lower() != b"quit."
+                    ):
+                        chunk = sock.recv(7 - len(request))
+                        if not chunk:
+                            break
+                        request += chunk
+                except socket.timeout:
+                    raise
+                except Exception as exc:
                     logger.error(
                         "Exception occurred in ModbusServer.handle() "
                         "at sock.recv(): %s",
-                        str(e),
+                        str(exc),
                     )
 
                 if not request:
                     logger.info("Modbus client disconnected. (%s)", session.id)
-                    session.add_event({"type": "CONNECTION_LOST"})
+                    session.log_event(event_type="CONNECTION_LOST")
                     break
-                if request.strip().lower() == "quit.":
+                if request.strip().lower() == b"quit.":
                     logger.info("Modbus client quit. (%s)", session.id)
-                    session.add_event({"type": "CONNECTION_QUIT"})
+                    session.log_event(event_type="CONNECTION_QUIT")
                     break
                 if len(request) < 7:
                     logger.info(
-                        "Modbus client provided data {} but invalid.".format(session.id)
+                        "Modbus client provided data %s but invalid.", session.id
                     )
-                    session.add_event({"type": "CONNECTION_TERMINATED"})
+                    session.log_event(event_type="CONNECTION_TERMINATED")
                     break
-                _, _, length = struct.unpack(">HHH", request[:6])
+                _transaction, _protocol, length = struct.unpack(">HHH", request[:6])
+                # MBAP length covers unit id + PDU. Legal minimum is 2
+                # (unit id + function code). Length 0/1 are reserved/malformed;
+                # scanners (e.g. nmap modbus-info) often send length 0, and
+                # length 1 yields an empty PDU that used to crash the greenlet
+                # (issue #511).
+                if length < 2:
+                    logger.info(
+                        "Modbus client %s declared an invalid length %s, "
+                        "dropping connection. (%s)",
+                        address[0],
+                        length,
+                        session.id,
+                    )
+                    session.log_event(event_type="CONNECTION_TERMINATED")
+                    break
+                # A conforming Modbus/TCP frame never needs more than 254
+                # bytes here (1-byte unit id + up to 253 bytes of PDU, the
+                # limit inherited from serial Modbus). An unauthenticated
+                # client can otherwise declare up to 0xFFFF and force this
+                # handler to read that much and exhaust the bounded worker pool
+                # when many malformed connections arrive together.
+                if length > 254:
+                    logger.info(
+                        "Modbus client %s declared an oversized length %s, "
+                        "dropping connection. (%s)",
+                        address[0],
+                        length,
+                        session.id,
+                    )
+                    session.log_event(event_type="CONNECTION_TERMINATED")
+                    break
                 while len(request) < (length + 6):
                     try:
-                        new_byte = sock.recv(1)
-                        request += new_byte
+                        remaining = (length + 6) - len(request)
+                        new_bytes = sock.recv(remaining)
+                        if not new_bytes:
+                            break
+                        request += new_bytes
+                    except socket.timeout:
+                        break
                     except Exception:
                         break
-                query = modbus_tcp.TcpQuery()
+                # Peer closed or timed out before the declared body arrived.
+                if len(request) < (length + 6):
+                    logger.info(
+                        "Modbus client %s sent incomplete request "
+                        "(got %s bytes, expected %s). (%s)",
+                        address[0],
+                        len(request),
+                        length + 6,
+                        session.id,
+                    )
+                    session.log_event(event_type="CONNECTION_TERMINATED")
+                    break
 
-                session_context = {
-                    "session_id": str(session.id),
-                    "src_ip": address[0],
-                    "src_port": address[1],
-                    "dst_ip": sock.getsockname()[0],
-                    "dst_port": sock.getsockname()[1],
-                }
-
-                # logdata is a dictionary containing request, slave_id,
-                # function_code and response
-                response, logdata = self._databank.handle_request(
-                    query, request, self.mode, session_context=session_context
-                )
+                try:
+                    response, logdata = self._databank.handle_request(
+                        request, self.mode, session_context=session_context
+                    )
+                except ModbusInvalidRequestError as exc:
+                    logger.info(
+                        "Modbus client %s sent invalid MBAP: %s (%s)",
+                        address[0],
+                        exc,
+                        session.id,
+                    )
+                    session.log_event(event_type="CONNECTION_TERMINATED")
+                    break
                 logdata["request"] = codecs.encode(request, "hex")
-                session.add_event(logdata)
+                session.log_event(
+                    event_type=logdata.get("type"),
+                    request=logdata.get("request"),
+                    response=logdata.get("response"),
+                    **{
+                        k: v
+                        for k, v in logdata.items()
+                        if k not in ("request", "response", "type")
+                    },
+                )
 
                 logger.info(
                     "Modbus traffic from %s: %s (%s)", address[0], logdata, session.id
@@ -173,54 +234,61 @@ class ModbusServer(modbus.Server):
                     sock.sendall(response)
                     logger.info("Modbus response sent to %s", address[0])
                 else:
-                    # TODO:
-                    # response could be None under several different cases
-
-                    # MB serial connection addressing UID=0
+                    # response is None for a serial broadcast (slave id 0) and
+                    # for frames we refuse to answer (empty PDU, bad address).
                     if (self.mode == "serial") and (logdata["slave_id"] == 0):
-                        # delay is in milliseconds
                         time.sleep(self.delay / 1000)
                         logger.debug("Modbus server's turnaround delay expired.")
                         logger.info(
                             "Modbus connection terminated with client %s.", address[0]
                         )
-                        session.add_event({"type": "CONNECTION_TERMINATED"})
+                        session.log_event(event_type="CONNECTION_TERMINATED")
                         sock.shutdown(socket.SHUT_RDWR)
                         sock.close()
                         break
-                    # Invalid addressing
                     else:
                         logger.info(
-                            "Modbus client ignored due to invalid addressing." " (%s)",
+                            "Modbus client ignored due to invalid addressing. (%s)",
                             session.id,
                         )
-                        session.add_event({"type": "CONNECTION_TERMINATED"})
+                        session.log_event(event_type="CONNECTION_TERMINATED")
                         sock.shutdown(socket.SHUT_RDWR)
                         sock.close()
                         break
         except socket.timeout:
             logger.debug("Socket timeout, remote: %s. (%s)", address[0], session.id)
-            session.add_event({"type": "CONNECTION_LOST"})
+            session.log_event(event_type="CONNECTION_LOST")
         finally:
-            # AI recap of this session for the SOC/blue team (background, never blocks).
             try:
-                from conpot.protocols.modbus.ai_honeypot import trigger_session_summary
+                from .ai_honeypot import trigger_session_summary
 
                 trigger_session_summary(
-                    summary_ctx,
+                    session_context,
                     reason="session_closed",
-                    duration_sec=time.time() - self.start_time,
+                    duration_sec=time.monotonic() - start_time,
                 )
-            except Exception as _sum_err:
-                logger.debug("session summary trigger failed: %s", _sum_err)
+            except Exception:
+                logger.debug("Session summary trigger failed", exc_info=True)
+            try:
+                sock.close()
+            except Exception:
+                pass
 
-    def start(self, host, port):
+    async def start(self, host, port):
         self.host = host
         self.port = port
-        connection = (host, port)
-        self.server = StreamServer(connection, self.handle)
-        logger.info("Modbus server started on: %s", connection)
-        self.server.serve_forever()
+        self._stop = asyncio.Event()
+        self._ready = asyncio.Event()
+        logger.info("Modbus server starting on: %s:%s", host, port)
+        await serve_tcp_sync_handler(
+            host,
+            port,
+            self,
+            stop_event=self._stop,
+            ready_event=self._ready,
+            name="ModbusServer",
+        )
 
     def stop(self):
-        self.server.stop()
+        if hasattr(self, "_stop"):
+            self._stop.set()

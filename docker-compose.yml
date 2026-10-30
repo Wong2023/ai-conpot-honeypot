@@ -14,6 +14,7 @@ services:
     restart: "no"
 
   aiconpot:
+    image: aihoneypot-aiconpot:conpot-1.0.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -32,7 +33,7 @@ services:
       - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_TFTP_PORT:-69}:6969/udp"
       - "${AICONPOT_BIND_ADDRESS:-0.0.0.0}:${AICONPOT_ENIP_PORT:-44818}:44818"
     env_file:
-      - path: .env
+      - path: ${AICONPOT_ENV_FILE:-.env}
         required: false
     environment:
       http_proxy: ""
@@ -76,11 +77,12 @@ services:
       - "host.docker.internal:host-gateway" #added
 
   conpot-original:
+    image: aihoneypot-conpot-original:conpot-1.0.0
     build:
       context: .
       dockerfile: Dockerfile.original
       args:
-        UPSTREAM_CONPOT_REF: ${UPSTREAM_CONPOT_REF:-32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044}
+        UPSTREAM_CONPOT_REF: ${UPSTREAM_CONPOT_REF:-c9245e6cb0fe7166298068dc983f273ad282f0de}
     container_name: conpot-original
     ports:
       - "${ORIGINAL_CONPOT_BIND_ADDRESS:-0.0.0.0}:${ORIGINAL_HTTP_PORT:-8081}:8800"
@@ -139,7 +141,7 @@ services:
       - --sample-output
       - /data/benchmark_samples.json
       - --original-ref
-      - "${UPSTREAM_CONPOT_REF:-32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044}"
+      - "${UPSTREAM_CONPOT_REF:-c9245e6cb0fe7166298068dc983f273ad282f0de}"
       - --no-resource-sampling
     volumes:
       - ./data/benchmark:/data
@@ -197,6 +199,7 @@ services:
       - conpot-elk-net
 
   elastic-bootstrap:
+    image: aihoneypot-dashboard-importer:conpot-1.0.0
     build:
       context: .
       dockerfile: Dockerfile.dashboard-importer
@@ -243,10 +246,13 @@ services:
       - conpot-elk-net
 
   dashboard-importer:
+    image: aihoneypot-dashboard-importer:conpot-1.0.0
     build:
       context: .
       dockerfile: Dockerfile.dashboard-importer
     container_name: aiconpot-dashboard-importer
+    # Preserve historical saved objects during ordinary starts and migration.
+    command: ["--url", "http://kibana:5601", "--no-legacy-cleanup"]
     environment:
       KIBANA_URL: http://kibana:5601
     depends_on:

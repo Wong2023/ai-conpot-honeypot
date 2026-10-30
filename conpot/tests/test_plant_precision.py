@@ -4,6 +4,7 @@ import json
 import os
 import struct
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -22,6 +23,19 @@ with patch.dict(
 
 class TestPlantPrecision(unittest.TestCase):
     def setUp(self):
+        # Replace the engine's clock reference, never the shared time module.
+        self.enterContext(
+            patch.object(
+                ai_honeypot,
+                "time",
+                SimpleNamespace(
+                    time=time.time,
+                    monotonic=time.monotonic,
+                    sleep=time.sleep,
+                    perf_counter=time.perf_counter,
+                ),
+            )
+        )
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.enterContext(

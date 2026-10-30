@@ -1,8 +1,16 @@
 # Conpot 1.0 model qualification
 
-**Completed result:** qualification failed (27/90 usable); the combined migration is paused. See [RESULTS.md](RESULTS.md) and the retained offline evidence before starting any new experiment.
+**Historical result:** the original qualification failed (27/90 usable). See
+[RESULTS.md](RESULTS.md) and retained offline evidence before any new experiment.
 
-This review branch implements the prerequisite model gate for the approved migration. The existing application remains at project commit `c860b98cb9072639f5aae19a234acf5424a406b3`. The planned upstream foundation is `c9245e6cb0fe7166298068dc983f273ad282f0de`; it must only be ported after a complete passing qualification. No engine, protocol, HMI, normal Compose, dashboard or historical-data migration is implemented by this harness.
+This frozen harness evaluated a proposed AI-only continuation model; it does
+not implement the deployed physics-plus-AI engine. The framework migration was
+later authorized independently and implemented against upstream
+`c9245e6cb0fe7166298068dc983f273ad282f0de`. Current implementation, hosted API
+validation and the separate unmodified-Original acceptance hold are recorded in
+[the migration runbook](../migration/README.md) and
+[the hosted API notes](../migration/API_MODEL.md). No local model training or
+qualification was resumed by this release work.
 
 ## Contract and evidence
 

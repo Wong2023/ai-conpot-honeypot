@@ -15,173 +15,190 @@
 # Foundation, Inc.,
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-from gevent import monkey
-
-monkey.patch_all()
-
+import os
+import socket
+import struct
 import unittest
-from gevent import socket, Timeout
 
-from bacpypes.pdu import GlobalBroadcast, PDU
-from bacpypes.apdu import (
-    APDU,
-    WhoIsRequest,
+import conpot
+from bacpypes3.apdu import (
+    APCISequence,
+    AbortPDU,
+    ErrorPDU,
     IAmRequest,
     IHaveRequest,
+    ReadPropertyACK,
+    ReadPropertyRequest,
+    RejectPDU,
+    SimpleAckPDU,
     WhoHasObject,
     WhoHasRequest,
-    ReadPropertyRequest,
-    ReadPropertyACK,
+    WhoIsRequest,
 )
-from bacpypes.constructeddata import Any
-from bacpypes.primitivedata import Real
+from bacpypes3.primitivedata import ObjectIdentifier, ObjectType, Real
 
 from conpot.protocols.bacnet import bacnet_server
+from conpot.protocols.bacnet.bacnet_app import BACnetApp
+from conpot.protocols.bacnet.bacnet_ip import decode_bacnet_ip, encode_bacnet_ip
 from conpot.utils.greenlet import spawn_test_server, teardown_test_server
+
+
+def nmap_read_property_query(property_id):
+    """Build the BACnet/IP ReadProperty query used by nmap bacnet-info.nse."""
+    return struct.pack(
+        ">BBH7BIBB",
+        0x81,  # BACnet/IP
+        0x0A,  # Original-Unicast-NPDU
+        0x0011,  # BVLC length
+        0x01,  # NPDU version
+        0x04,  # expecting reply
+        0x00,  # Confirmed-REQ
+        0x05,  # max APDU
+        0x01,  # invoke id
+        0x0C,  # readProperty
+        0x0C,  # context tag 0, LVT 4
+        0x023FFFFF,  # device, instance 4194303
+        0x19,  # context tag 1, LVT 1
+        property_id,
+    )
 
 
 class TestBACnetServer(unittest.TestCase):
     """
     All tests are executed in a similar way. We initiate a service request to the BACnet server and wait for response.
-    Instead of decoding the response, we create an expected response. We encode the expected response and compare the
-    two encoded data.
+    Responses are decoded with bacpypes3 and checked field by field.
     """
 
     def setUp(self):
         self.bacnet_server, self.greenlet = spawn_test_server(
             bacnet_server.BacnetServer, "default", "bacnet"
         )
-
+        self.assertTrue(self.bacnet_server.ready.is_set())
         self.address = (self.bacnet_server.host, self.bacnet_server.port)
 
     def tearDown(self):
         teardown_test_server(self.bacnet_server, self.greenlet)
 
+    def _exchange(self, request):
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(2)
+        s.sendto(encode_bacnet_ip(request), self.address)
+        data = s.recvfrom(1024)[0]
+        s.close()
+        return data
+
+    def _decode_service(self, data):
+        return APCISequence.decode(decode_bacnet_ip(data, self.address))
+
     def test_whoIs(self):
         request = WhoIsRequest(
             deviceInstanceRangeLowLimit=500, deviceInstanceRangeHighLimit=50000
         )
-        apdu = APDU()
-        request.encode(apdu)
-        pdu = PDU()
-        apdu.encode(pdu)
-        buf_size = 1024
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.sendto(pdu.pduData, self.address)
-        data = s.recvfrom(buf_size)
-        s.close()
-        received_data = data[0]
+        iam = self._decode_service(self._exchange(request))
 
-        expected = IAmRequest()
-        expected.pduDestination = GlobalBroadcast()
-        expected.iAmDeviceIdentifier = 36113
-        expected.maxAPDULengthAccepted = 1024
-        expected.segmentationSupported = "segmentedBoth"
-        expected.vendorID = 15
-
-        exp_apdu = APDU()
-        expected.encode(exp_apdu)
-        exp_pdu = PDU()
-        exp_apdu.encode(exp_pdu)
-
-        self.assertEqual(exp_pdu.pduData, received_data)
+        self.assertIsInstance(iam, IAmRequest)
+        self.assertEqual(iam.iAmDeviceIdentifier[0], ObjectType("device"))
+        self.assertEqual(int(iam.iAmDeviceIdentifier[1]), 36113)
+        self.assertEqual(int(iam.maxAPDULengthAccepted), 1024)
+        self.assertEqual(iam.segmentationSupported.attr, "segmentedBoth")
+        self.assertEqual(int(iam.vendorID), 15)
 
     def test_whoHas(self):
-        request_object = WhoHasObject()
-        request_object.objectIdentifier = ("binaryInput", 12)
-        request = WhoHasRequest(object=request_object)
-        apdu = APDU()
-        request.encode(apdu)
-        pdu = PDU()
-        apdu.encode(pdu)
-        buf_size = 1024
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.sendto(pdu.pduData, self.address)
-        data = s.recvfrom(buf_size)
-        s.close()
-        received_data = data[0]
+        request = WhoHasRequest(
+            object=WhoHasObject(objectIdentifier=("binary-input", 12))
+        )
+        ihave = self._decode_service(self._exchange(request))
 
-        expected = IHaveRequest()
-        expected.pduDestination = GlobalBroadcast()
-        expected.deviceIdentifier = 36113
-        expected.objectIdentifier = 12
-        expected.objectName = "BI 01"
-
-        exp_apdu = APDU()
-        expected.encode(exp_apdu)
-        exp_pdu = PDU()
-        exp_apdu.encode(exp_pdu)
-        self.assertEqual(exp_pdu.pduData, received_data)
+        self.assertIsInstance(ihave, IHaveRequest)
+        self.assertEqual(int(ihave.deviceIdentifier[1]), 36113)
+        self.assertEqual(ihave.objectIdentifier[0], ObjectType("binary-input"))
+        self.assertEqual(int(ihave.objectIdentifier[1]), 12)
+        self.assertEqual(str(ihave.objectName), "BI 01")
 
     def test_readProperty(self):
         request = ReadPropertyRequest(
-            objectIdentifier=("analogInput", 14), propertyIdentifier=85
+            objectIdentifier=("analog-input", 14), propertyIdentifier=85
         )
-        request.apduMaxResp = 1024
         request.apduInvokeID = 101
-        apdu = APDU()
-        request.encode(apdu)
-        pdu = PDU()
-        apdu.encode(pdu)
-        buf_size = 1024
+        ack = self._decode_service(self._exchange(request))
+
+        self.assertIsInstance(ack, ReadPropertyACK)
+        self.assertEqual(ack.apduInvokeID, 101)
+        self.assertEqual(ack.objectIdentifier[0], ObjectType("analog-input"))
+        self.assertEqual(int(ack.objectIdentifier[1]), 14)
+        self.assertEqual(int(ack.propertyIdentifier), 85)
+        self.assertEqual(float(ack.propertyValue.cast_out(Real)), 68.0)
+
+    def test_nmap_vendor_id_query(self):
+        """nmap bacnet-info ReadProperty(vendorIdentifier) against device/*."""
+        query = nmap_read_property_query(0x78)
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.sendto(pdu.pduData, self.address)
-        data = s.recvfrom(buf_size)
+        s.settimeout(2)
+        s.sendto(query, self.address)
+        response = s.recvfrom(1024)[0]
         s.close()
-        received_data = data[0]
 
-        expected = ReadPropertyACK()
-        expected.pduDestination = GlobalBroadcast()
-        expected.apduInvokeID = 101
-        expected.objectIdentifier = 14
-        expected.objectName = "AI 01"
-        expected.propertyIdentifier = 85
-        expected.propertyValue = Any(Real(68.0))
+        self.assertEqual(response[0], 0x81)
+        # APDU type Complex-ACK at BVLC(4) + NPDU(2) offset
+        self.assertEqual(response[6] & 0xF0, 0x30)
+        # vendorIdentifier is unsigned; tag 0x21 (1-byte) or 0x22 (2-byte)
+        self.assertIn(response[17], (0x21, 0x22))
+        if response[17] == 0x21:
+            self.assertEqual(response[18], 15)
+        else:
+            self.assertEqual(struct.unpack(">H", response[18:20])[0], 15)
 
-        exp_apdu = APDU()
-        expected.encode(exp_apdu)
-        exp_pdu = PDU()
-        exp_apdu.encode(exp_pdu)
-
-        self.assertEqual(exp_pdu.pduData, received_data)
+    def test_exclusive_bind_rejects_reuse(self):
+        """BACnet must not share UDP port (nmap bacnet-info binds 47808)."""
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        with self.assertRaises(OSError):
+            s.bind(self.address)
+        s.close()
 
     def test_no_response_requests(self):
         """When the request has apduType not 0x01, no reply should be returned from Conpot"""
-        request = ReadPropertyRequest(
-            objectIdentifier=("analogInput", 14), propertyIdentifier=85
-        )
-        request.pduData = bytearray(b"test_data")
-        request.apduMaxResp = 1024
-        request.apduInvokeID = 101
-        # Build requests - Confirmed, simple ack pdu, complex ack pdu, error pdu - etc.
-        test_requests = list()
-
-        for i in range(2, 8):
-            if i not in {1, 3, 4}:
-                request.apduType = i
-                if i == 2:
-                    # when apdu.apduType is 2 - we have SimpleAckPDU
-                    # set the apduInvokeID and apduService
-                    request.apduService = 8
-                elif i == 5:
-                    # when apdu.apduType is 5 - we have ErrorPDU
-                    # set the apduInvokeID and apduService
-                    request.apduService = 8
-                elif i == 6:
-                    # when apdu.apduType is 6 - we have RejectPDU
-                    # set the apduInvokeID and apduAbortRejectReason
-                    request.apduAbortRejectReason = 9
-                else:
-                    # when apdu.apduType is 7 - we have AbortPDU
-                    # set the apduInvokeID and apduAbortRejectReason
-                    request.apduAbortRejectReason = 9
-
-                test_requests.append(request)
+        payloads = [
+            encode_bacnet_ip(SimpleAckPDU(service_choice=8, invoke_id=101)),
+            encode_bacnet_ip(ErrorPDU(service_choice=8, invoke_id=101)),
+            encode_bacnet_ip(RejectPDU(invoke_id=101, reason=9)),
+            encode_bacnet_ip(AbortPDU(invoke_id=101, reason=9)),
+        ]
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(1)
 
         buf_size = 1024
-        [s.sendto(i.pduData, self.address) for i in test_requests]
+        for payload in payloads:
+            s.sendto(payload, self.address)
         results = None
-        with Timeout(1, False):
-            results = [s.recvfrom(buf_size) for i in range(len(test_requests))]
+        try:
+            results = [s.recvfrom(buf_size) for _ in payloads]
+        except socket.timeout:
+            results = None
         self.assertIsNone(results)
+        s.close()
+
+
+class TestBACnetTemplate(unittest.TestCase):
+    def test_objects_load_without_binding(self):
+        conpot_dir = os.path.dirname(conpot.__file__)
+        template_dir = os.path.join(conpot_dir, "templates", "default")
+        from conpot.templates.parse import parse_toml_config
+
+        protocol_cfg = parse_toml_config(os.path.join(template_dir, "bacnet.toml"))[
+            "bacnet"
+        ]
+        server = bacnet_server.BacnetServer(protocol_cfg, template_dir, None)
+        app = BACnetApp(server.thisDevice, None)
+        app.get_objects_and_properties(server.template)
+
+        self.assertEqual(str(server.thisDevice.objectName), "SystemName")
+        self.assertEqual(int(server.thisDevice.objectIdentifier[1]), 36113)
+        self.assertEqual(int(server.thisDevice.vendorIdentifier), 15)
+
+        analog = app.objectIdentifier[ObjectIdentifier(("analog-input", 14))]
+        self.assertEqual(float(analog.presentValue), 68.0)
+        binary = app.objectIdentifier[ObjectIdentifier(("binary-input", 12))]
+        self.assertEqual(str(binary.objectName), "BI 01")
+        door = app.objectIdentifier[ObjectIdentifier(("access-door", 16))]
+        self.assertEqual(str(door.objectName), "Door 01")

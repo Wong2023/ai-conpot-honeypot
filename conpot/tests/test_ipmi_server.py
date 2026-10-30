@@ -1,4 +1,4 @@
-# Copyright (C) 2015 Lukas Rist <glaslos@gmail.com>
+# Copyright (C) 2015 MushMush Foundation
 #
 # This program is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
@@ -15,15 +15,16 @@
 # Foundation, Inc.,
 # 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-from gevent import monkey
-
-monkey.patch_all()
-from gevent.subprocess import Popen, PIPE, STDOUT
+import shutil
 import unittest
+from subprocess import PIPE, STDOUT, Popen
 from conpot.protocols.ipmi.ipmi_server import IpmiServer
 from conpot.utils.greenlet import spawn_test_server, teardown_test_server
 
+_HAS_IPMITOOL = shutil.which("ipmitool") is not None
 
+
+@unittest.skipUnless(_HAS_IPMITOOL, "ipmitool is not installed")
 class TestIPMI(unittest.TestCase):
     def setUp(self):
         self.ipmi_server, self.greenlet = spawn_test_server(
@@ -136,3 +137,12 @@ class TestIPMI(unittest.TestCase):
         # change the session pass
         result = self.run_cmd(["set", "password", "1", "TEST"])
         self.assertEqual(result, "Set session password\n")
+
+
+class TestFakeSession(unittest.TestCase):
+    def test_init_sets_session_defaults(self):
+        from conpot.protocols.ipmi.fakesession import FakeSession
+
+        session = FakeSession("127.0.0.1", "", "", 6230)
+        self.assertEqual(session.maxtimeout, 3)
+        self.assertEqual(session.logontries, 1)

@@ -328,8 +328,9 @@ class ComprehensiveMilestone2AdversarialSuite(unittest.TestCase):
             [0x12, 0x0A, 0x10, 0x08, 0x00, 0x03, 0x00, 0x01, 0x84, 0x00, 0x00, 0x00]
         )
         s7_read.parameters = bytes([0x04, 0x01]) + spec_r
-        params_r, data_r, pdu_type_r, _ = s7_read.handle(session_context=s7_ctx)
-        self.assertEqual(pdu_type_r, 3)
+        params_r, data_r = s7_read.handle(session_context=s7_ctx)
+        self.assertEqual(params_r, b"\x04\x01")
+        self.assertEqual(data_r[:4], b"\xff\x07\x00\x0c")
 
         # Step 4: Attacker writes S7comm DB1 temperature to 92.0 degC
         s7_write = S7()
@@ -339,8 +340,9 @@ class ComprehensiveMilestone2AdversarialSuite(unittest.TestCase):
         )
         s7_write.parameters = bytes([0x05, 0x01]) + spec_w
         s7_write.data = bytes([0x00, 0x04, 0x00, 0x20]) + struct.pack(">f", 92.0)
-        params_w, data_w, pdu_type_w, _ = s7_write.handle(session_context=s7_ctx)
-        self.assertEqual(pdu_type_w, 3)
+        params_w, data_w = s7_write.handle(session_context=s7_ctx)
+        self.assertEqual(params_w, b"\x05\x01")
+        self.assertEqual(data_w, b"\xff")
 
         # Step 5: Verify all correlated events in NDJSON log
         events = self._read_and_strictly_parse_ndjson()

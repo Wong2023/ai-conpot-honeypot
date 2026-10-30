@@ -120,6 +120,8 @@ class TestHMIDashboardServer(unittest.TestCase):
         self.assertIn("tab-threats", html)
         self.assertIn("tab-ai", html)
         self.assertIn("tab-thesis", html)
+        self.assertNotIn("3.6x", html)
+        self.assertIn("Not evaluated", html)
 
         # Verify circular SVG gauge elements
         self.assertIn("arcTemp", html)
@@ -278,17 +280,19 @@ class TestHMIDashboardServer(unittest.TestCase):
         self.assertIn("threat_intel", dim_ids)
 
         for d in dimensions:
-            self.assertGreater(d["ai_score"], d["static_score"])
-            self.assertTrue(d["improvement"].startswith("+"))
+            self.assertIsNone(d["ai_score"])
+            self.assertIsNone(d["static_score"])
+            self.assertEqual(d["evaluation_status"], "not_evaluated")
+            self.assertIsNone(d["improvement"])
             self.assertIn("static_baseline", d)
             self.assertIn("ai_conpot", d)
 
         summary = data["summary"]
-        self.assertEqual(summary["static_composite_score"], 130)
-        self.assertEqual(summary["ai_composite_score"], 469)
-        self.assertEqual(summary["overall_fidelity_multiplier"], "3.6x")
-        self.assertLess(summary["protocol_response_latency_ms"], 5.0)
-        self.assertEqual(summary["cross_protocol_coherence_pct"], 100.0)
+        self.assertIsNone(summary["static_composite_score"])
+        self.assertIsNone(summary["ai_composite_score"])
+        self.assertIsNone(summary["overall_fidelity_multiplier"])
+        self.assertIsNone(summary["protocol_response_latency_ms"])
+        self.assertIsNone(summary["cross_protocol_coherence_pct"])
 
     def test_cors_options_preflight(self):
         req = urllib.request.Request(f"{self.base_url}/api/state", method="OPTIONS")

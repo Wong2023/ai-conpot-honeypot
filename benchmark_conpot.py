@@ -28,8 +28,9 @@ from typing import Callable, Iterable
 
 DEFAULT_OUTPUT = Path("data/benchmark/benchmark_results.json")
 DEFAULT_SAMPLE_OUTPUT = Path("data/benchmark/benchmark_samples.json")
-RUNNER_VERSION = "2.1.0"
-ORIGINAL_UPSTREAM_REF = "32fc03bbdbbcbbb685c8d7e086210e0ecdcd7044"
+RUNNER_VERSION = "3.0.1"
+FRAMEWORK_VERSION = "1.0.0"
+ORIGINAL_UPSTREAM_REF = "c9245e6cb0fe7166298068dc983f273ad282f0de"
 MODBUS_UNIT = 2
 MODBUS_START_ADDRESS = 30001
 MODBUS_REGISTER_COUNT = 3
@@ -63,6 +64,8 @@ class RequestResult:
     status: str
     latency_ms: float
     observed_at: str | None = None
+    error_type: str | None = None
+    error_message: str | None = None
 
 
 @dataclass(frozen=True)
@@ -142,16 +145,24 @@ def _modbus_exchange(
 def _one_request(target: Target, timeout: float, transaction_id: int) -> RequestResult:
     """Compatibility name for the Modbus request used by existing callers."""
     started = time.perf_counter()
+    error_type = error_message = None
     try:
         status, _ = _modbus_exchange(target, timeout, transaction_id)
-    except (socket.timeout, TimeoutError):
+        if status != "success":
+            error_type = "ResponseValidationError"
+            error_message = f"Modbus response validation returned {status}"
+    except (socket.timeout, TimeoutError) as error:
         status = "timeout"
-    except (ConnectionError, OSError, ValueError, struct.error):
+        error_type, error_message = type(error).__name__, str(error)
+    except (ConnectionError, OSError, ValueError, struct.error) as error:
         status = "error"
+        error_type, error_message = type(error).__name__, str(error)
     return RequestResult(
         status,
         (time.perf_counter() - started) * 1000.0,
         _utc_now(),
+        error_type,
+        error_message,
     )
 
 
@@ -278,18 +289,23 @@ def _one_s7_request(
     target: Target, timeout: float, transaction_id: int
 ) -> RequestResult:
     started = time.perf_counter()
+    error_type = error_message = None
     try:
         sock = _s7_connect_and_negotiate(target, timeout, transaction_id)
         sock.close()
         status = "success"
-    except (socket.timeout, TimeoutError):
+    except (socket.timeout, TimeoutError) as error:
         status = "timeout"
-    except (ConnectionError, OSError, ValueError, struct.error):
+        error_type, error_message = type(error).__name__, str(error)
+    except (ConnectionError, OSError, ValueError, struct.error) as error:
         status = "error"
+        error_type, error_message = type(error).__name__, str(error)
     return RequestResult(
         status,
         (time.perf_counter() - started) * 1000.0,
         _utc_now(),
+        error_type,
+        error_message,
     )
 
 
@@ -417,6 +433,17 @@ def _cohens_d(
     return (current_mean - baseline_mean) / math.sqrt(pooled_variance)
 
 
+def _request_error_details(result: RequestResult) -> dict:
+    return {
+        key: value
+        for key, value in (
+            ("error_type", result.error_type),
+            ("error_message", result.error_message),
+        )
+        if value is not None
+    }
+
+
 def _sample_event(
     *,
     result: RequestResult,
@@ -459,6 +486,7 @@ def _sample_event(
             "transaction_id": transaction_id,
             "status": result.status,
             "latency_ms": round(result.latency_ms, 6),
+            **_request_error_details(result),
             "synthetic": False,
         },
         "provenance": provenance,
@@ -581,11 +609,45 @@ def _target_provenance(
 ) -> dict:
     provenance = dict(common)
     provenance["container_name"] = target.container
+    framework_ref = (
+        original_ref if target.variant == "original" else ORIGINAL_UPSTREAM_REF
+    )
+    provenance.update(
+        {
+            "framework_version": (
+                FRAMEWORK_VERSION
+                if framework_ref == ORIGINAL_UPSTREAM_REF
+                else "unknown"
+            ),
+            "framework_revision": framework_ref,
+            "upstream_ref": framework_ref,
+            "source_revision": (
+                framework_ref
+                if target.variant == "original"
+                else common.get("git_commit", "unknown")
+            ),
+            "framework_evidence": "configured_build_ref",
+        }
+    )
     inspect_text = _command_output(["docker", "inspect", target.container])
     if inspect_text:
         try:
             inspected = json.loads(inspect_text)[0]
             image_id = inspected.get("Image")
+            labels = inspected.get("Config", {}).get("Labels") or {}
+            if labels.get("org.conpot.upstream-revision"):
+                provenance["framework_revision"] = labels[
+                    "org.conpot.upstream-revision"
+                ]
+                provenance["upstream_ref"] = labels["org.conpot.upstream-revision"]
+                provenance["framework_version"] = labels.get(
+                    "org.conpot.framework-version", "unknown"
+                )
+                provenance["framework_evidence"] = "image_labels"
+            if labels.get("org.opencontainers.image.revision"):
+                provenance["source_revision"] = labels[
+                    "org.opencontainers.image.revision"
+                ]
             provenance.update(
                 {
                     "container_id": str(inspected.get("Id", ""))[:12],
@@ -606,11 +668,9 @@ def _target_provenance(
         except (IndexError, KeyError, TypeError, json.JSONDecodeError):
             pass
     if target.variant == "original":
-        provenance["upstream_ref"] = original_ref
         provenance["ai_mode"] = "not_applicable"
         provenance["ai_model"] = "not_applicable"
     else:
-        provenance["upstream_ref"] = common.get("git_commit", "unknown")
         provenance["ai_mode"] = ai_mode
         provenance["ai_model"] = ai_model
     return {key: value for key, value in provenance.items() if value is not None}
@@ -669,8 +729,27 @@ def run_target(
     sample_sink: Callable[[dict], None] | None = None,
 ) -> dict:
     workload = workload or WORKLOADS["modbus"]
-    for transaction_id in range(1, warmup + 1):
+    warmup_results = [
         workload.request(target, timeout, transaction_id)
+        for transaction_id in range(1, warmup + 1)
+    ]
+    warmup_counts = {
+        status: sum(result.status == status for result in warmup_results)
+        for status in ("success", "timeout", "protocol_error", "error")
+    }
+    warmup_request_results = [
+        {
+            "transaction_id": transaction_id,
+            "status": result.status,
+            "latency_ms": round(result.latency_ms, 6),
+            "timestamp": result.observed_at,
+            **_request_error_details(result),
+        }
+        for transaction_id, result in enumerate(warmup_results, start=1)
+    ]
+    warmup_failures = [
+        result for result in warmup_request_results if result["status"] != "success"
+    ]
 
     sampler = DockerStatsSampler(target.container, sample_resources)
     sampler.start()
@@ -708,7 +787,9 @@ def run_target(
         physics_status = "pass" if physics_passed else "fail"
         validation_detail = validation["detail"]
     validation_status = (
-        "pass" if consistency_passed and physics_status != "fail" else "fail"
+        "pass"
+        if consistency_passed and physics_status != "fail" and not warmup_failures
+        else "fail"
     )
 
     benchmark = {
@@ -721,6 +802,12 @@ def run_target(
         "request_count": requests,
         "successful_request_count": counts["success"],
         "warmup_count": warmup,
+        "warmup_successful_request_count": warmup_counts["success"],
+        "warmup_failure_count": len(warmup_failures),
+        "warmup_status_counts": warmup_counts,
+        "warmup_failures": warmup_failures,
+        "warmup_request_results": warmup_request_results,
+        "warmup_validation_status": "fail" if warmup_failures else "pass",
         "timeout_seconds": timeout,
         "success_threshold": success_threshold,
         "duration_seconds": round(duration, 6),
@@ -750,7 +837,8 @@ def run_target(
         "synthetic": False,
         "notes": (
             f"Round {round_number}; order {execution_order}; {warmup} warm-up "
-            f"requests excluded; Docker resource samples={sample_count}; "
+            f"requests excluded from measured metrics, {len(warmup_failures)} failed; "
+            f"Docker resource samples={sample_count}; "
             f"{validation_detail}"
         ),
     }
@@ -911,6 +999,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--ai-model", default=os.environ.get("AI_MODEL", "unknown"))
     parser.add_argument("--original-ref", default=ORIGINAL_UPSTREAM_REF)
+    parser.add_argument("--original-container", default="conpot-original")
+    parser.add_argument("--ai-container", default="aiconpot-honeypot")
     args = parser.parse_args()
     for field in ("requests", "concurrency", "rounds"):
         if getattr(args, field) < 1:
@@ -937,10 +1027,10 @@ def main() -> int:
             args.original_host,
             args.original_port,
             args.original_s7_port,
-            "conpot-original",
+            args.original_container,
         ),
         "ai": VariantTarget(
-            "ai", args.ai_host, args.ai_port, args.ai_s7_port, "aiconpot-honeypot"
+            "ai", args.ai_host, args.ai_port, args.ai_s7_port, args.ai_container
         ),
     }
     common_provenance = _common_provenance()
@@ -994,6 +1084,7 @@ def main() -> int:
                 print(
                     f"  round={round_number} protocol={protocol} variant={variant} "
                     f"success={metrics['success_rate']:.2f}% "
+                    f"warmup_failures={metrics['warmup_failure_count']} "
                     f"p95={metrics['latency_p95_ms']}ms "
                     f"throughput={metrics['throughput_rps']}rps "
                     f"validation={metrics['validation_status']}"
