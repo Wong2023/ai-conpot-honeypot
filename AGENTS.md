@@ -177,8 +177,16 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   tests/35subtests and83Windows tests/44subtests; real gpt-4o-mini applied-water
   response and model summary passed; invalid-key HTTP401/fallback passed.
   Source/image provenance, formatting, whitespace and private-file scans pass.
-- Publication is being prepared from the verified local changes; record the
-  actual commit/PR result below once GitHub confirms creation.
+- Published source commit281cb1c53a996498ed474c54d5c51f9da88d472a on
+  codex/conpot-1-api-release. Created separate conpot-1.0 target at5eaf659
+  and draft PR https://github.com/Wong2023/ai-conpot-honeypot/pull/12,
+  title conpot 1.0. GitHub confirmed base conpot-1.0, draft=true, merged=false.
+  PR attached to this chat. No main update, merge, deployment or Original patch.
+- Source/context commit contains270changed paths; staged content checked for
+  private paths and the actual active credential, with none included. Working
+  tree was clean after commit. GitHub checks queued at publication; final status
+  is recorded in private data/migration-api/results/publication-verification.json.
+  This context-only follow-up records the created artifact without source changes.
 
 ### 2026-10-30 - Switched to OpenAI and passed real hosted integration
 - User explicitly ended Gemini use and supplied an OpenAI credential. Replaced

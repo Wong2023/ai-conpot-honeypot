@@ -6,8 +6,9 @@ retained. Empty `AI_BASE_URL` selects the default OpenAI endpoint. Original
 Conpot 1.0 must remain completely unmodified. Historical Gemini failures below
 remain evidence; Gemini is no longer the active provider.
 
-The intended PR is **conpot 1.0**, from `codex/conpot-1-api-release` into the
-separate release branch `conpot-1.0`. It must not target or merge into `main`.
+Draft PR [**conpot 1.0 (#12)**](https://github.com/Wong2023/ai-conpot-honeypot/pull/12)
+compares `codex/conpot-1-api-release` into the separate release branch
+`conpot-1.0`. It remains unmerged and must not target or merge into `main`.
 The user explicitly authorized an unmerged review PR with the known Original
 limitation documented, relaxing the earlier all-tests-pass publication condition.
 Deployment remains on hold. The 0.6 checkout, previous migration evidence and
@@ -38,9 +39,10 @@ local AI research remain separate.
   `sha256:e8d16e7fb00f628beffef66c3aba73a8572b91854be7ed0c3f68ff6914aa9334`,
   Python 3.14.9 / Conpot 1.0.0. The API stack is stopped and recreated with the
   working OpenAI configuration, ready for a later explicit start.
-- No credential matches were found in 228 prospective release files. No secret,
-  thesis directory or runtime evidence is staged. No commit, push, PR, normal
-  deployment or local-model training has occurred; the Original hold below remains.
+- No credential matches were found in 228 prospective release files. Secrets,
+  the thesis directory and runtime evidence were excluded from source commit
+  `281cb1c53a996498ed474c54d5c51f9da88d472a` and draft PR #12. No normal
+  deployment or local-model training occurred; the Original hold below remains.
 
 Redacted evidence is under ignored `data/migration-api/results/`:
 `openai-runtime-provenance.json`, `openai-live-first.json`,
