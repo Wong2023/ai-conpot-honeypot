@@ -154,14 +154,14 @@ class TestModbusMigration(unittest.TestCase):
     def test_native_fc5_and_fc15_preserve_plant_semantics(self):
         self.assertEqual(self.request(5, 2, 0), b"\x05\x00\x02\x00\x00")
         self.assertEqual(self.request(1, 2, 1), b"\x01\x01\x00")
-        # FC15 writes native memory, including wire address 1, without altering pumps.
+        # FC15 and FC5 now share pump authority; unrelated native bits remain native.
         request = struct.pack(">BHHBB", 15, 1, 3, 1, 0)
         self.assertEqual(
             self.unit.handle_request(request), struct.pack(">BHH", 15, 1, 3)
         )
-        self.assertEqual(self.request(1, 0, 4), b"\x01\x01\x02")
+        self.assertEqual(self.request(1, 0, 4), b"\x01\x01\x00")
         self.assertEqual(
-            conpot_core.get_databus().get_value("migration_coils")[:4], [0, 0, 0, 1]
+            conpot_core.get_databus().get_value("migration_coils")[:4], [1, 0, 0, 1]
         )
 
     def test_malformed_multiple_writes_cannot_mutate(self):

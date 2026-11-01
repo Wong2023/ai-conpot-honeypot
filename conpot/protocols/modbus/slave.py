@@ -184,7 +184,82 @@ class MBSlave(object):
     def _handle_plant(self, request_pdu, session_context, request_snapshot=None):
         """Overlay the existing plant addresses on the native template tables."""
         function_code = request_pdu[0]
-        if not self._plant_enabled or function_code not in (1, 4, 5):
+        if not self._plant_enabled or function_code not in (1, 3, 4, 5, 6, 15, 16):
+            return None
+        if function_code in (3, 6, 16) and self._id == 2:
+            if len(request_pdu) < 5:
+                return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
+            address, quantity = struct.unpack(">HH", request_pdu[1:5])
+            count = 1 if function_code == 6 else quantity
+            if address < 40009 and address + count > 40001:
+                if address < 40001 or address + count > 40009:
+                    return _exception_pdu(function_code, ExcCodes.ILLEGAL_ADDRESS)
+                try:
+                    if function_code == 3:
+                        if len(request_pdu) != 5 or not 1 <= count <= 125:
+                            raise ValueError("invalid read length")
+                        values = ai_honeypot.read_control_registers(address, count)
+                        return _success_pdu(
+                            ReadHoldingRegistersResponse(registers=values)
+                        )
+                    if function_code == 6:
+                        if len(request_pdu) != 5:
+                            raise ValueError("invalid write length")
+                        values = [quantity]
+                    else:
+                        if (
+                            len(request_pdu) < 6
+                            or not 1 <= count <= 123
+                            or request_pdu[5] != count * 2
+                            or len(request_pdu) != 6 + count * 2
+                        ):
+                            raise ValueError("invalid write length")
+                        values = list(struct.unpack(">" + "H" * count, request_pdu[6:]))
+                    ai_honeypot.write_control_registers(
+                        address, values, session_context
+                    )
+                    return request_pdu if function_code == 6 else request_pdu[:5]
+                except PermissionError:
+                    return _exception_pdu(function_code, ExcCodes.ILLEGAL_ADDRESS)
+                except ValueError:
+                    return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
+            return None
+        if function_code == 15 and self._id == 1:
+            if len(request_pdu) < 6:
+                return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
+            address, quantity = struct.unpack(">HH", request_pdu[1:5])
+            if address >= 2:
+                return None
+            if (
+                not 1 <= quantity <= 1968
+                or request_pdu[5] != (quantity + 7) // 8
+                or len(request_pdu) != 6 + request_pdu[5]
+            ):
+                return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
+            bits = [
+                bool(request_pdu[6 + i // 8] & (1 << (i % 8))) for i in range(quantity)
+            ]
+            native_start = max(address, 2)
+            native_count = max(0, address + quantity - native_start)
+            native = (
+                self._block_and_offset(BLOCK_TYPES["COILS"], native_start, native_count)
+                if native_count
+                else None
+            )
+            if native_count and native is None:
+                return _exception_pdu(function_code, ExcCodes.ILLEGAL_ADDRESS)
+            ai_honeypot._apply(
+                [
+                    ("pump", str(coil + 1), int(bits[coil - address]))
+                    for coil in range(address, min(address + quantity, 2))
+                ],
+                session_context,
+            )
+            if native:
+                block, offset = native
+                block.set_values(offset, bits[native_start - address :])
+            return request_pdu[:5]
+        if function_code in (3, 6, 15, 16):
             return None
         if len(request_pdu) != 5:
             return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
@@ -1093,17 +1168,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 <!-- AI Status & Physics Verification -->
                 <div class="card">
                     <div class="card-header">
-                        <div class="card-title">🧠 Thermodynamic Physics Verification</div>
-                        <span id="aiCoherenceBadge" class="pill-status pill-ok">100% COHERENT</span>
+                        <div class="card-title">🧠 AI Process Status</div>
+                        <span id="aiCoherenceBadge" class="pill-status">PROTOTYPE</span>
                     </div>
                     <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
-                        The local physics loop advances the boiler every two seconds. Protocol reads use cached state while AI requests execute in the background. Timing and model behavior must be evaluated separately.
+                        The selected model advances the boiler and automatic controls. Reads use the latest reported measurements. Persistent overrides affect feedback; actual process state remains separate. Sample age and model accuracy are separate measurements.
                     </p>
                     <div style="background: #0d121d; border: 1px solid var(--border-color); border-radius: 6px; padding: 14px; font-family: monospace; font-size: 12px; line-height: 1.6;">
-                        <div style="color: #38bdf8;"># Physical Coupling Law:</div>
-                        <div>Steam Pressure (P) = Temperature (T) &times; 0.04</div>
-                        <div style="margin-top: 6px; color: #4ade80;" id="coherenceCheckLine">&radic; T=24.5&deg;C &rarr; Expected P=0.98 bar &middot; Live P=0.98 bar (Delta: 0.00 bar)</div>
-                        <div style="margin-top: 6px; color: #a78bfa;"># AI Refresh Policy: Cooldown = 15.0s per attacker poll</div>
+                        <div style="color: #38bdf8;">Model-generated process transitions; no numerical physics fallback.</div>
+                        <div style="margin-top: 6px; color: #4ade80;" id="coherenceCheckLine">Physical fidelity has not been qualified.</div>
+                        <div style="margin-top: 6px; color: #a78bfa;">Normal updates: 15 seconds. Reads never trigger plant inference.</div>
                     </div>
                 </div>
 
@@ -1126,7 +1200,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 <div style="font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 1.5px;">Master's Thesis Evaluation Benchmark</div>
                 <div style="font-size: 18px; font-weight: 800; margin: 4px 0 8px 0;">Physics-Consistent Dynamic Deception in Industrial Honeypots</div>
                 <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">
-                    Both applications now use Conpot 1.0. AiConpot retains continuous local boiler physics, background AI, and shared Modbus/S7 state. Comparative scores require fresh measurements; historical observations retain their original framework version.
+                    AiConpot uses model-generated boiler transitions and shared Modbus/S7 measurements. Original remains an opt-in Conpot 1.0 comparison. Comparative scores require fresh measurements; historical observations retain their original framework and engine versions.
                 </p>
             </div>
 
@@ -1327,7 +1401,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
                 // Footer
                 const footerClock = document.getElementById('footerClock');
-                if (footerClock) footerClock.innerText = `LAST REFRESH: ${data.last_update_str}`;
+                if (footerClock) {
+                    const sim = data.simulation || {};
+                    const age = sim.age_seconds == null ? 'no model sample yet' : `${sim.age_seconds.toFixed(1)}s old`;
+                    footerClock.innerText = `AI SAMPLE: ${(sim.status || 'initial').toUpperCase()} | ${age} | measurement overrides: ${data.override_mask || 0}`;
+                }
 
             } catch (err) {
                 console.error("fetchState error:", err);
@@ -1459,7 +1537,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 if (aiTokenSplit) aiTokenSplit.innerText = `P: ${data.telemetry.prompt_tokens.toLocaleString()} &middot; C: ${data.telemetry.completion_tokens.toLocaleString()}`;
                 if (aiTotalCalls) aiTotalCalls.innerText = data.telemetry.total_ai_calls;
                 if (aiSuccessRate) aiSuccessRate.innerText = `Success Rate: ${data.telemetry.success_rate_pct}%`;
-                if (aiCost) aiCost.innerText = `$${data.telemetry.estimated_cost_usd.toFixed(4)}`;
+                if (aiCost) aiCost.innerText = data.telemetry.estimated_cost_usd == null ? 'Not priced' : `$${data.telemetry.estimated_cost_usd.toFixed(4)}`;
 
                 // Commentary Feed
                 const feed = document.getElementById('commentaryFeed');
@@ -1730,6 +1808,10 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
                 "1": 1 if pump1_on else 0,
                 "2": 1 if pump2_on else 0,
             },
+            "simulation": state.get("simulation", {}),
+            "modes": state.get("modes", {}),
+            "setpoints": state.get("setpoints", {}),
+            "override_mask": state.get("override_mask", 0),
         }
 
     def handle_api_state(self):
@@ -1856,15 +1938,16 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
         if client_obj is not None:
             engine_status = "IN_FLIGHT" if in_flight else "ONLINE"
         else:
-            engine_status = "STANDBY / RULE-BASED"
-
-        est_cost = (p_tokens * 0.15 + c_tokens * 0.60) / 1_000_000.0
+            engine_status = "STALE / AI UNAVAILABLE"
 
         state = load_permanent_state()
         curr_t = float(state.get("analog_inputs", {}).get("30001", 24.5))
         curr_p = float(state.get("analog_inputs", {}).get("30002", 1.0))
-        expected_p = round(curr_t * 0.04, 2)
-        p_delta = round(curr_p - expected_p, 2)
+        engine_status = (
+            "IN_FLIGHT"
+            if in_flight
+            else state.get("simulation", {}).get("status", "initial").upper()
+        )
 
         data = {
             "status": "success",
@@ -1875,7 +1958,8 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
                 "status": engine_status,
                 "in_flight": in_flight,
                 "cooldown_seconds": getattr(ai_honeypot, "AI_COOLDOWN", 15.0),
-                "physics_loop_interval_sec": 2.0,
+                "physics_loop_interval_sec": None,
+                "simulation": state.get("simulation", {}),
             },
             "telemetry": {
                 "total_ai_calls": total_calls,
@@ -1889,19 +1973,11 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
                 "prompt_tokens": p_tokens,
                 "completion_tokens": c_tokens,
                 "total_tokens": t_tokens,
-                "estimated_cost_usd": round(est_cost, 6),
+                "estimated_cost_usd": None,
                 "latest_engineer_comment": latest_comment,
                 "recent_comments": recent_comments,
             },
-            "physics_coherence": {
-                "formula": "P = Temp * 0.04",
-                "current_temperature_c": curr_t,
-                "current_pressure_bar": curr_p,
-                "expected_pressure_bar": expected_p,
-                "jitter_delta_bar": p_delta,
-                "adherence_status": "COHERENT" if abs(p_delta) <= 0.4 else "DIVERGENT",
-                "max_allowed_jitter": 0.2,
-            },
+            "physics_coherence": None,
         }
         self._send_json(data, status=200)
 

@@ -1,0 +1,4 @@
+# Optional isolated evaluation tools; never the deployed application image.
+FROM aihoneypot-migration-tests:1.0
+RUN python -m pip install --no-cache-dir tokenizers==0.22.0
+ENTRYPOINT ["python"]

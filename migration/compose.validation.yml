@@ -16,6 +16,8 @@ services:
     depends_on: [ai-stub]
     stop_grace_period: 30s
   original:
+    profiles: [original]
+    restart: "no"
     image: aihoneypot-conpot-original:conpot-1.0.0
     volumes: ["../data/migration-implementation/runtime/original:/data"]
     networks: [validation]

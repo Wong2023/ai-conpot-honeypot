@@ -1,10 +1,14 @@
 # Running the AI honeypot with its local model
 
+For the current AI-owned process engine, shared override/control map and capped
+API/Llama comparison, see [migration/AI_PROCESS.md](migration/AI_PROCESS.md).
+Original is opt-in during development; default local startup omits it. Use
+`-WithOriginal` or `--with-original` only when explicitly wanted.
+
 The recommended local deployment runs Ollama beside AiConpot in Docker.
-Ollama loads the published fine-tuned GGUF and exposes an OpenAI-compatible
-API on the Docker network. AiConpot uses its existing API client, so its
-physics, protocol handlers, logging, and session summaries share the same
-model connection.
+Ollama loads the published fine-tuned GGUF. The plant transition adapter uses
+its native chat API; existing OpenAI-compatible configuration remains available
+for session summaries. Protocol reads use the published measurement snapshot.
 
 ## Start everything with one command
 
@@ -29,8 +33,8 @@ account. The scripts use `docker-compose.yml` plus
 verify the model, import and warm it, and wait for the services and dashboard
 bootstrap jobs. AiConpot starts after model initialization succeeds.
 
-The default starts AiConpot, the pinned Original Conpot comparison baseline,
-Elasticsearch, Logstash, Kibana, and the bootstrap jobs. Open:
+The default starts AiConpot, Elasticsearch, Logstash, Kibana and bootstrap jobs.
+Original is started only with the explicit option. Open:
 
 - [AiConpot HMI](http://localhost:8080).
 - [Kibana dashboards](http://localhost:5601).

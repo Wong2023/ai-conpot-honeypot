@@ -303,6 +303,18 @@ class S7(object):
             image = bytearray(S7_AI_DB_SIZE)
             struct.pack_into(">fff", image, 0, *sensors)
             image[12] = (cooling & 1) | ((feed & 1) << 1)
+            state = plant.load_permanent_state()
+            image[13] = int(state["modes"]["1"] == "AUTO") | (
+                int(state["modes"]["2"] == "AUTO") << 1
+            )
+            image[14] = state["override_mask"]
+            struct.pack_into(
+                ">ff",
+                image,
+                16,
+                state["setpoints"]["temperature"],
+                state["setpoints"]["water_level"],
+            )
             return image
 
     @staticmethod
@@ -400,7 +412,14 @@ class S7(object):
                         raw = updated.to_bytes(span, "little")
                     if self._is_plant(item):
                         if not plant.s7_apply_db_write(
-                            item["byte_offset"], raw, self._session_context
+                            item["byte_offset"],
+                            raw,
+                            self._session_context,
+                            bit_mask=(
+                                mask.to_bytes(span, "little")
+                                if item["word_len"] == 1
+                                else None
+                            ),
                         ):
                             raise S7AddressError("unsupported partial sensor write")
                     else:

@@ -59,7 +59,7 @@ class TestS7PlantMigration(unittest.TestCase):
         self.assertAlmostEqual(struct.unpack(">f", real[4:8])[0], 70.125)
 
     def test_bit_write_preserves_the_other_pump_and_is_visible_in_modbus(self):
-        with patch.object(plant, "_trigger_ai_refresh") as trigger:
+        with patch.object(plant, "make_backend") as trigger:
             _, status = request(
                 5, [item(word_len=1, bit_address=97)], b"\x00\x03\x00\x01\x01"
             )
@@ -95,13 +95,14 @@ class TestS7PlantMigration(unittest.TestCase):
             int(plant.process_hacker_action("READ_ANALOG", "30001"), 16), 88
         )
 
-    def test_reserved_bytes_remain_zero_and_out_of_range_writes_are_rejected(self):
+    def test_control_fields_and_readonly_status_reject_an_invalid_full_write(self):
         _, status = request(
             5, [item(count=11, bit_address=104)], b"\x00\x04\x00\x58" + b"\xff" * 11
         )
-        self.assertEqual(status, b"\xff")
+        self.assertEqual(status, b"\x05")
         _, data = request(4, [item(count=11, bit_address=104)])
-        self.assertEqual(data[4:], bytes(11))
+        expected = bytes((3, 0, 0)) + struct.pack(">ff", 70.0, 75.0)
+        self.assertEqual(data[4:], expected)
         _, status = request(
             5, [item(count=2, bit_address=184)], b"\x00\x04\x00\x10\xff\xff"
         )
