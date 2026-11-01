@@ -49,13 +49,14 @@ important is written down here. Update the "Session log" section after work.
 ## Architecture (what this fork adds)
 
 - `conpot/protocols/modbus/ai_honeypot.py` — simulation engine.
-  - Background thread advances boiler physics every 2 s with local math
-    (zero OpenAI tokens), so the plant stays alive with no attacker.
-  - OpenAI is called at most once per `AI_COOLDOWN = 15 s`, only when an
-    attacker polls, always in a background thread; Modbus replies are
-    served from cached state in ms (realistic PLC timing).
-  - `AI_IN_FLIGHT` flag + marking `last_ai_update` at attempt time prevents
-    API request storms during outages.
+  - AI-owned process prototype: core/plant_simulation.py separates actual
+    state, reported measurement overrides and accepted controls. No numerical
+    boiler equations or jitter fallback remain in the active 1.0 runtime.
+  - One model producer normally runs every15s, including without reads. Writes
+    debounce250ms; starts are at least5s apart. Reads never launch plant AI.
+  - core/plant_models.py supplies hosted and pinned Ollama transition adapters.
+    Failures retain the last valid state and pending events, with sample age
+    and15/30/60s backoff. Physical fidelity is not established by this prototype.
   - State persisted to `/data/factory_state.json` (override with
     `STATE_FILE_PATH`). Model via `AI_MODEL` env var, falls back to
     `gpt-4o-mini` when empty/unset.
@@ -67,15 +68,17 @@ important is written down here. Update the "Session log" section after work.
 - `conpot/protocols/s7comm/s7.py` — Siemens S7comm now implements Read Var
   (0x04) and Write Var (0x05), wired to the SAME shared plant state as
   Modbus. DB1 is the process image: DBD0/4/8 = temp/pressure/level REALs,
-  DBX12.0/12.1 = cooling/feed pump bits. Reads trigger the same 15 s AI
-  cooldown refresh as Modbus; pump/sensor writes log `[HACKER ACTION]` and
-  queue an AI reaction. Unknown DBs get a realistic S7 error (0x0A).
+  DBX12.0/12.1 = cooling/feed pump bits. Sensor writes are persistent reported
+  measurement overrides, not physical resets. Pump writes latch MANUAL. Shared
+  setpoint/mode/release fields now occupy DB1bytes13..23 and unit2 holdings
+  40001..40008; exact map and scaling: migration/AI_PROCESS.md. Reads are pure.
 - `conpot/protocols/s7comm/s7_server.py` — unpacks the new 4-tuple from
   `S7.handle()` so Read/Write Var answer with pdu type 3 (Ack_Data) while
   SZL/diagnostics keep pdu type 7 (userdata).
-- `docker-compose.yml` mounts these 5 files over the installed package for
-  fast iteration and `./data` to `/data`; reads `.env` via `env_file:`
-  (shell env can no longer override secrets); proxies are blanked.
+- `docker-compose.yml` builds the repository's 1.0 package, mounts ./data,
+  reads .env via env_file and blanks proxies. Original is opt-in via original
+  or benchmark profiles, restart=no. Local startup scripts omit Original unless
+  -WithOriginal/--with-original is explicitly supplied.
 - `AI_BASE_URL` (optional, `.env`) — OpenAI-compatible endpoint override.
   Empty = api.openai.com (unchanged default behaviour). Point it at Ollama
   (`http://host.docker.internal:11434/v1`) or vLLM for a local model; key
@@ -83,10 +86,11 @@ important is written down here. Update the "Session log" section after work.
 
 ## Plant register map (Modbus, host port 5020, unit id 1)
 
-- Input registers: 30001 temperature degC, 30002 steam pressure bar
-  (P = T * 0.04), 30003 water level %.
+- Input registers: 30001 reported temperature degC, 30002 reported steam
+  pressure bar,30003 reported water level %. No fixed pressure formula remains.
 - Coils: 1 = cooling pump (cools when ON), 2 = water feed pump.
-- Physics clamp: temp 25–95, level 0–100; evaporation above 60 degC.
+- Prototype envelope: temperature20..95C, pressure0..10bar, level0..100%.
+  Invalid outputs/writes are rejected rather than clamped or repaired.
 
 ## Plant data-block map (S7comm, host port 102, DB1)
 
@@ -95,7 +99,8 @@ important is written down here. Update the "Session log" section after work.
 - `DB1.DBD8` REAL water level % (= Modbus 30003)
 - `DB1.DBX12.0` BOOL cooling pump (= Modbus coil 1)
 - `DB1.DBX12.1` BOOL water feed pump (= Modbus coil 2)
-- DB1 is 24 bytes; bytes 13–23 reserved (read as 0, writes ignored).
+- DB1 is24bytes; bytes13..23 now contain control modes, override status/release,
+  temperature setpoint and level setpoint. See migration/AI_PROCESS.md.
 
 ## Tooling scripts (repo root)
 
@@ -157,8 +162,8 @@ important is written down here. Update the "Session log" section after work.
 ## How to run
 
     python setup_honeypot.py   # once: creates .env
-    docker compose up -d conpot  # honeypot only (add ELK later if needed)
-    python test_modbus.py      # self-test; also triggers the AI path
+    docker compose up -d --build aiconpot  # explicit API development startup
+    python test_modbus.py      # reads cached state; writes request model updates
     docker compose logs -f     # attacker activity + [AI FACTORY MONITOR]
     http://localhost:8080      # HMI dashboard
 
@@ -168,6 +173,72 @@ Raw HEX instead of the test script also works (standard Modbus/TCP on
 exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 
 ## Session log
+
+### 2026-11-01 - Package AI process improvements for team review
+- User authorized a PR for the recent improvements targeting conpot-1.0-test.
+  Prepared codex/ai-owned-process-review from target db87af3 in an isolated
+  local clone. The original 1.0 checkout, its branch and uncommitted work remain
+  intact. Included the 36 Git-visible source/configuration/test/documentation
+  changes and corresponding project context; excluded credentials, runtime
+  evidence, model artifacts and private docs/thesis notes.
+- Fresh network-disabled Python3.14 regression:583 tests and49 subtests passed,
+  11 skips,8 deselections. Eight Windows-only skips are covered by the separate
+  host run; three upstream remote-service tests remain disabled. Six Compose/
+  privacy checks ran on Windows; two external-network checks were not rerun.
+  Windows startup/Compose/privacy/source-promotion suite:49 passed. Black21
+  changed Python files, PowerShell syntax and Git whitespace checks passed.
+- PR scope is an experimental AI-owned process implementation, shared Modbus/S7
+  controls, truthful HMI status and bounded comparison/shutdown tooling. Both
+  evaluated models remain unqualified (3/20 planned behavioral cases each);
+  final guards have no new live model evaluation. No new inference, training,
+  application deployment, branch merge or Original source change was performed.
+
+### 2026-10-31 - AI-owned boiler prototype, matched comparison and shutdown
+- User explicitly authorized this prototype in the existing Conpot1.0
+  conpot-1.0-test checkout. Historical0.6 application code and Original application
+  source/images/data remain preserved. No commit, push or model deployment.
+- Added core plant store/model adapters: actual state, reported persistent
+  overrides and accepted controls are separate; pump writes latch MANUAL;
+  defaults AUTO/70C/75%. Shared unit2 holding40001..40008 and DB1bytes13..23
+  implement setpoints/modes/status/release without making input registers writable.
+- Removed active numerical boiler equations and bounded AI jitter. One model
+  producer runs every15s without reads, with250ms write debounce/5s start floor,
+  ordered timestamped commands, context/event pagination and stale-result
+  authority. Pure reads, strict rejection, visible age/error,15/30/60s backoff,
+  Retry-After, atomic schema2 checkpoints, legacy backup and private true-state
+  audit records replace the old behavior. No numerical fallback.
+- Original now needs original/benchmark profile or explicit local startup
+  -WithOriginal/--with-original; default scripts omit it. Compose and existing
+  project Original containers have restart=no. Added bounded comparison wrapper
+  and independent project app/model shutdown script preserving ELK/Docker/caches.
+- Frozen comparison data/model-comparison/process-20261031 contains source ZIP,
+  scenarios, raw results, usage/resources, report and shutdown evidence. Exact
+  pinned Llama weights/Modelfile/tokenizer/digest verified. CPU16threads,
+  context4096/input<=3072,temperature0/output<=512,one request,120s supervision.
+  Hosted gpt-4o-mini20attempts (durable20/20 budget; no warm-up); local18scored
+  attempts+1warm-up, two normal-rollout steps skipped after invalid prior state.
+- Hosted20/20 complete in-range outputs, local16/18; both3/20 behavioral passes,
+  only1/12 independent cases. Neither four-step rollout passed. Backend median/
+  p95: hosted2.660/3.098s, local5.300/17.534s; deadlines>15s0/20vs1/18. Hosted
+  tokens12289input+700output=12989. Local sampled peak2644.992MiB/1670.42%CPU;
+  warm-up21.627s. Neither candidate qualifies; no model selected or deployed.
+- Final runtime rejects controller/continuity violations using already frozen
+  scoring criteria. This enforcement was added AFTER live comparison. Offline
+  guard-revalidation preserves original evidence and stops each replay episode
+  at its first rejected state; it is not a new closed-loop model evaluation.
+  No more hosted calls after20attempts. No real-boiler fidelity established.
+- Final network-none regression583passed/49subtests,11skips,8deselections;
+  Windows startup/Compose/privacy16passed and source-promotion3passed separately.
+  Two network-dependent checks omitted; upstream disabled remote tests retained.
+  Black21files, PowerShell parsing and Git diff checks passed. Separate prototype
+  image built/imported with no network/key and AI autostart disarmed.
+- All six project app/Original/comparison-model containers verified stopped with
+  restart=no; comparison endpoints closed. Credentials, volumes, caches and
+  evidence retained. Current design/runbook: migration/AI_PROCESS.md. Earlier
+  physics/jitter tests and qualification claims below describe historical engines.
+- Saved measured findings to the canonical private thesis Page; readback verified
+  all161prior blocks unchanged and10new dated-topic blocks present. No private
+  thesis/runtime evidence was staged or committed.
 
 ### 2026-10-30 - Continue directly on conpot-1.0-test
 - User requested renaming the complete local implementation branch to

@@ -255,10 +255,9 @@ class TestHMIDashboardServer(unittest.TestCase):
         self.assertGreaterEqual(telemetry["total_tokens"], 395)
         self.assertIn("Cooling pump active", telemetry["latest_engineer_comment"])
 
-        # Physics coherence
-        coherence = data["physics_coherence"]
-        self.assertEqual(coherence["formula"], "P = Temp * 0.04")
-        self.assertEqual(coherence["adherence_status"], "COHERENT")
+        # No Python physics formula or fabricated coherence claim remains.
+        self.assertIsNone(data["physics_coherence"])
+        self.assertIn("simulation", engine)
 
     def test_api_thesis_eval_endpoint(self):
         status, headers, body = self._get("/api/thesis_eval")

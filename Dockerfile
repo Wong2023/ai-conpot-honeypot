@@ -61,6 +61,7 @@ ENV USER=conpot
 
 # Set the default command
 LABEL org.opencontainers.image.version="1.0.0" \
+      io.aiconpot.process-contract="2" \
       io.aiconpot.framework.ref="c9245e6cb0fe7166298068dc983f273ad282f0de" \
       org.conpot.upstream-revision="c9245e6cb0fe7166298068dc983f273ad282f0de" \
       org.conpot.framework-version="1.0.0"

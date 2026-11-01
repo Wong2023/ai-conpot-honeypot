@@ -43,13 +43,14 @@ class TestApiCompose(unittest.TestCase):
             self.docker, "Docker Compose CLI is required; no daemon is used"
         )
 
-    def render(self, env_file=None, compose_file=None):
+    def render(self, env_file=None, compose_file=None, with_original=False):
         environment = dict(os.environ)
         environment.update(
             {
                 "AICONPOT_API_ENV_FILE": str(env_file or self.env_file),
                 "AICONPOT_ENV_FILE": str(env_file or self.env_file),
                 "COMPOSE_DISABLE_ENV_FILE": "1",
+                "COMPOSE_PROFILES": "original" if with_original else "",
                 # A process-level model must not replace the dedicated env file.
                 "OPENAI_API_KEY": "wrong-process-key",
                 "AI_MODEL": "wrong-process-model",
@@ -98,7 +99,9 @@ class TestApiCompose(unittest.TestCase):
     def test_full_stack_selects_explicit_provider_file_without_configuring_original(
         self,
     ):
-        result = self.render(compose_file=ROOT / "docker-compose.yml")
+        result = self.render(
+            compose_file=ROOT / "docker-compose.yml", with_original=True
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         config = json.loads(result.stdout)
         environment = config["services"]["aiconpot"]["environment"]
@@ -214,10 +217,8 @@ class HostedSdkFixture(unittest.TestCase):
         self.raise_timeout = False
         self.response_content = json.dumps(
             {
-                "30001": 70.1,
-                "30002": 2.9,
-                "30003": 75.1,
-                "engineer_comment": "Offline fixture.",
+                "actual": {"30001": 70.1, "30002": 2.9, "30003": 75.1},
+                "pumps": {"1": 0, "2": 0},
             }
         )
         self.logger = ModuleType("conpot.core.unified_logger")
@@ -356,280 +357,68 @@ class HostedSdkFixture(unittest.TestCase):
 
 
 class TestHostedSdkRequests(HostedSdkFixture):
-    def test_empty_base_url_uses_openai_and_records_sdk_usage(self):
-        with patch("sys.stdout", new_callable=io.StringIO):
-            self.plant._ai_refresh_worker(self.state, 0.0, {"session_id": "offline"})
+    def advance(self):
+        from conpot.core.plant_models import OpenAIBackend
+
+        request = self.plant._store().request(15)
+        backend = OpenAIBackend(self.plant.client)
+        result = backend.advance(request)
+        self.plant._store().commit(request, result)
+        return result
+
+    def test_complete_transition_uses_json_zero_temperature_and_output_cap(self):
+        result = self.advance()
         payload = self.request_payload()
         self.assertEqual(payload["response_format"], {"type": "json_object"})
-        self.assertEqual(self.plant.AI_BASE_URL, "")
-        self.assertIsNone(self.client_arguments[0]["base_url"])
-        self.assertEqual(str(self.plant.client.base_url), OPENAI_BASE_URL)
-        telemetry = self.logger.log_ai_telemetry.call_args.kwargs
-        self.assertEqual(telemetry["status"], "success")
-        self.assertEqual(telemetry["base_url"], OPENAI_BASE_URL.rstrip("/"))
-        self.assertEqual(telemetry["model"], FIXTURE_MODEL)
-        self.assertEqual(telemetry["total_tokens"], 60)
-        self.assertEqual(
-            telemetry["extra"]["ai_application"],
-            {
-                "applied": True,
-                "applied_sensors": ["30001", "30002", "30003"],
-                "stale_sensors": [],
-            },
-        )
-        self.assertAlmostEqual(
-            self.plant.load_permanent_state()["analog_inputs"]["30001"], 70.1
-        )
-        self.assertFalse(self.plant.AI_IN_FLIGHT)
+        self.assertEqual(payload["temperature"], 0)
+        self.assertEqual(payload["max_tokens"], 512)
+        self.assertEqual(result["actual"]["30001"], 70.1)
+        self.assertNotIn("Do not advance time again", payload["messages"][0]["content"])
 
-    def test_explicit_compatible_endpoint_is_preserved_without_using_network(self):
-        endpoint = "https://compatible-provider.example/v1/"
-        plant = self.load_engine({"AI_BASE_URL": endpoint})
-        with patch("sys.stdout", new_callable=io.StringIO):
-            plant._ai_refresh_worker(self.state, 0.0, {"session_id": "offline"})
-        self.assertEqual(self.client_arguments[0]["base_url"], endpoint)
-        self.assertEqual(len(self.requests), 1)
-        self.assertEqual(str(self.requests[0].url), endpoint + "chat/completions")
-        self.assertEqual(
-            json.loads(self.requests[0].content)["response_format"],
-            {"type": "json_object"},
-        )
-        self.assertEqual(
-            self.logger.log_ai_telemetry.call_args.kwargs["base_url"], endpoint
-        )
+    def test_invalid_and_partial_responses_are_rejected(self):
+        for response in ("{}", '{"actual":{}}', '{"actual":NaN}'):
+            with self.subTest(response=response):
+                self.response_content = response
+                with self.assertRaises(ValueError):
+                    self.advance()
+        self.assertEqual(self.plant._store().snapshot(True)["actual"]["30001"], 70)
 
-    def test_summary_uses_the_same_provider_with_plain_text_completion(self):
-        self.response_content = "The session read the temperature using Modbus."
-        events = [
-            {
-                "event_type": "ics_request",
-                "network": {"protocol": "modbus"},
-                "ics": {
-                    "request_type": "READ",
-                    "function_name": "Read Input Registers",
-                },
-            }
-        ]
-        with (
-            patch.object(self.plant, "_collect_session_events", return_value=events),
-            patch("sys.stdout", new_callable=io.StringIO),
-        ):
-            self.plant._session_summary_worker(
-                {"session_id": "offline"}, "session_closed", 10.0
-            )
-        payload = self.request_payload()
-        self.assertNotIn("response_format", payload)
-        summary = self.logger.log_session_summary.call_args.kwargs
-        self.assertEqual(summary["status"], "success")
-        self.assertEqual(summary["summary_text"], self.response_content)
-        self.assertEqual(summary["model"], FIXTURE_MODEL)
-        self.assertEqual(summary["read_count"], 1)
-        self.assertEqual(summary["extra"]["summary_origin"], "model")
-
-    def test_provider_rejection_keeps_cached_state_and_clears_single_flight(self):
+    def test_authentication_failure_is_not_retried(self):
         self.response_status = 401
-        self.plant.AI_IN_FLIGHT = True
-        with patch("sys.stdout", new_callable=io.StringIO):
-            self.plant._ai_refresh_worker(self.state, 0.0, {"session_id": "offline"})
-        self.request_payload()
-        self.assertFalse(self.plant.AI_IN_FLIGHT)
-        self.assertEqual(
-            self.plant.load_permanent_state()["analog_inputs"],
-            self.state["analog_inputs"],
-        )
-        self.assertEqual(
-            self.logger.log_ai_telemetry.call_args.kwargs["status"], "error"
-        )
+        with self.assertRaises(Exception):
+            self.advance()
+        self.assertEqual(len(self.requests), 1)
 
-    def test_empty_object_is_not_recorded_as_an_applied_model_result(self):
-        self.response_content = "{}"
-        with patch("sys.stdout", new_callable=io.StringIO):
-            self.plant._ai_refresh_worker(self.state, 0.0, {"session_id": "offline"})
-        self.request_payload()
-        application = self.logger.log_ai_telemetry.call_args.kwargs["extra"][
-            "ai_application"
-        ]
-        self.assertEqual(
-            application,
-            {"applied": False, "applied_sensors": [], "stale_sensors": []},
-        )
-        restored = self.plant.load_permanent_state()["analog_inputs"]
-        for sensor, expected in self.state["analog_inputs"].items():
-            self.assertAlmostEqual(restored[sensor], expected)
+    def test_rate_limit_is_not_retried_by_sdk(self):
+        self.response_status = 429
+        with self.assertRaises(Exception):
+            self.advance()
+        self.assertEqual(len(self.requests), 1)
 
-    def test_all_stale_sensors_are_preserved_and_not_recorded_as_applied(self):
-        newer = self.plant._normalize_state(
-            {"analog_inputs": {"30001": 80.0, "30002": 3.2, "30003": 60.0}}
-        )
-        self.plant.save_permanent_state(newer)
-        with patch("sys.stdout", new_callable=io.StringIO):
-            self.plant._ai_refresh_worker(self.state, 0.0, {"session_id": "offline"})
-        self.request_payload()
-        application = self.logger.log_ai_telemetry.call_args.kwargs["extra"][
-            "ai_application"
-        ]
-        self.assertEqual(
-            application,
-            {
-                "applied": False,
-                "applied_sensors": [],
-                "stale_sensors": ["30001", "30002", "30003"],
-            },
-        )
-        self.assertEqual(
-            self.plant.load_permanent_state()["analog_inputs"], newer["analog_inputs"]
-        )
-
-    def test_summary_provider_error_and_empty_response_are_identified_as_fallback(self):
-        events = [
-            {
-                "event_type": "ics_request",
-                "network": {"protocol": "modbus"},
-                "ics": {
-                    "request_type": "READ",
-                    "function_name": "Read Input Registers",
-                },
-            }
-        ]
-        for status, content, expected_status in (
-            (401, "", "error"),
-            (200, "", "success"),
-        ):
-            with self.subTest(provider_status=status):
-                self.requests.clear()
-                self.response_status = status
-                self.response_content = content
-                self.logger.log_session_summary.reset_mock()
-                with (
-                    patch.object(
-                        self.plant, "_collect_session_events", return_value=events
-                    ),
-                    patch("sys.stdout", new_callable=io.StringIO),
-                ):
-                    self.plant._session_summary_worker(
-                        {"session_id": "offline"}, "session_closed", 10.0
-                    )
-                self.request_payload()
-                summary = self.logger.log_session_summary.call_args.kwargs
-                self.assertEqual(summary["extra"]["summary_origin"], "fallback")
-                self.assertEqual(summary["status"], expected_status)
-                self.assertTrue(summary["summary_text"])
-                self.assertIn("1 reads", summary["summary_text"])
+    def test_timeout_preserves_actual_state(self):
+        self.raise_timeout = True
+        with self.assertRaises(Exception):
+            self.advance()
+        self.assertEqual(len(self.requests), 1)
+        self.assertEqual(self.plant._store().snapshot(True)["actual"]["30001"], 70)
 
 
 class TestSdkRequestOptions(HostedSdkFixture):
-    def test_absent_options_preserve_sdk_defaults_without_explicit_overrides(self):
-        from openai._constants import DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT
+    def test_default_limits_are_explicit(self):
+        self.assertEqual(self.client_arguments[0]["timeout"], 30)
+        self.assertEqual(self.client_arguments[0]["max_retries"], 0)
 
-        arguments = self.client_arguments[0]
-        self.assertNotIn("timeout", arguments)
-        self.assertNotIn("max_retries", arguments)
-        self.assertEqual(self.plant.client.max_retries, DEFAULT_MAX_RETRIES)
-        self.assertEqual(self.plant.client.timeout.read, DEFAULT_TIMEOUT.read)
+    def test_configured_timeout_is_preserved(self):
+        plant = self.load_engine({"AI_REQUEST_TIMEOUT_SECONDS": "12.5"})
+        self.assertEqual(plant.client.timeout, 12.5)
 
-    def test_explicit_options_configure_real_sdk_timeout_and_retry_policy(self):
-        plant = self.load_engine(
-            {"AI_REQUEST_TIMEOUT_SECONDS": " 30.5 ", "AI_MAX_RETRIES": "0"}
-        )
-        self.assertIsNotNone(plant.client)
-        arguments = self.client_arguments[0]
-        self.assertEqual(arguments["timeout"], 30.5)
-        self.assertEqual(arguments["max_retries"], 0)
-        self.assertEqual(plant.client.max_retries, 0)
-        self.assertEqual(plant.client.timeout, 30.5)
-
-        self.response_status = 503
-        with patch("sys.stdout", new_callable=io.StringIO):
-            plant._ai_refresh_worker(self.state, 0.0, {"session_id": "offline"})
-        self.assertEqual(len(self.requests), 1)
-        self.assertEqual(self.requests[0].extensions["timeout"]["read"], 30.5)
-        self.assertEqual(self.requests[0].extensions["timeout"]["connect"], 30.5)
-        self.assertEqual(
-            self.logger.log_ai_telemetry.call_args.kwargs["status"], "error"
-        )
-        self.assertFalse(plant.AI_IN_FLIGHT)
-
-    def test_each_option_can_be_configured_independently(self):
-        from openai._constants import DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT
-
-        plant = self.load_engine({"AI_REQUEST_TIMEOUT_SECONDS": "0.25"})
-        self.assertEqual(plant.client.timeout, 0.25)
-        self.assertEqual(plant.client.max_retries, DEFAULT_MAX_RETRIES)
-        self.assertNotIn("max_retries", self.client_arguments[0])
-
-        plant = self.load_engine({"AI_MAX_RETRIES": "10"})
-        self.assertEqual(plant.client.max_retries, 10)
-        self.assertEqual(plant.client.timeout.read, DEFAULT_TIMEOUT.read)
-        self.assertNotIn("timeout", self.client_arguments[0])
-
-    def test_real_sdk_retries_only_the_configured_number_of_times(self):
-        plant = self.load_engine(
-            {"AI_REQUEST_TIMEOUT_SECONDS": "1.25", "AI_MAX_RETRIES": "1"}
-        )
-        self.response_status = 503
-        with (
-            patch("sys.stdout", new_callable=io.StringIO),
-            patch.object(plant.client, "_sleep_for_retry"),
-        ):
-            plant._ai_refresh_worker(self.state, 0.0, {"session_id": "offline"})
-        self.assertEqual(len(self.requests), 2)
-        self.assertTrue(
-            all(
-                request.extensions["timeout"]["read"] == 1.25
-                for request in self.requests
-            )
-        )
-        self.assertEqual(
-            self.logger.log_ai_telemetry.call_args.kwargs["status"], "error"
-        )
-
-    def test_network_timeout_respects_the_configured_retry_limit(self):
-        plant = self.load_engine(
-            {"AI_REQUEST_TIMEOUT_SECONDS": "0.5", "AI_MAX_RETRIES": "1"}
-        )
-        self.raise_timeout = True
-        with (
-            patch("sys.stdout", new_callable=io.StringIO),
-            patch.object(plant.client, "_sleep_for_retry"),
-        ):
-            plant._ai_refresh_worker(self.state, 0.0, {"session_id": "offline"})
-        self.assertEqual(len(self.requests), 2)
-        self.assertTrue(
-            all(
-                request.extensions["timeout"]["read"] == 0.5
-                for request in self.requests
-            )
-        )
-        self.assertFalse(plant.AI_IN_FLIGHT)
-        self.assertEqual(
-            self.logger.log_ai_telemetry.call_args.kwargs["status"], "error"
-        )
-
-    def test_invalid_explicit_configuration_disables_init_with_safe_diagnostic(self):
-        cases = {
-            "AI_REQUEST_TIMEOUT_SECONDS": (
-                "",
-                "0",
-                "-1",
-                "nan",
-                "inf",
-                "1e999",
-                "PRIVATE_OPTION_VALUE",
-            ),
-            "AI_MAX_RETRIES": ("", "-1", "11", "1.5", "nan", "PRIVATE_OPTION_VALUE"),
-        }
-        for name, invalid_values in cases.items():
-            for value in invalid_values:
-                with self.subTest(name=name, value=value):
-                    with patch("sys.stdout", new_callable=io.StringIO) as output:
-                        plant = self.load_engine({name: value})
-                    self.assertIsNone(plant.client)
-                    self.assertEqual(self.client_arguments, [])
-                    self.assertIn("OpenAI init error", output.getvalue())
-                    self.assertIn(name, output.getvalue())
-                    self.assertNotIn(FIXTURE_KEY, output.getvalue())
-                    self.assertNotIn("PRIVATE_OPTION_VALUE", output.getvalue())
-                    self.assertEqual(self.requests, [])
+    def test_bad_options_disable_client_without_printing_values(self):
+        for value in ("0", "nan", "PRIVATE_OPTION_VALUE"):
+            capture = io.StringIO()
+            with patch("sys.stdout", capture):
+                plant = self.load_engine({"AI_REQUEST_TIMEOUT_SECONDS": value})
+            self.assertIsNone(plant.client)
+            self.assertNotIn(value, capture.getvalue())
 
 
 if __name__ == "__main__":

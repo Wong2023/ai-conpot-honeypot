@@ -444,6 +444,7 @@ $scriptOptions = @{}
 for ($index = 0; $index -lt $scriptArguments.Count; $index++) {
     switch ($scriptArguments[$index]) {
         '-HoneypotOnly' { $scriptOptions.HoneypotOnly = $true }
+        '-WithOriginal' { $scriptOptions.WithOriginal = $true }
         '-NoBuild' { $scriptOptions.NoBuild = $true }
         '-WaitTimeout' { $index++; $scriptOptions.WaitTimeout = [int]$scriptArguments[$index] }
         default { throw "Unsupported test argument: $($scriptArguments[$index])" }
@@ -524,8 +525,8 @@ exit $LASTEXITCODE
         self.assertIn("--wait", up)
         self.assertEqual(up[up.index("--wait-timeout") + 1], "1800")
         self.assertEqual(
-            up[-5:],
-            ["aiconpot", "conpot-original", "elasticsearch", "logstash", "kibana"],
+            up[-4:],
+            ["aiconpot", "elasticsearch", "logstash", "kibana"],
         )
         self.assertEqual(
             commands[2],
@@ -564,6 +565,21 @@ exit $LASTEXITCODE
         self.assertEqual(len(commands), 4)
         self.assertIn("check.py", commands[2][-1])
         self.assertEqual(commands[3], ["port", "aiconpot", "9999"])
+
+    def test_original_is_explicit_opt_in(self):
+        option = "--with-original" if self.kind == "shell" else "-WithOriginal"
+        result, calls = self.run_wrapper([option])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("conpot-original", self.compose_commands(calls)[1])
+
+    def test_original_and_honeypot_only_are_rejected_together(self):
+        options = (
+            ["--with-original", "--honeypot-only"]
+            if self.kind == "shell"
+            else ["-WithOriginal", "-HoneypotOnly"]
+        )
+        result, _calls = self.run_wrapper(options)
+        self.assertNotEqual(result.returncode, 0)
 
     def test_failed_native_startup_stops_before_model_check(self):
         result, calls = self.run_wrapper([], fail="up")

@@ -245,7 +245,7 @@ class ComponentProbeTests(unittest.TestCase):
             self.assertFalse(report["docker_tested"])
             self.assertEqual(report["child_process_deadline_seconds"], 91)
 
-    def test_actual_sources_and_physics_load_without_linux_core_or_any_credential(self):
+    def test_actual_sources_load_without_credentials_and_without_physics_fallback(self):
         code = r"""
 import json, os, sys, tempfile, time
 from pathlib import Path
@@ -256,6 +256,7 @@ with tempfile.TemporaryDirectory() as directory:
     os.environ['STATE_FILE_PATH'] = str(Path(directory) / 'state.json')
     os.environ['CONPOT_EVENTS_LOG_PATH'] = str(Path(directory) / 'events.json')
     os.environ.pop('CONPOT_DISABLE_PHYSICS_THREAD', None)
+    os.environ['AI_SIM_AUTOSTART'] = '0'
     plant, logger = probe.load_actual_components()
     assert plant.client is None
     assert getattr(sys.modules['conpot.core'], '__file__', None) is None
@@ -263,10 +264,8 @@ with tempfile.TemporaryDirectory() as directory:
     plant.save_permanent_state(plant._normalize_state(None))
     try:
         plant.start_physics_engine()
-        deadline = time.monotonic() + 5
-        while plant.load_permanent_state()['last_physics_update'] is None and time.monotonic() < deadline:
-            time.sleep(0.05)
-        assert plant.load_permanent_state()['last_physics_update'] is not None
+        assert plant.load_permanent_state()['last_physics_update'] is None
+        assert plant.load_permanent_state()['simulation']['status'] == 'initial'
         logger.log_event({'event_type': 'offline_component_loader_test'})
     finally:
         plant.stop_background_workers(timeout=2)

@@ -1,5 +1,10 @@
 # Conpot 1.0 with OpenAI
 
+**Current engine:** the AI-owned process redesign is documented in
+[AI_PROCESS.md](AI_PROCESS.md). The dated physics/jitter smoke observations and
+commands below describe the earlier migration engine, not the new transition
+contract or its qualification.
+
 On 30 October 2026 the user replaced Gemini with **OpenAI** and supplied a new
 private credential. The earlier selected OpenAI model, **gpt-4o-mini**, is
 retained. Empty `AI_BASE_URL` selects the default OpenAI endpoint. Original

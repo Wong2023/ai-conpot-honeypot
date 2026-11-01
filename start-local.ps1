@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [switch]$HoneypotOnly,
+    [switch]$WithOriginal,
     [switch]$NoBuild,
     [ValidateRange(1, 86400)][int]$WaitTimeout = 1800
 )
@@ -8,6 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
+    if ($HoneypotOnly -and $WithOriginal) { throw '-HoneypotOnly and -WithOriginal cannot be combined.' }
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
         throw 'Install Docker Desktop with Compose 2.24 or newer, then rerun this script.'
     }
@@ -36,8 +38,9 @@ try {
     if (-not $NoBuild) { $upArguments += '--build' }
     $upArguments += 'aiconpot'
     if (-not $HoneypotOnly) {
-        $upArguments += @('conpot-original', 'elasticsearch', 'logstash', 'kibana')
+        $upArguments += @('elasticsearch', 'logstash', 'kibana')
     }
+    if ($WithOriginal) { $upArguments += 'conpot-original' }
     Invoke-LocalCompose @upArguments
     Invoke-LocalCompose run --rm --no-deps --entrypoint python model-init /opt/local-model/check.py
     if (-not $HoneypotOnly) {

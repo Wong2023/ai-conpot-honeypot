@@ -4,24 +4,30 @@ set -eu
 cd "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
 honeypot_only=0
+with_original=0
 build=--build
 timeout=1800
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --honeypot-only) honeypot_only=1 ;;
+        --with-original) with_original=1 ;;
         --no-build) build= ;;
         --timeout)
             shift
             timeout=${1:?--timeout requires a positive number of seconds}
             ;;
         --help|-h)
-            echo "Usage: sh start-local.sh [--honeypot-only] [--no-build] [--timeout SECONDS]"
+            echo "Usage: sh start-local.sh [--honeypot-only | --with-original] [--no-build] [--timeout SECONDS]"
             exit 0
             ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
     shift
 done
+if [ "$honeypot_only" -eq 1 ] && [ "$with_original" -eq 1 ]; then
+    echo "--honeypot-only and --with-original cannot be combined." >&2
+    exit 2
+fi
 case "$timeout" in ''|*[!0-9]*|0) echo "Timeout must be a positive integer" >&2; exit 2 ;; esac
 
 if ! command -v docker >/dev/null 2>&1; then
@@ -54,8 +60,9 @@ echo "Starting the local-model honeypot. First run builds images and downloads t
 echo "Model setup progress: docker compose -f docker-compose.yml -f docker-compose.local.yml logs -f model-init"
 set -- aiconpot
 if [ "$honeypot_only" -eq 0 ]; then
-    set -- "$@" conpot-original elasticsearch logstash kibana
+    set -- "$@" elasticsearch logstash kibana
 fi
+if [ "$with_original" -eq 1 ]; then set -- "$@" conpot-original; fi
 # The only intentionally split variable is our fixed optional --build flag.
 if ! compose up -d ${build:+"$build"} --wait --wait-timeout "$timeout" "$@"; then
     echo "Startup failed. Existing model files and application data are retained; rerun after fixing the error." >&2

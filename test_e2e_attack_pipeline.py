@@ -51,7 +51,6 @@ from conpot.protocols.modbus.ai_honeypot import (
     s7_apply_db_write,
     save_permanent_state,
     load_permanent_state,
-    fallback_if_ai_failed_or_throttled,
     AI_MODEL,
 )
 from conpot.protocols.modbus.slave import SCADAHttpHandler
@@ -322,8 +321,8 @@ class TestE2EAttackPipeline(unittest.TestCase):
     # --------------------------------------------------------------------------
     # 3. Physics Differential State & Alarm Dynamics
     # --------------------------------------------------------------------------
-    def test_05_physics_dynamics_and_alarm_triggers(self):
-        """Verify differential state evolution, physics clamping, and alarm thresholds."""
+    def test_05_model_transition_and_alarm_triggers(self):
+        """An accepted complete model transition reaches the public alarm view."""
         # Set high temperature and pressure
         high_state = {
             "holding_registers": {"40001": 0},
@@ -341,18 +340,23 @@ class TestE2EAttackPipeline(unittest.TestCase):
         }
         save_permanent_state(high_state)
 
-        # Advance physics step by dt=2.0s
-        fallback_if_ai_failed_or_throttled(high_state, 2.0)
-        save_permanent_state(high_state)
+        store = ai_honeypot._store()
+        request = store.request(15)
+        store.commit(
+            request,
+            {
+                "actual": {"30001": 92.2, "30002": 3.7, "30003": 11.9},
+                "pumps": {"1": 1, "2": 1},
+            },
+        )
 
         state = load_permanent_state()
         temp = state["analog_inputs"]["30001"]
         press = state["analog_inputs"]["30002"]
         level = state["analog_inputs"]["30003"]
 
-        # Pressure follows P = T * 0.04
-        expected_p = temp * 0.04
-        self.assertAlmostEqual(press, expected_p, places=2)
+        self.assertEqual(temp, 92.2)
+        self.assertEqual(press, 3.7)
 
         # Verify alarm trigger in HMI state API
         req = urllib.request.Request(f"{self.harness.hmi_base_url}/api/state")

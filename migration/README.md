@@ -1,5 +1,9 @@
 # Conpot 1.0 migration: validation and deployment runbook
 
+The current AI-owned process prototype is documented in
+[AI_PROCESS.md](AI_PROCESS.md). The architecture-preserving physics/jitter
+migration described below is a dated historical validation record.
+
 ## Implementation and scope
 
 The migration targets upstream **v1.0.0**, commit

@@ -26,7 +26,7 @@ jobs:
         run: uv sync --frozen --group dev
       - name: Test with pytest pytest-cov
         env:
-          # Tests drive physics explicitly with isolated state and fake clocks.
+          # Tests drive model transitions with isolated state and fake backends.
           CONPOT_DISABLE_PHYSICS_THREAD: "1"
         run: |
           uv run pytest conpot/tests test_adversarial_m2.py test_benchmark_conpot.py \
@@ -35,5 +35,5 @@ jobs:
             test_migration_soak_ingestion.py test_migration_logger_handles.py \
             test_migration_ingestion_identity.py test_migration_verification_labels.py \
             test_migration_elk_backup.py test_migration_source_promotion.py \
-            test_migration_api_config.py test_migration_hosted_api.py test_migration_engine_probe.py \
+            test_migration_api_config.py test_migration_hosted_api.py test_migration_engine_probe.py test_process_comparison.py \
             --junitxml=junit/test-results.xml --cov=conpot --cov-report=xml --cov-report=html
