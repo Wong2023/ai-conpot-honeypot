@@ -119,7 +119,11 @@ def _store():
     global _STORE
     with STATE_LOCK:
         if _STORE is None or _STORE.path != Path(STATE_FILE):
-            _STORE = PlantStore(STATE_FILE, lock=STATE_LOCK)
+            _STORE = PlantStore(
+                STATE_FILE,
+                lock=STATE_LOCK,
+                host_auto=os.environ.get("AI_SIM_PROMPT_VARIANT") == "G",
+            )
         return _STORE
 
 
@@ -180,6 +184,11 @@ def _on_update(status, view, metrics, latency):
 
 
 def make_backend():
+    from conpot.core.plant_prompts import SUPPORTED_VARIANTS
+
+    variant = os.environ.get("AI_SIM_PROMPT_VARIANT", "A")
+    if variant not in SUPPORTED_VARIANTS:
+        raise ValueError("unknown AI_SIM_PROMPT_VARIANT")
     if (
         os.environ.get("AI_SIM_BACKEND", os.environ.get("AI_PROVIDER", "openai"))
         == "ollama"
@@ -190,9 +199,12 @@ def make_backend():
             or "http://ollama:11434"
         )
         return OllamaBackend(
-            url, AI_MODEL, float(os.environ.get("AI_REQUEST_TIMEOUT_SECONDS", "30"))
+            url,
+            AI_MODEL,
+            float(os.environ.get("AI_REQUEST_TIMEOUT_SECONDS", "30")),
+            variant=variant,
         )
-    return OpenAIBackend(client, AI_MODEL)
+    return OpenAIBackend(client, AI_MODEL, variant=variant)
 
 
 def start_physics_engine():

@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 
 from conpot.core.plant_simulation import BOUNDS, PUMPS, SENSORS, number
+from conpot.core.plant_prompts import response_format, system_prompt
 
 SYSTEM_PROMPT = """You simulate a bounded industrial boiler and its PLC controllers.
 Return JSON only, exactly {\"actual\":{\"30001\":number,\"30002\":number,\"30003\":number},\"pumps\":{\"1\":0_or_1,\"2\":0_or_1}}.
@@ -72,9 +73,23 @@ def validate_transition(value):
     return {"actual": actual, "pumps": dict(pumps)}
 
 
-def messages_for(request):
+def messages_for(request, variant="A"):
+    if variant == "F":
+        from conpot.core.plant_contract import model_input
+
+        request = model_input(request)
+    elif variant == "G":
+        from conpot.core.plant_contract import interval_controls
+
+        bits = interval_controls(request)["coils"]
+        request = {
+            "elapsed_seconds": request["to_time"] - request["from_time"],
+            "physical_start": request["actual"],
+            "cooling": bits["1"],
+            "feedwater": bits["2"],
+        }
     return [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": system_prompt(variant, SYSTEM_PROMPT)},
         {
             "role": "user",
             "content": json.dumps(request, separators=(",", ":"), allow_nan=False),
@@ -82,7 +97,7 @@ def messages_for(request):
     ]
 
 
-def prepare_request(request, counter=None):
+def prepare_request(request, counter=None, variant="A", strict_input=False):
     """Fit whole events, never silently truncate the context at the provider.
 
     For the pinned byte-level Llama tokenizer each content token represents at
@@ -93,7 +108,21 @@ def prepare_request(request, counter=None):
     counter = counter or (
         lambda messages: sum(len(m["content"].encode("utf-8")) for m in messages) + 64
     )
-    while counter(messages_for(request)) > 3072:
+    if variant == "G":
+        # Model one constant-control interval. End-time events are consumed
+        # after evolution and set the pump bits for the next interval.
+        for event in request["events"]:
+            if request["from_time"] < event["time"] < request["to_time"]:
+                request["to_time"] = event["time"]
+                request["events"] = [
+                    e for e in request["events"] if e["time"] <= event["time"]
+                ]
+                break
+    while counter(messages_for(request, variant)) > 3072:
+        if strict_input:
+            raise ValueError(
+                "experiment input exceeds 3072 tokens; refusing truncation"
+            )
         if request["history"]:
             request["history"].pop(0)
         elif request["events"]:
@@ -150,22 +179,66 @@ class AttemptBudget:
         return used + 1
 
 
+class OpenAITokenCounter:
+    """Shared conservative chat/schema estimate; actual API usage is authoritative."""
+
+    def __init__(self, model, variant="A"):
+        import tiktoken
+
+        self.encoding = tiktoken.encoding_for_model(model)
+        self.format = response_format("openai", variant)
+
+    def __call__(self, messages):
+        # Account for chat framing and the schema separately. This is an estimate,
+        # not a claim about undocumented provider-side schema serialization.
+        content = json.dumps(self.format, separators=(",", ":"))
+        return (
+            64
+            + len(self.encoding.encode(content))
+            + sum(
+                4 + len(self.encoding.encode(message["content"]))
+                for message in messages
+            )
+        )
+
+
 class OpenAIBackend:
     name = "openai"
 
-    def __init__(self, client, model="gpt-4o-mini", budget=None, token_counter=None):
+    def __init__(
+        self,
+        client,
+        model="gpt-4o-mini",
+        budget=None,
+        token_counter=None,
+        *,
+        variant="A",
+        strict_input=False,
+    ):
         self.client, self.model, self.budget = client, model, budget
         self.last_metrics = {}
         self.last_raw = None
-        self.token_counter = token_counter
+        self.token_counter = token_counter or OpenAITokenCounter(model, variant)
+        self.variant, self.strict_input = variant, strict_input
+        self.last_finish = self.last_model = self.last_refusal = None
+        response_format("openai", variant)
 
     def prepare(self, request):
-        return prepare_request(request, self.token_counter)
+        return prepare_request(
+            request, self.token_counter, self.variant, self.strict_input
+        )
 
     def advance(self, request):
+        self.last_raw = None
+        self.last_metrics = {}
+        self.last_finish = self.last_model = self.last_refusal = None
         if self.client is None:
             raise RuntimeError("AI client unavailable")
-        messages = messages_for(request)
+        messages = messages_for(request, self.variant)
+        # Runtime and experiments must both pass an already-prepared request.
+        # Never silently fit a different horizon than the one the store commits.
+        if self.token_counter(messages) > 3072:
+            raise ValueError("OpenAI input estimate exceeds 3072 tokens")
         if self.budget:
             self.budget.consume()
         response = self.client.with_options(max_retries=0).chat.completions.create(
@@ -173,24 +246,37 @@ class OpenAIBackend:
             messages=messages,
             temperature=0,
             max_tokens=512,
-            response_format={"type": "json_object"},
+            response_format=response_format("openai", self.variant),
         )
         self.last_raw = response.choices[0].message.content
+        self.last_finish = response.choices[0].finish_reason
+        self.last_model = getattr(response, "model", None)
+        self.last_refusal = bool(getattr(response.choices[0].message, "refusal", None))
         usage = response.usage
         self.last_metrics = {
             key: getattr(usage, key, 0)
             for key in ("prompt_tokens", "completion_tokens", "total_tokens")
         }
-        if response.choices[0].finish_reason != "stop":
+        if self.last_refusal or response.choices[0].finish_reason != "stop":
             raise ValueError("incomplete generation")
         usage = response.usage
         self.last_metrics = {
             key: getattr(usage, key, 0)
             for key in ("prompt_tokens", "completion_tokens", "total_tokens")
         }
-        return validate_transition(
-            strict_json(response.choices[0].message.content or "")
-        )
+        payload = strict_json(self.last_raw or "")
+        if self.variant == "G":
+            from conpot.core.plant_contract import plant_only_result
+
+            if not isinstance(payload, dict) or set(payload) != {"actual"}:
+                raise ValueError("plant-only output must contain actual values")
+            return plant_only_result(request, payload["actual"])
+        result = validate_transition(payload)
+        if self.variant == "F":
+            from conpot.core.plant_contract import validate_behavior
+
+            result = validate_behavior(request, result)
+        return result
 
 
 class OllamaBackend:
@@ -202,33 +288,48 @@ class OllamaBackend:
         model="s7-honeypot-v2",
         timeout=30,
         token_counter=None,
+        *,
+        variant="A",
+        strict_input=False,
+        num_thread=16,
+        budget=None,
     ):
         self.url, self.model, self.timeout = url.rstrip("/"), model, timeout
         self.token_counter = token_counter
         self.last_metrics = {}
         self.last_raw = None
+        self.variant, self.strict_input = variant, strict_input
+        self.num_thread, self.budget = num_thread, budget
+        self.last_finish = self.last_model = self.last_refusal = None
+        response_format("ollama", variant)
 
     def prepare(self, request):
-        return prepare_request(request, self.token_counter)
+        return prepare_request(
+            request, self.token_counter, self.variant, self.strict_input
+        )
 
     def advance(self, request):
-        messages = messages_for(request)
+        messages = messages_for(request, self.variant)
+        if self.strict_input:
+            self.prepare(request)
         if self.token_counter and self.token_counter(messages) > 3072:
             raise ValueError("rendered model input exceeds 3072 tokens")
         with httpx.Client(trust_env=False, timeout=self.timeout) as client:
+            if self.budget:
+                self.budget.consume()
             response = client.post(
                 self.url + "/api/chat",
                 json={
                     "model": self.model,
                     "messages": messages,
                     "stream": False,
-                    "format": "json",
+                    "format": response_format("ollama", self.variant),
                     "keep_alive": -1,
                     "options": {
                         "temperature": 0,
                         "num_predict": 512,
                         "num_ctx": 4096,
-                        "num_thread": 16,
+                        "num_thread": self.num_thread,
                         "num_gpu": 0,
                     },
                 },
@@ -236,8 +337,8 @@ class OllamaBackend:
             response.raise_for_status()
             value = response.json()
         self.last_raw = value.get("message", {}).get("content", "")
-        if not value.get("done") or value.get("done_reason") == "length":
-            raise ValueError("incomplete generation")
+        self.last_finish = value.get("done_reason")
+        self.last_model = value.get("model")
         self.last_metrics = {
             key: value.get(key, 0)
             for key in (
@@ -248,6 +349,8 @@ class OllamaBackend:
                 "total_duration",
             )
         }
+        if not value.get("done") or value.get("done_reason") == "length":
+            raise ValueError("incomplete generation")
         if self.last_metrics["prompt_eval_count"] > 3072:
             raise ValueError("rendered model input exceeds 3072 tokens")
         return validate_transition(

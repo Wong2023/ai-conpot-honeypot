@@ -8,6 +8,22 @@ this transition contract.
 
 ## State and control
 
+Hosted qualification now supports opt-in `AI_SIM_PROMPT_VARIANT=F`, with a shared
+OpenAI token estimate, semantic input rendering, checked synthetic examples and
+additional rejection guards. Variant A remains the default. The 2026-11-03 run
+did not qualify F: confirmation passed 20/80 planned checks and integration 4/20.
+See [reproduction and limits](API_QUALIFICATION.md). The model still owns physical
+evolution and AUTO decisions; guards never synthesize replacement transitions.
+
+Experimental `AI_SIM_PROMPT_VARIANT=G` instead assigns AUTO hysteresis to the
+host and asks OpenAI for actual sensor values using fixed pump bits and explicit
+elapsed seconds. Requests split at timed control events; sensor overrides affect
+controller feedback while the model receives actual starting values. G currently
+requires the OpenAI backend. It retains the same state format and continuity
+guards. The November 3 GPT-4.1 evaluation passed 79/80 planned behavioral steps,
+missing the all-pass gate; frequent movement-limit saturation also prevents a
+claim of calibrated physical accuracy. Neither F nor G is the runtime default.
+
 The central plant store owns actual temperature, pressure and level. Protocols
 and the HMI see a detached reported snapshot, with active measurement overrides
 applied. Changing a measurement does not replace actual physical state. The

@@ -91,6 +91,18 @@ def end_controls(request):
     return result
 
 
+def refresh_auto_outputs(state):
+    from conpot.core.plant_contract import controller_step
+
+    state["coils"] = controller_step(
+        state["coils"],
+        state["modes"],
+        state["overrides"],
+        state["setpoints"],
+        state["actual"],
+    )
+
+
 def reported(state):
     return {key: state["overrides"].get(key, state["actual"][key]) for key in SENSORS}
 
@@ -168,10 +180,11 @@ def public_state(state):
 
 
 class PlantStore:
-    def __init__(self, path, lock=None, clock=time.monotonic):
+    def __init__(self, path, lock=None, clock=time.monotonic, *, host_auto=False):
         self.path = Path(path)
         self.lock = lock or threading.RLock()
         self.clock = clock
+        self.host_auto = host_auto
         self.wake = threading.Event()
         self.state = None
         self.anchor = clock()
@@ -263,6 +276,8 @@ class PlantStore:
                     )
                 else:
                     raise ValueError("unsupported plant command")
+                if self.host_auto:
+                    refresh_auto_outputs(candidate)
             at = self.now()
             if controls(candidate) == controls(old):
                 return public_state(old)
@@ -338,17 +353,22 @@ class PlantStore:
             if state["simulation_time"] != request["from_time"]:
                 raise ValueError("obsolete transition basis")
             state["actual"] = result["actual"]
-            for key in PUMPS:
-                # Do not overwrite a control decision accepted during inference.
-                if (
-                    state["revision"] == request["revision"]
-                    and state["modes"][key] == "AUTO"
-                ):
-                    state["coils"][key] = result["pumps"][key]
+            consumed = {e["revision"] for e in request["events"]}
+            controls_are_current = state["revision"] == request["revision"]
+            if self.host_auto and any(
+                e["revision"] not in consumed for e in state["events"]
+            ):
+                controls_are_current = False
+            if controls_are_current:
+                for key in PUMPS:
+                    if state["modes"][key] == "AUTO":
+                        state["coils"][key] = result["pumps"][key]
+            elif self.host_auto:
+                # Evaluate live controls using the newly accepted actual state.
+                refresh_auto_outputs(state)
             state["simulation_time"] = request["to_time"]
             state["basis_controls"] = final_controls
             state["basis_controls"]["coils"] = copy.deepcopy(result["pumps"])
-            consumed = {e["revision"] for e in request["events"]}
             state["events"] = [
                 e for e in state["events"] if e["revision"] not in consumed
             ]

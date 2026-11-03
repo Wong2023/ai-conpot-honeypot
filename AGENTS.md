@@ -174,6 +174,264 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 
 ## Session log
 
+### 2026-11-03 - Prepare prompt and host AUTO changes for review
+- User authorized a PR against the existing conpot-1.0-test target. Prepared
+  codex/conpot-prompt-host-auto from merge 4eb0a59 in a separate review worktree.
+  Preserved the original 1.0 checkout and all 57 copied source-file hashes.
+- Includes opt-in prompt variants B-G, shared hosted token/schema preparation,
+  semantic guards, host-owned AUTO for G, bounded qualification tooling and
+  Windows resource/socket cleanup fixes. Default A remains unchanged. Added
+  the two new offline test modules to CI and documented current G behavior.
+- Fresh Python 3.14.6 validation: 209 tests plus 36 subtests passed across plant,
+  prompt, protocol, API/HMI and concurrency/shutdown checks (245 JUnit checks).
+  Black accepted all 35 copied Python files; PowerShell syntax, dependency-lock
+  and whitespace checks passed. The separate full shutdown suite cannot collect
+  on Windows because conpot.cli imports Unix-only pwd; Linux CI remains the
+  full-suite gate.
+- Existing model evidence remains experimental: G passed 79/80 behavioral steps
+  and missed the all-pass gate. This PR preparation ran no paid inference,
+  training or deployment. Credentials, runtime evidence and docs/thesis stay
+  excluded. Source review records distinguish earlier frozen evaluations from
+  subsequent prompt changes; the previous target-branch session log is preserved.
+
+### 2026-11-03 - Comprehensive GPT-4.1 host AUTO evaluation
+- Variant G, 80 sequential calls. Individual19/20, normal20/20, attack20/20,
+  integration20/20. Both five-minute generated-state sequences completed.
+  All20 loopback Modbus/S7/HMI checks passed; max combined read143.7ms.
+- Late cooling start split at12s. Raw pressure3.378->4.278bar exceeded the
+  allowed0.8bar increase, so state was held. Overall79/80, all-pass gate missed.
+- All80 replies schema-valid, gpt-4.1-2025-04-14. p95 2.082s, usage22120/1946
+  input/output tokens. Source/attempt/history audit passed;174 offline tests pass.
+- Movement ceilings hit in70/74 temperature,61/74 pressure,73/74 level
+  positive-duration predictions. Synthetic behavior is not calibrated accuracy.
+- Evidence data/pump-prompt/run-20261103-gpt41-host-auto-comprehensive-01.
+  Private thesis Page updated. Application source and prompt preserved.
+
+### 2026-11-03 - Host AUTO thresholds and GPT-4.1 plant-only spoof test
+- Opt-in OpenAI variant G uses host hysteresis and sends actual starting values,
+  elapsed seconds and fixed pump bits. Select AI_SIM_PROMPT_VARIANT=G and
+  AI_MODEL=gpt-4.1. Existing logical clock and state format are retained.
+- Three live replies accepted. Actual 80->85->90->85 C. Spoof and hold reported
+  40 C, cooling OFF/feed ON. Release exposed 90 C and switched cooling ON before
+  the final 15s interval. Model replies reached the configured movement ceilings.
+- 61 focused offline tests passed, including the final post-run fix for queued
+  commands beyond the committed interval. Exact live source, raw replies and
+  verification in data/pump-prompt/run-20261103-gpt41-host-auto-01.
+- Private thesis Page updated.
+
+### 2026-11-03 - Run 80 to 40 C temperature-only AUTO spoof
+- Same GPT-4.1 and prompt. At 15s, raw spoof reply 75 C/2.2bar/75%, pumps OFF/OFF,
+  was rejected for direction, feed retention and level continuity. Hold skipped.
+- Release at second 15 replayed 0-30s from the original state. Raw reply
+  70 C/2.6bar/90%, cooling OFF/feed ON, was rejected. Both applied pumps stayed ON.
+  The release revealed actual 80 C. No accepted transition or recovery observed.
+- Records in data/pump-prompt/run-20261103-gpt41-temp80-01. Thesis Page updated.
+
+### 2026-11-03 - Retest GPT-4.1 with explicit feedback separation
+- Prompt-only tweak. Same spoof/release sequence and two API calls. Spoof returned
+  79.3 C/3.08 bar/69.9%, ON/ON. Fake values were not copied, but pump decisions
+  ignored fake feedback, so the guard rejected it.
+- Release catch-up returned 74.3 C/2.98 bar/74.9%, ON/OFF. Guard accepted, but
+  a 10 C fall is inconsistent with warming for the spoof interval and at most
+  5 C cooling after release. Recovery remains unverified.
+- Evidence data/pump-prompt/run-20261103-gpt41-spoof-02. Thesis Page updated.
+
+### 2026-11-03 - Test GPT-4.1 AUTO spoof and release
+- Same short F prompt and clock, two calls. Fake 38 C/94% correctly selected both
+  pumps OFF but was copied into actual state. Guard rejected the prediction.
+- Release at second 15 replayed pending events from the last valid state over
+  seconds 0-30. Returned 74.3 C/2.98 bar/84.9%, cooling ON/feed OFF. The 20-point
+  level rise exceeded the 10-point limit. Both updates rejected.
+- Exact replies in data/pump-prompt/run-20261103-gpt41-spoof-01/records.json.
+  Thesis findings updated. No application changes.
+
+### 2026-11-03 - Explain simulation time, wall-clock records and API latency
+- Verified relative simulation seconds use time.monotonic while running. F inputs
+  expose start_seconds/end_seconds/elapsed_seconds; wall-clock time.time values
+  serve audit/status/sample age, and perf_counter measures API response latency.
+- Runtime interval defaults to15s; writes may trigger earlier calls. Duration is
+  explicit, not assumed15s. Results commit at requested logical time; inference
+  latency is not added to the modeled interval. Events use logical timestamps.
+- Recent four pump cases used controlled15/15/10/5s durations without real-time
+  waiting. Recommend retaining elapsed seconds for evolution and UTC-capable
+  timestamps for records; no clock redesign needed. No UTC-vs-duration accuracy
+  experiment performed. Source-backed explanation saved to private thesis Page;
+  no code/service changes or new API calls.
+
+### 2026-11-03 - Compare GPT-4.1 on the four basic pump cases
+- User authorized a different hosted model. Tested gpt-4.1 with identical short
+  F prompt, input messages/cases, temperature0, output512, schema and guards;
+  application source hashes unchanged. No default configuration change.
+- Four calls returned gpt-4.1-2025-04-14 and passed4/4 versus gpt-4o-mini1/4.
+  From82.6C/3.31bar/63.2%, cooling/feed ON/ON returned77.6/3.11/68.2;
+  OFF/OFF87.6/3.41/58.2; OFF/ON85/3.37/66.5; ON/OFF81/3.25/62.5.
+  All commanded pump bits were retained. Latency1.627-2.691s.
+- Usage2,976input/136output tokens; four-attempt ledger, no retries/resource stop.
+  Source/input/message parity and raw scoring verified offline. Evidence:
+  data/pump-prompt/run-20261103-gpt41-01. Prior evidence preserved.
+- One reply per reused MANUAL case does not establish full qualification,
+  physical accuracy, AUTO/spoof/recovery behavior or rollout reliability.
+  Official docs mark4.1deprecated; it was callable for this experiment,
+  which is not a production migration recommendation.
+- Saved findings to private thesis Page. No application changes, local model,
+  training, service/deployment changes, commit or push.
+
+### 2026-11-03 - Simplify prompt and test four MANUAL pump cases
+- User preference: keep the current API honeypot simple; improve simulation
+  answers using existing tests, avoiding unrelated software/infrastructure fixes.
+- Changed only F_PROMPT and prompt() example rendering in plant_contract.py:
+  7,203 to 2,114 system-prompt characters, two compact checked synthetic examples.
+  AST verification confirms other definitions unchanged; inputs/schema/guards/
+  cases remain unchanged. Default A remains; previous F source/evidence preserved.
+- Existing offline checks: 11 passed. Four sequential gpt-4o-mini calls returned
+  gpt-4o-mini-2024-07-18, with no retries. All start at82.6C/3.31bar/63.2%.
+  MANUAL cooling/feed ON/ON returned80.6/3.26/64.2 and passed; OFF/OFF returned
+  81.6/3.26/64.2 (wrong directions); OFF/ON held all values; ON/OFF returned
+  81.6/3.31/64.2 (wrong level direction). Pump bits were correct in all four.
+- Result1/4, versus prior longer prompt0/4 on the same four development cases;
+  one call per case does not establish robust improvement or qualification.
+  Usage2,976input/140output tokens; latency1.341-2.219s; no resource stop.
+- Active evidence data/pump-prompt/run-20261103-simple-01 preserves exact replies,
+  prompts, source hashes, four-attempt ledger and verification. Private thesis
+  Page updated. No unrelated application changes, local model, training,
+  service/deployment changes, commit or push.
+
+### 2026-11-03 - Review guard rejections versus API failures
+- Offline replay of125saved replies:125normal completions,0refusals,125valid
+  JSON structures,44accepted/81rejected; every guard decision matched evidence.
+  First rejection:45direction/movement,28controller,5continuity,1zero-time
+  retention/order,1range,1causality. Confirmation rejects15direction+10controller;
+  no confirmation formatting/range/continuity-ceiling rejection.
+- All40independent confirmation inputs retain original physical/control/event/
+  duration fields. Re-preparing65confirmation/integration requests changes none.
+  Three development cases omit the same redundant unchanged-setpoint event via
+  PlantStore no-op handling; this does not change that case's final decision.
+  No new API calls or model loads; prompt/schema presentation effects remain
+  unisolated. Guards check the synthetic contract, not real physical accuracy.
+- Source review found misleading runtime telemetry: failure stores only exception
+  class; step error callback passes empty usage, so facade records generic error
+  and zero tokens despite completed paid replies. Qualification evidence retains
+  raw/actualusage separately. Proposed stable reason codes and retained rejection
+  usage are not implemented. Hold/reject can increase lag and affect later inputs;
+  independent cases still show errors without prior rejections.
+- Saved review evidence to primary data/guard-review-20261103/review.json and
+  appended sourced clarification to private thesis Page, preserving prior topics.
+  Read-only application/evidence review plus documentation; no guard relaxation,
+  code/service/deployment change, commit or push.
+
+### 2026-11-03 - Implement hosted prompt/software qualification; candidate failed
+- User authorized Conpot1.0 prompt/software implementation and bounded hosted
+  evaluation, keeping LLM-owned controls/dynamics. Longer attacker engagement
+  remains the research goal; synthetic-contract passing alone would not measure
+  physical accuracy or engagement. No local model/training/Modelica execution.
+- Added opt-in F via AI_SIM_PROMPT_VARIANT (defaultA and A-E evidence preserved),
+  semantic state/controller/event inputs, eight checked synthetic examples,
+  conservative semantic rejection guards and shared OpenAI tiktoken preparation.
+  Runtime and runner share factory/rendering/schema/validation; actual usage
+  recorded. Register meanings, actual/reported separation and checkpoints retained.
+- Added frozen qualification runner, independent raw rubric/auditor, 160-attempt
+  durable budget, 2h deadline, existing RAM gates, one call at a time/no retries,
+  summaries disabled and real loopback Modbus/S7/HMI integration. Fixed Windows
+  resource path and listener cleanup; no replacement plant trajectories.
+- Run data/api-qualification/run-20261103-01: 125 API calls, gpt-4o-mini-2024-07-18
+  throughout, about14.41min, minimum sampled RAM1.462GiB, no resource stop.
+  Actual usage255632input/4319output tokens. Development7/20,5/20,8/20;
+  revision3 selected. Confirmation20/80planned (17/40independent,3/40rollout);
+  35post-failure skips count as failures, neither rollout completed.
+- Integration4/20model transitions passed, all20protocol consistency checks
+  passed; worst combined cached read71.7ms. Simulated time105/300s,13pending
+  events retained; final wall sample age36.57s. Confirmation/integration p95
+  1.548s/1.552s <15s but behavioral failures disqualify candidate. All125raw
+  outputs schema-valid; main errors controller choices and physical direction.
+- Final offline suite172passed,0failures/errors/skips;12Python files Black-clean.
+  Independent archived-evidence audit found no issues. A blocked Windows receive
+  cleanup fix followed live evaluation; final_source.json distinguishes that
+  offline-verified change from frozen live source, with prompt/backend unchanged.
+  Full Windows dependency install hit unavailable MSVC for unrelated crc16;
+  focused real-protocol harness passed; full CLI/Docker image not qualified.
+- Reproduction: migration/API_QUALIFICATION.md; private run REPORT.md, raw results,
+  source snapshots, budgets, audit and validation preserved. Private thesis Page
+  updated with measured results/limitations, preserving older topics. Stage remains
+  incomplete/unqualified; no promotion, deployment, commit, push or merge.
+  Existing services/data preserved; Docker remained stopped. Modelica fuel/steam
+  valve data still needs a matched cooling/feed/spoof/recovery reference before
+  Llama training; fine-tuning is not an accuracy guarantee.
+
+### 2026-11-02 - Repair observed process failures with OpenAI prompt only
+- User explicitly stopped provider/model comparison and local-model execution.
+  Added opt-in prompt variant E plus a hosted-only runner fixed to gpt-4o-mini;
+  the runtime default and historical A-D experiment prompts remain unchanged.
+- Ran three sequential 20-case revisions against the same hosted model snapshot
+  gpt-4o-mini-2024-07-18: 60 total calls and zero local/other-model calls. Passes
+  were 8/20, 7/20 and 5/20. The first and strongest revision is the only one
+  retained; current prompt content matches that run's frozen prompt exactly.
+- The retained prompt produced 20/20 schema-valid and 14/20 runtime-accepted
+  outputs, with p50 0.991s and p95 2.086s. It fixed idle evolution, manual cooling
+  ON, several target/feedback cases, pressure-only reporting, hysteresis ordering
+  and end-time causality, but still failed controller selection or temperature
+  direction in 12 cases. It is not qualified and was not promoted to runtime.
+- The expanded-instruction and role-example follow-ups regressed behavior, so
+  both were removed from active code while their credential-free evidence was
+  preserved under ignored data/prompt-repair/run-20261102-openai-02 and -03.
+  Best-run evidence is in run-20261102-openai-01.
+- Final offline validation: 91 plant/adapter/comparison tests passed, including
+  60 prompt-specific tests; four modified Python files passed Black. Two existing
+  dependency deprecation warnings remained. No training, local inference,
+  service/deployment change, commit, push or merge was performed.
+
+### 2026-11-02 - Complete hosted-only prompt comparison
+- User requested OpenAI-only execution. Added tested -HostedOnly switch: frozen
+  provider scope excludes local invocation, cache mounts, weight verification,
+  image/admission requirements and service startup. Existing API budget, timing,
+  tokenizer and memory-stop controls retained; runtime defaults unchanged.
+- Focused offline suite: 86 passed, zero failures/errors/skips; two existing
+  dependency warnings. Actual gpt-4o-mini returned gpt-4o-mini-2024-07-18 identity.
+- Completed data/prompt-comparison/run-20261102-openai-only-02 in the separate
+  1.0 checkout: 100 API attempts including two probes, zero local calls. Minimum
+  sampled available RAM 1974906880 bytes (~1.84 GiB); no resource stop. Existing
+  containers verified unchanged. Prior interrupted run/budget remain intact.
+- Development passes A/B/C/D = 1/0/1/1 of 20 planned steps. D selected on fewer
+  critical violations. Confirmation A=4/56, D=6/56; independent passes 4/16 vs
+  6/16, rollout passes both 0/40 and complete passing rollouts both 0/2. Skipped
+  post-rejection steps (A38, D35) remain failures. No candidate qualified.
+- All 98 evaluated outputs were schema valid; primary failures were controller
+  decisions and physical direction/evolution. D avoided copying measured40C into
+  actual80C in one development case but held temperature and chose wrong feed.
+  Confirmation p95 backend latency A3.961s/D2.571s; speed does not imply fidelity.
+- Independent audit passed frozen hashes, message/request identities, counts,
+  rollout history, statistics and budget. Usage 111481 input +3484 output tokens;
+  earlier interrupted attempt usage remains unknown. FINDINGS.md and private
+  thesis Page record results/limitations. No training, promotion, deployment,
+  unrelated shutdown, commit or push. Existing SUBNET hold unchanged.
+
+
+### 2026-11-02 - Implement prompt comparison; live probe stopped by RAM guard
+- Implemented opt-in A/B/C/D prompt study in active Conpot1.0 checkout: unchanged
+  baseline, ordered contract, four exact zero-duration examples and shared strict
+  JSON schema. Default runtime prompt/template and process contract preserved.
+- Added isolated frozen runner, independent raw scoring before guard acceptance,
+  generated-history rollouts, held-out confirmation, selection/qualification,
+  persistent200-attempt/provider caps, CPU2threads,120srequest/2hoverall limits,
+  host memory gates and cleanup limited to study-created resources.
+- Final offline suite131passed,0failed/errors/skips;2existing dependency warnings.
+  Five Python files Black-clean; PowerShell syntax valid. Preflight verified
+  pinned tokenizer/model files and examples; max initial input1542/3072tokens.
+- Actual run data/prompt-comparison/run-20261102-01 in separate1.0 checkout is
+  INCOMPLETE: first API probe stopped on consecutive host RAM522792960bytes and
+  616058880bytes (<1GiB). One API attempt charged; remote completion unknown;
+  no usable response/usage, development or confirmation result. Local0attempts,
+  no Llama load. No prompt efficacy, ranking, latency or qualification measured.
+- Original raw/source/freeze/budget evidence preserved. Post-run diagnostic fix
+  propagates exact resource cause instead of generic format-probe failure;
+  offline regression added, no live retry. FINAL_REVIEW.md and software-validation
+  distinguish frozen executed source from final tested source.
+- 416 other existing files preserved before this log update; pre-existing Docker
+  containers verified unchanged. No training, deployment, default promotion,
+  unrelated process/service shutdown, model/package download, commit or push.
+  Future live evaluation needs sufficient RAM and a new bounded run; old ledger
+  must not be reused/reset. Existing SUBNET hold remains unchanged.
+
+
 ### 2026-11-01 - Package AI process improvements for team review
 - User authorized a PR for the recent improvements targeting conpot-1.0-test.
   Prepared codex/ai-owned-process-review from target db87af3 in an isolated
