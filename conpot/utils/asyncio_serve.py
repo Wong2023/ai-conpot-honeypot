@@ -72,18 +72,22 @@ async def serve_tcp_sync_handler(
 
     client_tasks: set[asyncio.Task] = set()
     client_sockets: set[socket.socket] = set()
+    pending_sockets: set[socket.socket] = set()
 
     async def _run_handler(
         conn: socket.socket, peer, shutdown_socket: socket.socket
     ) -> None:
-        # Blocking recv/send/timeouts belong in the worker thread.
-        conn.setblocking(True)
         try:
+            # Keep a not-yet-started handler's socket open after shutdown so it
+            # can observe EOF. Active Windows workers also need a forced close.
+            conn.setblocking(True)
+            pending_sockets.discard(conn)
             await loop.run_in_executor(None, handler_obj.handle, conn, peer)
         except Exception:
             if not stop_event.is_set():
                 logger.exception("%s connection handler crashed for %s", name, peer)
         finally:
+            pending_sockets.discard(conn)
             client_sockets.discard(conn)
             client_sockets.discard(shutdown_socket)
             shutdown_socket.close()
@@ -110,9 +114,9 @@ async def serve_tcp_sync_handler(
             except OSError:
                 conn.close()
                 raise
-            # Register before scheduling: shutdown can race the first handler tick.
-            # A blocked Windows recv can require closing its original handle.
-            # Keep both: a TLS wrapper may have detached the original socket.
+            # Register both handles before scheduling. Windows needs shutdown
+            # on the original too, but it must remain open until the first tick.
+            pending_sockets.add(conn)
             client_sockets.add(conn)
             client_sockets.add(shutdown_socket)
             task = asyncio.create_task(
@@ -143,7 +147,8 @@ async def serve_tcp_sync_handler(
             except OSError:
                 pass
             finally:
-                conn.close()
+                if conn not in pending_sockets:
+                    conn.close()
         if client_tasks:
             _, pending = await asyncio.wait(client_tasks, timeout=5.0)
             for task in pending:

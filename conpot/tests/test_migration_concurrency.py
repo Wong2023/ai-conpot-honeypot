@@ -4,7 +4,9 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import threading
 import socket
+import sys
 import time
+from unittest.mock import patch
 
 import pytest
 from conpot.core.session_manager import SessionManager
@@ -72,6 +74,64 @@ def test_shutdown_unblocks_executor_connection():
         assert exited.is_set()
         writer.close()
         await writer.wait_closed()
+
+    asyncio.run(check())
+
+
+def test_tcp_shutdown_covers_accepted_handler_before_its_first_tick():
+    async def check():
+        stop, ready, gate = asyncio.Event(), asyncio.Event(), asyncio.Event()
+        scheduled = asyncio.Event()
+        observed = []
+
+        class Handler:
+            def handle(self, conn, address):
+                # Winsock reports WSAESHUTDOWN for a blocking recv; its timeout
+                # readiness poll need not report a locally shut-down socket.
+                conn.settimeout(None if sys.platform == "win32" else 0.5)
+                try:
+                    observed.append(conn.recv(1))
+                except OSError as exc:
+                    if getattr(exc, "winerror", None) == 10058:
+                        observed.append(b"")
+                    else:
+                        raise
+
+        handler = Handler()
+        original_create_task = asyncio.create_task
+
+        def delayed_create_task(coroutine, *args, **kwargs):
+            if coroutine.cr_code.co_name == "_run_handler":
+
+                async def delayed():
+                    scheduled.set()
+                    await gate.wait()
+                    return await coroutine
+
+                return original_create_task(delayed(), *args, **kwargs)
+            return original_create_task(coroutine, *args, **kwargs)
+
+        with patch.object(asyncio, "create_task", side_effect=delayed_create_task):
+            serving = original_create_task(
+                serve_tcp_sync_handler(
+                    "127.0.0.1",
+                    0,
+                    handler,
+                    stop_event=stop,
+                    ready_event=ready,
+                )
+            )
+            await asyncio.wait_for(ready.wait(), 1)
+            reader, writer = await asyncio.open_connection("127.0.0.1", handler.port)
+            await asyncio.wait_for(scheduled.wait(), 1)
+            stop.set()
+            # Give shutdown a turn while the accepted connection's handler is gated.
+            await asyncio.sleep(0.05)
+            gate.set()
+            await asyncio.wait_for(serving, 2)
+            writer.close()
+            await writer.wait_closed()
+        assert observed == [b""]
 
     asyncio.run(check())
 

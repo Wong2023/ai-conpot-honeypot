@@ -174,6 +174,21 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 
 ## Session log
 
+### 2026-11-03 - Repair shutdown race exposed by PR CI
+- First Linux CI at a130913 passed680 tests/49 subtests but failed the accepted
+  handler shutdown regression and one FTP login in test_mdtm. The socket race
+  reproduced on Windows: closing a pending handler's original socket caused
+  an invalid-descriptor failure before that handler started.
+- Track pending originals separately: shutdown both original and duplicate
+  immediately, keep pending originals open for their first tick, and retain
+  forced close for active workers. Move the existing regression into the
+  portable concurrency module. Windows blocking recv reports WSAESHUTDOWN10058
+  rather than Linux EOF; the regression accepts those termination outcomes,
+  rejects invalid handles/timeouts and retains bounded server shutdown.
+- Fresh relevant Windows suite:210 tests plus36 subtests passed. Three changed
+  Python files Black-clean. Linux CI will retest the full suite and FTP;
+  no FTP source/test change or new model call was made for this repair.
+
 ### 2026-11-03 - Prepare prompt and host AUTO changes for review
 - User authorized a PR against the existing conpot-1.0-test target. Prepared
   codex/conpot-prompt-host-auto from merge 4eb0a59 in a separate review worktree.
