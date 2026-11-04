@@ -72,17 +72,23 @@ async def serve_tcp_sync_handler(
 
     client_tasks: set[asyncio.Task] = set()
     client_sockets: set[socket.socket] = set()
+    pending_sockets: set[socket.socket] = set()
 
     async def _run_handler(
         conn: socket.socket, peer, shutdown_socket: socket.socket
     ) -> None:
-        # Blocking recv/send/timeouts belong in the worker thread.
-        conn.setblocking(True)
         try:
+            # Keep a not-yet-started handler's socket open after shutdown so it
+            # can observe EOF. Active Windows workers also need a forced close.
+            conn.setblocking(True)
+            pending_sockets.discard(conn)
             await loop.run_in_executor(None, handler_obj.handle, conn, peer)
         except Exception:
-            logger.exception("%s connection handler crashed for %s", name, peer)
+            if not stop_event.is_set():
+                logger.exception("%s connection handler crashed for %s", name, peer)
         finally:
+            pending_sockets.discard(conn)
+            client_sockets.discard(conn)
             client_sockets.discard(shutdown_socket)
             shutdown_socket.close()
             try:
@@ -108,7 +114,10 @@ async def serve_tcp_sync_handler(
             except OSError:
                 conn.close()
                 raise
-            # Register before scheduling: shutdown can race the first handler tick.
+            # Register both handles before scheduling. Windows needs shutdown
+            # on the original too, but it must remain open until the first tick.
+            pending_sockets.add(conn)
+            client_sockets.add(conn)
             client_sockets.add(shutdown_socket)
             task = asyncio.create_task(
                 _run_handler(conn, peer, shutdown_socket), name=f"{name}-client"
@@ -120,16 +129,16 @@ async def serve_tcp_sync_handler(
     try:
         await stop_event.wait()
     finally:
-        # Closing the listener unblocks sock_accept immediately.
-        try:
-            listen_sock.close()
-        except OSError:
-            pass
+        # Cancel the registered accept before invalidating its descriptor. On
+        # Windows, closing first can strand selector cleanup or invalidate an
+        # overlapped accept while the event loop is still cancelling it.
         accept_task.cancel()
         try:
             await accept_task
         except asyncio.CancelledError:
             pass
+        finally:
+            listen_sock.close()
         # Cancelling the coroutine does not stop its executor's blocking recv.
         # Shutdown sockets first so workers can finish and emit close summaries.
         for conn in list(client_sockets):
@@ -137,6 +146,9 @@ async def serve_tcp_sync_handler(
                 conn.shutdown(socket.SHUT_RDWR)
             except OSError:
                 pass
+            finally:
+                if conn not in pending_sockets:
+                    conn.close()
         if client_tasks:
             _, pending = await asyncio.wait(client_tasks, timeout=5.0)
             for task in pending:

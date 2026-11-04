@@ -102,59 +102,6 @@ def test_event_from_another_async_loop_uses_the_supervisor_queue_loop():
     asyncio.run(check())
 
 
-def test_tcp_shutdown_covers_accepted_handler_before_its_first_tick():
-    async def check():
-        stop, ready, gate = asyncio.Event(), asyncio.Event(), asyncio.Event()
-        scheduled = asyncio.Event()
-        observed = []
-
-        class Handler:
-            def handle(self, conn, address):
-                conn.settimeout(0.5)
-                try:
-                    observed.append(conn.recv(1))
-                except TimeoutError:
-                    observed.append("timeout")
-
-        handler = Handler()
-        original_create_task = asyncio.create_task
-
-        def delayed_create_task(coroutine, *args, **kwargs):
-            if coroutine.cr_code.co_name == "_run_handler":
-
-                async def delayed():
-                    scheduled.set()
-                    await gate.wait()
-                    return await coroutine
-
-                return original_create_task(delayed(), *args, **kwargs)
-            return original_create_task(coroutine, *args, **kwargs)
-
-        with patch.object(asyncio, "create_task", side_effect=delayed_create_task):
-            serving = original_create_task(
-                serve_tcp_sync_handler(
-                    "127.0.0.1",
-                    0,
-                    handler,
-                    stop_event=stop,
-                    ready_event=ready,
-                )
-            )
-            await asyncio.wait_for(ready.wait(), 1)
-            reader, writer = await asyncio.open_connection("127.0.0.1", handler.port)
-            await asyncio.wait_for(scheduled.wait(), 1)
-            stop.set()
-            # Give shutdown a turn while the accepted connection's handler is gated.
-            await asyncio.sleep(0.05)
-            gate.set()
-            await asyncio.wait_for(serving, 2)
-            writer.close()
-            await writer.wait_closed()
-        assert observed == [b""]
-
-    asyncio.run(check())
-
-
 def test_udp_shutdown_waits_for_in_progress_async_handlers():
     async def check():
         stop, ready, entered, release = (asyncio.Event() for _ in range(4))

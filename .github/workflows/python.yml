@@ -36,4 +36,5 @@ jobs:
             test_migration_ingestion_identity.py test_migration_verification_labels.py \
             test_migration_elk_backup.py test_migration_source_promotion.py \
             test_migration_api_config.py test_migration_hosted_api.py test_migration_engine_probe.py test_process_comparison.py \
+            test_prompt_comparison.py test_api_qualification.py \
             --junitxml=junit/test-results.xml --cov=conpot --cov-report=xml --cov-report=html

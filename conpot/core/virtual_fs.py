@@ -18,6 +18,7 @@
 import logging
 import os
 import sys
+from pathlib import Path
 import fs
 import conpot
 from fs import open_fs, subfs
@@ -57,7 +58,7 @@ class VirtualFS(object):
             try:
                 self.data_fs = open_fs(
                     os.path.join(
-                        "/".join(conpot.__file__.split("/")[:-1]),
+                        str(Path(conpot.__file__).resolve().parent),
                         "tests",
                         "data",
                         "data_temp_fs",
