@@ -1,0 +1,112 @@
+{
+  "model_ids": [
+    "gpt-4.1-2025-04-14"
+  ],
+  "groups": {
+    "canonical": {
+      "attempted": 16,
+      "runtime_accepted": 15,
+      "screening_passed": 0,
+      "planned": 16,
+      "physics_within_screening_limits": 6,
+      "controller_within_screening_limits": 2,
+      "memory_within_screening_limits": 0,
+      "numerical_error_samples": 16,
+      "sensor_mae": {
+        "temperature_C": 0.34364694758181713,
+        "pressure_bar": 0.7487467240930963,
+        "water_volume_m3": 0.17420305521056711,
+        "steam_flow_kg_s": 1.7365663472367974
+      },
+      "hold_state_mae": {
+        "temperature_C": 0.2888041092907905,
+        "pressure_bar": 0.37493617339178,
+        "water_volume_m3": 0.1629129060980743,
+        "steam_flow_kg_s": 1.873908643035099
+      }
+    },
+    "ordinary_rollout": {
+      "attempted": 22,
+      "runtime_accepted": 22,
+      "screening_passed": 0,
+      "planned": 22,
+      "physics_within_screening_limits": 0,
+      "controller_within_screening_limits": 0,
+      "memory_within_screening_limits": 0,
+      "simulated_seconds": 300.0,
+      "numerical_error_samples": 22,
+      "sensor_mae": {
+        "temperature_C": 1.1760462239703495,
+        "pressure_bar": 2.5533841215541027,
+        "water_volume_m3": 0.1527629834375016,
+        "steam_flow_kg_s": 0.7297503247930657
+      },
+      "hold_state_mae": {
+        "temperature_C": 1.1956078043414364,
+        "pressure_bar": 2.366640948542894,
+        "water_volume_m3": 0.1530670293144425,
+        "steam_flow_kg_s": 0.6488721073284076
+      }
+    },
+    "reference_informed": {
+      "attempted": 16,
+      "runtime_accepted": 16,
+      "screening_passed": 0,
+      "planned": 16,
+      "physics_within_screening_limits": 8,
+      "controller_within_screening_limits": 2,
+      "memory_within_screening_limits": 0,
+      "numerical_error_samples": 16,
+      "sensor_mae": {
+        "temperature_C": 0.7323841786459226,
+        "pressure_bar": 0.7190933687861767,
+        "water_volume_m3": 0.3620157634221428,
+        "steam_flow_kg_s": 2.62006715050952
+      },
+      "hold_state_mae": {
+        "temperature_C": 0.2888041092907905,
+        "pressure_bar": 0.37493617339178,
+        "water_volume_m3": 0.1629129060980743,
+        "steam_flow_kg_s": 1.873908643035099
+      }
+    },
+    "spoof_recovery_rollout": {
+      "attempted": 24,
+      "runtime_accepted": 24,
+      "screening_passed": 0,
+      "planned": 24,
+      "physics_within_screening_limits": 2,
+      "controller_within_screening_limits": 9,
+      "memory_within_screening_limits": 0,
+      "simulated_seconds": 300.0,
+      "numerical_error_samples": 24,
+      "sensor_mae": {
+        "temperature_C": 2.9250690745852332,
+        "pressure_bar": 3.2838251848089004,
+        "water_volume_m3": 2.5302466495789533,
+        "steam_flow_kg_s": 3.9880670903712825
+      },
+      "hold_state_mae": {
+        "temperature_C": 2.5772251482091924,
+        "pressure_bar": 3.003916106289935,
+        "water_volume_m3": 2.1100426858577928,
+        "steam_flow_kg_s": 3.421034717818858
+      }
+    }
+  },
+  "planned_calls": 78,
+  "attempts": 78,
+  "usage": {
+    "prompt_tokens": 97439,
+    "completion_tokens": 16252,
+    "total_tokens": 113691
+  },
+  "stop_reason": null,
+  "minimum_available_ram_bytes": 1316085760,
+  "p95_latency_ms": 3426.340000005439,
+  "network_checks": 62,
+  "max_network_ms": 128.51759999466594,
+  "screening_qualified": false,
+  "production_qualified": false,
+  "limitations": "Same validation event family, approximate screening limits, no trained Llama comparison or deployment; rollout errors combine controller and dynamics error."
+}

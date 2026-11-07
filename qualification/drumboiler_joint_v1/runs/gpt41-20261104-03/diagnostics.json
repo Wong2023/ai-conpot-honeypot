@@ -1,0 +1,65 @@
+{
+  "complete_schema_valid_replies": 78,
+  "records_sha256": "a9e62d00320992b3a7f5ddd8d93e45fba008040c71651f9a165c32fcfa8df809",
+  "rollout_endpoints": {
+    "ordinary_rollout": {
+      "from_seconds": 0.0,
+      "to_seconds": 300.0,
+      "actual_prediction": {
+        "temperature_C": 306.3,
+        "pressure_bar": 89.77907307307308,
+        "water_volume_m3": 64.95051524,
+        "steam_flow_kg_s": 157.17814614614616
+      },
+      "reference": {
+        "pressure_bar": 91.72408364913446,
+        "steam_flow_kg_s": 156.4900584257276,
+        "temperature_C": 304.7114368855656,
+        "water_volume_m3": 65.11631900479958
+      },
+      "absolute_error": {
+        "temperature_C": 1.5885631144344075,
+        "pressure_bar": 1.945010576061378,
+        "water_volume_m3": 0.16580376479957692,
+        "steam_flow_kg_s": 0.6880877204185651
+      },
+      "committed": true
+    },
+    "spoof_recovery_rollout": {
+      "from_seconds": 300.0,
+      "to_seconds": 600.0,
+      "actual_prediction": {
+        "temperature_C": 296.2,
+        "pressure_bar": 101.82,
+        "water_volume_m3": 54.47,
+        "steam_flow_kg_s": 172.64
+      },
+      "reference": {
+        "pressure_bar": 94.72556491807718,
+        "steam_flow_kg_s": 161.2519911597686,
+        "temperature_C": 307.0407245327854,
+        "water_volume_m3": 64.43656492537703
+      },
+      "absolute_error": {
+        "temperature_C": 10.84072453278543,
+        "pressure_bar": 7.094435081922811,
+        "water_volume_m3": 9.966564925377028,
+        "steam_flow_kg_s": 11.388008840231379
+      },
+      "committed": true
+    }
+  },
+  "manual_command_errors": [],
+  "positive_duration_independent": {
+    "canonical": {
+      "attempted": 14,
+      "all_criteria_passed": 0,
+      "physics_passed": 4
+    },
+    "reference_informed": {
+      "attempted": 14,
+      "all_criteria_passed": 0,
+      "physics_passed": 6
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "scope": "Independent existing-output inspection; not a new simulation or training result.",
+  "csv_sha256": "f2e354f606d9cd17ead6567fe9d732da3b6ec669b4af8c0d8a28eeaa0781db7c",
+  "internal_T_initial_C": 99.60591861133781,
+  "port_T_initial_C": 163.1797199023242,
+  "difference_initial_C": 63.57380129098638,
+  "generated_source": "runs/build/BoilerExperiment_06inz.c:619",
+  "generated_equation": "T_sensor=waterBaseProp_ph(p,(max(qm_S,1e-7)*h_v+max(-qm_S,1e-7)*h_S)/(max(qm_S,1e-7)+max(-qm_S,1e-7))).T",
+  "interpretation": "Zero-flow regularization averages saturated drum and sink incoming enthalpy. For forward flow, the enthalpy becomes close to h_v, but separate saturation-T and p/h property evaluation paths retain a small numerical difference.",
+  "thresholds": {
+    "1": {
+      "rows": 1,
+      "first_time": 0.0,
+      "last_time": 0.0
+    },
+    "0.1": {
+      "rows": 1,
+      "first_time": 0.0,
+      "last_time": 0.0
+    },
+    "0.02": {
+      "rows": 1,
+      "first_time": 0.0,
+      "last_time": 0.0
+    },
+    "0.001": {
+      "rows": 17675,
+      "first_time": 0.0,
+      "last_time": 18000.0
+    }
+  },
+  "endpoint": {
+    "T_port_C": 303.0521940523201,
+    "T_internal_C": 303.065587712049,
+    "difference_C": -0.013393659728933471
+  },
+  "maximum_abs_difference_when_flow_gt_0_1kg_s": 0.019494797759705307,
+  "proposal": "Use internal evaporator.T-273.15 for any future physical-temperature target contract; retain raw T_S in evidence and disclose distinction. No target corpus was generated."
+}

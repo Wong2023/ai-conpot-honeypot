@@ -1,0 +1,55 @@
+{
+  "purpose": "Numerical validation screening; prior observed validation cases, not blind final heldout",
+  "training_base_revision_confirmed": false,
+  "threads": 8,
+  "do_sample": false,
+  "seed": 0,
+  "context_tokens": 4096,
+  "max_new_tokens": 1024,
+  "time_limit_seconds": null,
+  "latency_is_acceptance_gate": false,
+  "minimum_free_mib": 512,
+  "minimum_free_samples": 3,
+  "startup_minimum_free_gib": 3.5,
+  "parallel_model_requests": 1,
+  "sensor_screening_tolerances": {
+    "temperature_C": 0.25,
+    "pressure_bar": 0.5,
+    "water_volume_m3": 0.25,
+    "steam_flow_kg_s": 1.0
+  },
+  "control_screening_tolerances": {
+    "feedwater_kg_s": 0.05,
+    "heat_MW": 0.05,
+    "steam_valve_fraction": 0.0001
+  },
+  "previous_error_tolerance": 0.001,
+  "integral_tolerances": {
+    "feedwater_kg_s": 0.05,
+    "heat_MW": 0.05,
+    "steam_valve_fraction": 0.0001
+  },
+  "manual_time_and_mode_checks": "Exact contract, 1e-7 numerical equality",
+  "prompt": "Exact v2 raw prompt; no chat wrapper, added reference context, JSON repair or grammar constraints",
+  "rollout_policy": "Seed once per sequence, propagate generated actual/commands/full memory; retain external schedule only. Stop a sequence on invalid output; no teacher resets.",
+  "rollout_physics_interpretation": "Closed-loop drift against the frozen teacher trajectory, combining controller and dynamics error; not a conditional one-step teacher solve on generated states.",
+  "heldout_accessed": false,
+  "production_qualified": false,
+  "backend": "llama.cpp b12110 Windows CPU",
+  "model_format": "GGUF Q4_K_M",
+  "gguf_revision": "3e9fb98effd8ef2f450b614350dc1e93650a7a0a",
+  "gguf_sha256": "5e9b06eb6db28fde47ec95e2c5d77e09e05754733ed4192accba1092450d522a",
+  "gguf_export_merge_lineage_confirmed": false,
+  "cache_types": {
+    "K": "f16",
+    "V": "f16"
+  },
+  "gpu_layers": 0,
+  "mathematical_gates_changed": false,
+  "native_prompt_cache": false,
+  "matched_base_ablation": false,
+  "study_separation": "Fresh per-sequence seeds; no NF4-generated state or results inserted",
+  "prior_observed_smokes": 2,
+  "maximum_planned_study_predictions": 62,
+  "native_resident_cap_bytes": 3221225472
+}

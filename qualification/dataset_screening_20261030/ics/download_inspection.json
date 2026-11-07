@@ -1,0 +1,310 @@
+[
+  {
+    "name": "WDSEventDB.zip",
+    "url": "https://zenodo.org/records/17547955/files/WDSEventDB.zip?download=1",
+    "bytes": 2265766,
+    "sha256": "d1452c4a311f2c3132ddda1b78caab4c782f5c658553c5e32266cee230db459c",
+    "files": [
+      {
+        "name": "WDSEventDB/",
+        "size": 0
+      },
+      {
+        "name": "__MACOSX/._WDSEventDB",
+        "size": 221
+      },
+      {
+        "name": "WDSEventDB/Leakage/",
+        "size": 0
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/._Leakage",
+        "size": 221
+      },
+      {
+        "name": "WDSEventDB/.DS_Store",
+        "size": 8196
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/._.DS_Store",
+        "size": 120
+      },
+      {
+        "name": "WDSEventDB/Sensor Failure/",
+        "size": 0
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/._Sensor Failure",
+        "size": 221
+      },
+      {
+        "name": "WDSEventDB/Clean/",
+        "size": 0
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/._Clean",
+        "size": 221
+      },
+      {
+        "name": "WDSEventDB/Cyberattack/",
+        "size": 0
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/._Cyberattack",
+        "size": 221
+      },
+      {
+        "name": "WDSEventDB/Leakage/.DS_Store",
+        "size": 6148
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Leakage/._.DS_Store",
+        "size": 120
+      },
+      {
+        "name": "WDSEventDB/Leakage/LeakEvent3.xlsx",
+        "size": 125739
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Leakage/._LeakEvent3.xlsx",
+        "size": 345
+      },
+      {
+        "name": "WDSEventDB/Leakage/LeakEvent2.xlsx",
+        "size": 131362
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Leakage/._LeakEvent2.xlsx",
+        "size": 345
+      },
+      {
+        "name": "WDSEventDB/Leakage/LeakEvent1.xlsx",
+        "size": 128849
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Leakage/._LeakEvent1.xlsx",
+        "size": 345
+      },
+      {
+        "name": "WDSEventDB/Sensor Failure/.DS_Store",
+        "size": 6148
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Sensor Failure/._.DS_Store",
+        "size": 120
+      },
+      {
+        "name": "WDSEventDB/Sensor Failure/SensorEvent45.xlsx",
+        "size": 138307
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Sensor Failure/._SensorEvent45.xlsx",
+        "size": 345
+      },
+      {
+        "name": "WDSEventDB/Sensor Failure/SensorEvent23.xlsx",
+        "size": 127915
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Sensor Failure/._SensorEvent23.xlsx",
+        "size": 345
+      },
+      {
+        "name": "WDSEventDB/Sensor Failure/SensorEvent1.xlsx",
+        "size": 127335
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Sensor Failure/._SensorEvent1.xlsx",
+        "size": 345
+      },
+      {
+        "name": "WDSEventDB/Sensor Failure/SensorEvent67.xlsx",
+        "size": 127848
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Sensor Failure/._SensorEvent67.xlsx",
+        "size": 345
+      },
+      {
+        "name": "WDSEventDB/Clean/.DS_Store",
+        "size": 6148
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Clean/._.DS_Store",
+        "size": 120
+      },
+      {
+        "name": "WDSEventDB/Clean/CleanData.xlsx",
+        "size": 847676
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Clean/._CleanData.xlsx",
+        "size": 345
+      },
+      {
+        "name": "WDSEventDB/Cyberattack/.DS_Store",
+        "size": 6148
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Cyberattack/._.DS_Store",
+        "size": 120
+      },
+      {
+        "name": "WDSEventDB/Cyberattack/CyberEvent1-4.xlsx",
+        "size": 532788
+      },
+      {
+        "name": "__MACOSX/WDSEventDB/Cyberattack/._CyberEvent1-4.xlsx",
+        "size": 345
+      }
+    ]
+  },
+  {
+    "name": "BATADAL_dataset03.csv",
+    "url": "https://www.batadal.net/data/BATADAL_dataset03.csv",
+    "bytes": 2940389,
+    "sha256": "8ca6cb851242254d2605b5a53ba3ba5009e2213a545d65396615f1ce0b426e1b",
+    "header": [
+      "DATETIME",
+      "L_T1",
+      "L_T2",
+      "L_T3",
+      "L_T4",
+      "L_T5",
+      "L_T6",
+      "L_T7",
+      "F_PU1",
+      "S_PU1",
+      "F_PU2",
+      "S_PU2",
+      "F_PU3",
+      "S_PU3",
+      "F_PU4",
+      "S_PU4",
+      "F_PU5",
+      "S_PU5",
+      "F_PU6",
+      "S_PU6",
+      "F_PU7",
+      "S_PU7",
+      "F_PU8",
+      "S_PU8",
+      "F_PU9",
+      "S_PU9",
+      "F_PU10",
+      "S_PU10",
+      "F_PU11",
+      "S_PU11",
+      "F_V2",
+      "S_V2",
+      "P_J280",
+      "P_J269",
+      "P_J300",
+      "P_J256",
+      "P_J289",
+      "P_J415",
+      "P_J302",
+      "P_J306",
+      "P_J307",
+      "P_J317",
+      "P_J14",
+      "P_J422",
+      "ATT_FLAG"
+    ],
+    "rows": 8761,
+    "first": [
+      "06/01/14 00",
+      "0.509729922",
+      "2.049002886",
+      "3.191145182",
+      "2.792634249",
+      "2.656090975",
+      "5.316830635",
+      "1.562320828",
+      "98.9984436",
+      "1",
+      "99.01815033",
+      "1",
+      "0",
+      "0",
+      "35.53668594",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "49.80932999",
+      "1",
+      "34.350811",
+      "1",
+      "0",
+      "0",
+      "30.51271248",
+      "1",
+      "0",
+      "0",
+      "81.60540771",
+      "1",
+      "2.974052906",
+      "33.50603104",
+      "26.4264946",
+      "87.60577393",
+      "26.49560547",
+      "84.20661926",
+      "18.90167618",
+      "81.98373413",
+      "18.79177666",
+      "67.12560272",
+      "29.38747025",
+      "28.48747063",
+      "0"
+    ],
+    "last": [
+      "06/01/15 00",
+      "2.746997118",
+      "3.828491211",
+      "3.984312534",
+      "2.770050526",
+      "3.278351545",
+      "5.246044636",
+      "2.100542784",
+      "96.10972595",
+      "1",
+      "96.12857819",
+      "1",
+      "0",
+      "0",
+      "34.44837952",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "49.63237762",
+      "1",
+      "34.88957977",
+      "1",
+      "0",
+      "0",
+      "30.74607277",
+      "1",
+      "0",
+      "0",
+      "85.66926575",
+      "1",
+      "2.975437641",
+      "35.06207275",
+      "28.24333382",
+      "91.2796936",
+      "28.3066082",
+      "86.36003113",
+      "21.12066078",
+      "83.28469086",
+      "21.00919914",
+      "68.57024384",
+      "31.20939827",
+      "30.30939865",
+      "0"
+    ]
+  }
+]

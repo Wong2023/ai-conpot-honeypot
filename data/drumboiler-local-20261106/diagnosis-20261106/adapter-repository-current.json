@@ -1,0 +1,150 @@
+{
+  "_id": "6aecd04559cfa91daa2cf15c",
+  "id": "AckerHHHH/honeypot-llama3B-drumboiler",
+  "private": false,
+  "pipeline_tag": "text-generation",
+  "library_name": "transformers",
+  "tags": [
+    "transformers",
+    "safetensors",
+    "llama",
+    "text-generation",
+    "unsloth",
+    "arxiv:1910.09700",
+    "text-generation-inference",
+    "endpoints_compatible",
+    "region:us"
+  ],
+  "downloads": 0,
+  "likes": 1,
+  "modelId": "AckerHHHH/honeypot-llama3B-drumboiler",
+  "author": "AckerHHHH",
+  "sha": "b6cc4ce69ee22122b5c0e7159490d502b2b3401c",
+  "lastModified": "2026-11-06T12:44:59.000Z",
+  "gated": false,
+  "disabled": false,
+  "widgetData": [
+    {
+      "text": "Hi, what can you help me with?"
+    },
+    {
+      "text": "What is 84 * 3 / 2?"
+    },
+    {
+      "text": "Tell me an interesting fact about the universe!"
+    },
+    {
+      "text": "Explain quantum computing in simple terms."
+    }
+  ],
+  "model-index": null,
+  "config": {
+    "architectures": [
+      "LlamaForCausalLM"
+    ],
+    "model_type": "llama",
+    "tokenizer_config": {
+      "bos_token": "<|begin_of_text|>",
+      "eos_token": "<|end_of_text|>",
+      "unk_token": null,
+      "pad_token": "<|finetune_right_pad_id|>"
+    }
+  },
+  "cardData": {
+    "library_name": "transformers",
+    "tags": [
+      "unsloth"
+    ]
+  },
+  "transformersInfo": {
+    "auto_model": "AutoModelForCausalLM",
+    "pipeline_tag": "text-generation",
+    "processor": "AutoTokenizer"
+  },
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "blobId": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+      "size": 1570
+    },
+    {
+      "rfilename": "README.md",
+      "blobId": "b7441640181b06c90effb718230b043e35476812",
+      "size": 5181
+    },
+    {
+      "rfilename": "adapter_config.json",
+      "blobId": "4e1cd001917a6c652376e0c1289c2bc1b3dd7e7c",
+      "size": 1202
+    },
+    {
+      "rfilename": "adapter_model.safetensors",
+      "blobId": "84396e6be91d42124e04d1976f66e0d7ef7001e2",
+      "size": 97307544,
+      "lfs": {
+        "sha256": "3d9cbf7b9daaa6c2072b05abbab4153347cf7190143e7b656526f1526b0ce253",
+        "size": 97307544,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "config.json",
+      "blobId": "2d2ad357547971f0a2e0c6d2526496d741033a9a",
+      "size": 894
+    },
+    {
+      "rfilename": "generation_config.json",
+      "blobId": "93e1c9402ab439d97bc8e26077949beea7279d86",
+      "size": 229
+    },
+    {
+      "rfilename": "model-00001-of-00002.safetensors",
+      "blobId": "8b651c3378fb2e0cae92aec9790e9e6d22f0200e",
+      "size": 4965799096,
+      "lfs": {
+        "sha256": "fb09269ff4f93da36012bdc71ce64e6182c45e77d009949e00b935e24b94f02a",
+        "size": 4965799096,
+        "pointerSize": 135
+      }
+    },
+    {
+      "rfilename": "model-00002-of-00002.safetensors",
+      "blobId": "b417921685674ed2fde7088b1cabb3663ca8539f",
+      "size": 1459729952,
+      "lfs": {
+        "sha256": "56f48c9edf396ce7c06b0f931ad6afd4a80e8665cbfb6418d98e9f8134444019",
+        "size": 1459729952,
+        "pointerSize": 135
+      }
+    },
+    {
+      "rfilename": "model.safetensors.index.json",
+      "blobId": "d3a1f0f5f401eeadca0c7a6786bd9e877fd42e58",
+      "size": 20919
+    },
+    {
+      "rfilename": "tokenizer.json",
+      "blobId": "1c1d8d5c9024994f1d3b00f9662b8dd89ca13cf2",
+      "size": 17209920,
+      "lfs": {
+        "sha256": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b",
+        "size": 17209920,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "tokenizer_config.json",
+      "blobId": "4cc5f00cad5d5baf55dbf25d332f5d7cc5f367bc",
+      "size": 50673
+    }
+  ],
+  "spaces": [],
+  "createdAt": "2026-11-05T18:51:49.000Z",
+  "safetensors": {
+    "parameters": {
+      "BF16": 3212749824
+    },
+    "total": 3212749824
+  },
+  "usedStorage": 6540046512
+}

@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "C:\Users\minns\Documents\ChatGPT\Ai Honeypot\data\drumboiler-local-20261106\run_model.py", line 204, in main
+    output = model.generate(
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\minns\Documents\ChatGPT\Ai Honeypot\data\drumboiler-local-20261106\venv\Lib\site-packages\peft\peft_model.py", line 2242, in generate
+    outputs = self.base_model.generate(*args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\minns\AppData\Local\Programs\Python\Python312\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\minns\AppData\Local\Programs\Python\Python312\Lib\site-packages\transformers\generation\utils.py", line 2390, in generate
+    self._validate_model_kwargs(model_kwargs.copy())
+  File "C:\Users\minns\AppData\Local\Programs\Python\Python312\Lib\site-packages\transformers\generation\utils.py", line 1599, in _validate_model_kwargs
+    raise ValueError(
+ValueError: The following `model_kwargs` are not used by the model: ['token_type_ids'] (note: typos in the generate arguments will also show up in this list)

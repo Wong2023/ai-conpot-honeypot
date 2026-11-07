@@ -1,0 +1,56 @@
+{
+  "started_utc": "2026-11-06T13:24:16.625542+00:00",
+  "settings": {
+    "purpose": "Numerical validation screening; prior observed validation cases, not blind final heldout",
+    "base_revision": "406ad803b95ec6ea3e4242fab0e6b08147b025c8",
+    "training_base_revision_confirmed": false,
+    "threads": 8,
+    "base_nonquantized_dtype": "float32",
+    "nf4_compute_dtype": "float32",
+    "do_sample": false,
+    "seed": 0,
+    "context_tokens": 4096,
+    "max_new_tokens": 1024,
+    "time_limit_seconds": null,
+    "latency_is_acceptance_gate": false,
+    "minimum_free_mib": 512,
+    "minimum_free_samples": 3,
+    "startup_minimum_free_gib": 1.5,
+    "parallel_model_requests": 1,
+    "sensor_screening_tolerances": {
+      "temperature_C": 0.25,
+      "pressure_bar": 0.5,
+      "water_volume_m3": 0.25,
+      "steam_flow_kg_s": 1.0
+    },
+    "control_screening_tolerances": {
+      "feedwater_kg_s": 0.05,
+      "heat_MW": 0.05,
+      "steam_valve_fraction": 0.0001
+    },
+    "previous_error_tolerance": 0.001,
+    "integral_tolerances": {
+      "feedwater_kg_s": 0.05,
+      "heat_MW": 0.05,
+      "steam_valve_fraction": 0.0001
+    },
+    "manual_time_and_mode_checks": "Exact contract, 1e-7 numerical equality",
+    "prompt": "Exact v2 raw prompt; no chat wrapper, added reference context, JSON repair or grammar constraints",
+    "rollout_policy": "Seed once per sequence, propagate generated actual/commands/full memory; retain external schedule only. Stop a sequence on invalid output; no teacher resets.",
+    "rollout_physics_interpretation": "Closed-loop drift against the frozen teacher trajectory, combining controller and dynamics error; not a conditional one-step teacher solve on generated states.",
+    "heldout_accessed": false,
+    "production_qualified": false,
+    "continuation_of": "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical-checks-01",
+    "completed_independent_cases_in_original": 16,
+    "memory_policy": {
+      "scope": "Current model process only; no global paging configuration changes",
+      "maximum_resident_bytes": 1073741824,
+      "minimum_resident_cap_bytes": 536870912,
+      "startup_available_reserve_bytes": 1073741824,
+      "minimum_commit_available_bytes": 6442450944,
+      "enforcement": "Windows SetProcessWorkingSetSizeEx hard maximum, flag 0x4; hard minimum disabled",
+      "governor": "If available RAM is below 1 GiB, reduce cap by 128 MiB; below 768 MiB reduce to 512 MiB. Never increase. Existing 512-MiB generation guard retained.",
+      "numerical_effect": "None: unchanged weights, precision, model code, prompts and decoding; only resident pages and disk paging change"
+    }
+  }
+}

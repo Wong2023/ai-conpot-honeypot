@@ -1,0 +1,17 @@
+{
+  "time": 1793978458.4839787,
+  "pid": 13856,
+  "creation_time": 1793978149.3675735,
+  "native_resident_cap_bytes": 3221225472,
+  "available_before_bytes": 423690240,
+  "rss_after_bytes": 3206107136,
+  "reason": "Native resident memory grew to roughly 4.5 GiB while free RAM approached the 512 MiB guard; keep existing disk paging within this process",
+  "flags": 6,
+  "global_settings_changed": false,
+  "other_applications_changed": false,
+  "weights_changed": false,
+  "precision_changed": false,
+  "prompts_changed": false,
+  "numerical_gates_changed": false,
+  "source_sha256": "e43e56b6819a0406a9a4e0ab54ad47e2a895d9bc551cf91c5ed8e99418f7550e"
+}

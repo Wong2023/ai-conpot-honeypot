@@ -1,0 +1,8 @@
+{
+  "time": 1793972090.3186,
+  "reason": "Replace own resource-only controller with live-RSS budgeting; model process continues unchanged",
+  "controller_pids": [
+    12572
+  ],
+  "model_process_stopped": false
+}

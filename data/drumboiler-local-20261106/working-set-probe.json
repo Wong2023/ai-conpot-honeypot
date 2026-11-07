@@ -1,0 +1,9 @@
+{
+  "test": "Current-process hard resident limit with byte-buffer checksum",
+  "maximum_bytes": 134217728,
+  "allocated_bytes": 268435456,
+  "peak_sampled_rss_bytes": 134217728,
+  "checksum_verified": true,
+  "flags": 6,
+  "scope": "Only a disposable test process; no model mathematics or global memory settings altered"
+}

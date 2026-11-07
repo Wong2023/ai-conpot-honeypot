@@ -1,0 +1,17 @@
+{
+  "amendment": "Resource policy only, before first completed rollout reply",
+  "reason": "Original decreasing-only cap underuses RAM after memory becomes available again",
+  "target_pid": 19556,
+  "target_creation_time": 1793971450.8929172,
+  "target_script": "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\continue_numerical_suite.py",
+  "maximum_cap_bytes": 2147483648,
+  "minimum_cap_bytes": 536870912,
+  "available_reserve_bytes": 1073741824,
+  "rule": "Every 2 seconds, reduce immediately when needed; increase by available surplus after 15 seconds of stability. Round cap down to 128 MiB.",
+  "supersedes": "The original resident-cap maximum and never-increase resource schedule only; numerical settings and frozen source/model/data files remain unchanged",
+  "weights_changed": false,
+  "precision_changed": false,
+  "pass_criteria_changed": false,
+  "global_settings_changed": false,
+  "source_sha256": "f06d94cc5fff91b7aaf6a485219956268750424b3b47f5a68dea414e1527baf9"
+}

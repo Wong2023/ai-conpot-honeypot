@@ -156,6 +156,16 @@ def get_plant_state_snapshot(raw_state=None):
         except Exception:
             raw_state = {}
 
+    if raw_state.get("profile") == "drumboiler-joint-v1":
+        return {
+            "profile": raw_state["profile"],
+            "reported": raw_state["reported"],
+            "commands": raw_state["commands"],
+            "modes": raw_state["modes"],
+            "setpoints": raw_state["setpoints"],
+            "simulation": raw_state["simulation"],
+        }
+
     analog = raw_state.get("analog_inputs", {})
     coils = raw_state.get("coils", {})
 

@@ -186,6 +186,10 @@ class MBSlave(object):
         function_code = request_pdu[0]
         if not self._plant_enabled or function_code not in (1, 3, 4, 5, 6, 15, 16):
             return None
+        if ai_honeypot.drum_enabled():
+            return ai_honeypot.drumboiler_io.modbus(
+                self._id, request_pdu, ai_honeypot, session_context, request_snapshot
+            )
         if function_code in (3, 6, 16) and self._id == 2:
             if len(request_pdu) < 5:
                 return _exception_pdu(function_code, ExcCodes.ILLEGAL_VALUE)
@@ -1691,6 +1695,24 @@ class SCADAHttpHandler(BaseHTTPRequestHandler):
                 path = "/"
 
             query_params = urllib.parse.parse_qs(parsed.query)
+
+            if ai_honeypot.drum_enabled():
+                if path in ("/", "/index.html", "/hmi"):
+                    from conpot.core.drumboiler_dashboard import HTML
+
+                    self._send_html(HTML)
+                    return
+                if path == "/api/state":
+                    self._send_json(load_permanent_state())
+                    return
+                if path == "/api/thesis_eval":
+                    self._send_json(
+                        {
+                            "profile": "drumboiler-joint-v1",
+                            "status": "awaiting_trained_model_qualification",
+                        }
+                    )
+                    return
 
             if path in ("/", "/index.html", "/hmi"):
                 self.handle_index()

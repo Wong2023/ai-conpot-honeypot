@@ -1,0 +1,218 @@
+{
+  "title": "Independent qualification plan for Modelica DrumBoiler as an offline SUBNET data source",
+  "date": "2026-10-30",
+  "status": "PROPOSED CRITERIA ONLY. No simulation result reviewed here; no simulator or operating envelope certified.",
+  "scope": {
+    "authorized": "Isolated simulator execution and data-generation feasibility audit, conducted by parent task.",
+    "excluded": [
+      "Training SUBNET or another learned model",
+      "Conpot changes, service operations, migration or deployment",
+      "Treating simulator-generated data as independent real-plant validation",
+      "Claiming arbitrary attacker controls are covered"
+    ]
+  },
+  "source_facts": [
+    {
+      "url": "https://raw.githubusercontent.com/modelica/ModelicaStandardLibrary/v4.0.0/Modelica/Fluid/Examples/DrumBoiler.mo",
+      "summary": "External interface has q_F in MW and dimensionless Y_Valve. Outputs are steam temperature degC, pressure bar, steam flow kg/s and liquid volume m3. The example retains a PI level controller and a feedwater-flow limiter. Its evaporator assumes two-phase equilibrium; temperature follows saturation pressure. Default initialization fixes pressure and liquid volume and initializes the PI state. A subcritical-pressure assertion exists. These facts describe MSL4.0.0, not a locally executed artifact."
+    },
+    {
+      "url": "https://doc.modelica.org/Modelica%204.0.0/Resources/helpDymola/Modelica_Fluid_Examples_DrumBoiler.html",
+      "summary": "The public example explicitly supports external inputs via use_inputs. Its supplied startup is an example trajectory, not a validated rectangle of independent controls."
+    }
+  ],
+  "decisions_to_freeze_before_qualification": [
+    "Exact MSL commit/release and source hashes, wrapper hash, compiler/runtime version, solver name, tolerances, maximum step and event settings.",
+    "Keep the original two-control interface initially: thermal power q_F and steam-valve opening. Do not rename these cooling/feed pump commands. Preserve internal level control unless a separately scoped variant is tested.",
+    "Fix physical parameters and boundary conditions for the first dataset. Record any subsequent parameter variation as explicit episode context, never unlogged randomness.",
+    "Define whether operating domain includes startup, steady operation, shutdown, flow reversal, limiter saturation or only a subset. An unsupported region must stay visibly outside the claim.",
+    "Freeze numeric acceptance thresholds before examining qualification runs. Values below are suggested pilot thresholds; parent may replace them with justified, documented thresholds before executing."
+  ],
+  "stages": [
+    {
+      "id": "A_provenance_and_baseline",
+      "minimum_experiments": [
+        "Compile and run the original supplied startup once to the intended final time.",
+        "Repeat the same executable, complete initialization and schedule once.",
+        "Verify external-input wrapper with the same supplied schedule."
+      ],
+      "pass_requires": [
+        "No unresolved translation/runtime errors or failed assertions; completed final simulated time, not merely process exit0.",
+        "Original and wrapped schedule reproduce applied controls and output trajectories within a declared numerical tolerance.",
+        "Repeat is numerically identical within convergence allowance, with no inherited hidden state from a previous episode.",
+        "Retain raw solver logs, warnings, elapsed walltime, peak memory if available, and raw result files."
+      ],
+      "failure_action": "Stop dependent generation; preserve failed logs/results. A corrected compiler/wrapper produces a new provenance identity and reruns this stage."
+    },
+    {
+      "id": "B_local_control_response",
+      "minimum_experiments": [
+        "Choose one usable warmup endpoint from successful baseline, recording full simulator state or reproducing identical warmup.",
+        "Matched no-change continuation plus isolated positive/negative q_F changes with valve fixed.",
+        "Matched no-change continuation plus isolated positive/negative valve changes with q_F fixed.",
+        "A return-to-prior-command episode to expose memory and recovery.",
+        "One bounded joint-command episode after isolated commands pass."
+      ],
+      "pass_requires": [
+        "Requested and applied input traces agree under the declared hold/interpolation convention.",
+        "Each proposed control has a reproducible measurable response in relevant outputs above numerical-error floor; report full response direction, delay and magnitude.",
+        "Counterfactual pairs share identical initialization and prehistory. Internal feedwater-controller motion is a mediator to log, not an independently held external command.",
+        "Both increase and decrease directions remain within model validity throughout the complete observation horizon.",
+        "Do not demand a universal monotonic sign for every output; assess local differences against the matched continuation, accounting for coupled pressure/temperature and level control."
+      ],
+      "initial_amplitudes": "Explore small relative changes, for example5% then10% around a demonstrated operating point. These are exploratory proposal sizes, not certified physical limits. Avoid a percentage of zero; choose a documented absolute perturbation instead.",
+      "failure_action": "Narrow or explicitly redesign the proposed interface/envelope; do not hide failures by clipping outputs or substituting held/replayed values."
+    },
+    {
+      "id": "C_numerical_convergence",
+      "minimum_experiments": [
+        "Repeat representative baseline and largest accepted transient using solver tolerance at least10x tighter.",
+        "Repeat with maximum integration step halved, retaining identical input events and reporting grid.",
+        "If practical, compare a second suitable stiff solver on one transient, separating solver choice from model changes."
+      ],
+      "pass_requires": [
+        "Compare on the same event-aware time grid with a documented left/right convention.",
+        "Difference falls below frozen per-output absolute-plus-relative tolerances for both maximum and RMS error.",
+        "Pressure/volume invariant checks, control response conclusions and boundary status remain the same under refinement.",
+        "No solver failure or invalidity is removed by output clipping or coarse downsampling."
+      ],
+      "suggested_pilot_error_rule": "For each quantity, use abs(a-b)<=atol+rtol*scale, with scale fixed from physical/contract range before comparison. Candidate rtol=1e-3 of that range; choose unit-specific atols that are materially below the future model-error budget. This is an engineering proposal, not a library guarantee.",
+      "failure_action": "Do not use numerically unstable trajectories as training truth; refine solver/event handling or restrict the domain and rerun."
+    },
+    {
+      "id": "D_data_generator_coverage",
+      "minimum_experiments": [
+        "Independent seeds for piecewise-held controls with independently varied dwell lengths and amplitudes within the qualified local domain.",
+        "Several warmup histories and operating points, including low/mid/high portions of the claimed domain.",
+        "Isolated rises/falls, holds, reversals/returns, and bounded joint changes; separate startup from warmed operation.",
+        "Long uninterrupted trajectories substantially longer than the intended later model rollout, with no periodic resets."
+      ],
+      "pass_requires": [
+        "Each claimed control direction and amplitude/dwell stratum occurs in multiple independent episodes, not only many overlapping windows from one episode.",
+        "Training/development/final-test episode seeds and initialization families are assigned before any eventual model fit.",
+        "The audit reports per-split state/control coverage, saturation occupancy, event counts and shortest/longest supported dwells.",
+        "A support table identifies untested input-state combinations and excludes them from a positive claim.",
+        "A high row count or full marginal input range alone cannot establish joint state-action coverage or persistent excitation."
+      ],
+      "minimum_counts_status": "Pilot can establish that useful experiments can be generated. It cannot approve a complete training corpus from a few smoke runs. Freeze quantitative episode/event minima only after the local physical time scales and intended control contract are known."
+    }
+  ],
+  "data_contract": {
+    "episode_manifest": [
+      "episode_id",
+      "split_role_or_exploratory",
+      "schedule_seed",
+      "initialization_or_warmup_id",
+      "source_and_wrapper_hashes",
+      "solver_settings",
+      "physical_parameter_set",
+      "boundary_conditions",
+      "declared_operating_domain",
+      "termination_reason",
+      "validity_status"
+    ],
+    "required_timeseries": [
+      "time_s",
+      "q_F_requested_MW",
+      "q_F_applied_MW",
+      "valve_requested",
+      "valve_applied",
+      "T_S_degC",
+      "p_S_bar",
+      "qm_S_kg_s",
+      "V_l_m3"
+    ],
+    "diagnostic_timeseries": [
+      "evaporator pressure in Pa",
+      "evaporator liquid and vapor volumes",
+      "PI integrator state or equivalent complete controller state",
+      "controller error and unsaturated output",
+      "limited feedwater flow command and actual port flow",
+      "limiter saturation flag",
+      "drum mass and internal energy where exportable",
+      "port enthalpy/energy-flow terms needed for balances",
+      "assertion/event/termination flags"
+    ],
+    "units_checks": [
+      "Verify MW-to-W factor1e6, Pa-to-bar factor1e-5 and Kelvin-to-degC offset273.15 against actual exported aliases.",
+      "Liquid volume is m3, not level percent; any later conversion needs geometry and a declared scale.",
+      "Steam-flow sign must be established from actual sensor/port orientation. Do not confuse outgoing positive sensor flow with negative component port_b inflow."
+    ],
+    "future_boundary_rule": "For autonomous later evaluation, only planned accepted controls and explicitly supplied exogenous boundary schedules can be known into the future. Never supply future recorded sensors, feedwater feedback, PI state or adaptive state from the reference run."
+  },
+  "time_and_sampling": {
+    "event_policy": "Keep raw solver event records. If duplicate event times exist, export a unique reporting grid with a documented right-continuous applied-input convention and the relevant post-event outputs; retain pre-event values separately when needed. Do not average across a discontinuity.",
+    "alignment": "Define the discrete transition precisely, e.g. y[k] is the state/output immediately before applying u[k] held over[t[k],t[k+1]); account for algebraic outputs such as flow that may jump immediately. Use paired tests to check whether a target depends on u[k] or u[k-1].",
+    "cadence": "Choose observation interval from fastest relevant accepted dynamics and intended runtime cadence after pilot inspection; do not assume2s merely because current Conpot uses2s. Solver integration step and exported sample interval are different settings.",
+    "history": "Estimate fast/slow response and recovery times from transients. Choose future SUBNET history and rollout lengths accordingly; prior10s/20s settings are not inherited automatically.",
+    "audit": "Every retained episode has monotone unique reporting times, expected sample count and no unexplained gap. Resampling policy, endpoint handling and warmup cutoff are stored explicitly."
+  },
+  "physical_and_numerical_validity": {
+    "hard_exclusions": [
+      "NaN/Inf in required signals",
+      "Solver/assertion failure or premature termination",
+      "Liquid volume<=0 or>=total drum volume when claiming the two-phase interior domain",
+      "Pressure outside the water-medium/model validity domain, including crossing the source subcritical margin",
+      "Unexplained requested/applied command discrepancy",
+      "Unlogged clipping, fallback holds, replay replacement or interpolation over a failed interval"
+    ],
+    "qualified_boundaries": "Read medium validity and geometry from the pinned source. Do not invent broad pressure/temperature limits from the current25-95C Conpot persona. The default source assertion only covers one aspect of model validity.",
+    "flow_reversal": "If reversal is excluded by the contract, check actual port flows and upstream/downstream pressure ordering. If allowed, qualify reversed-flow enthalpy semantics and actualStream balance terms; do not silently clamp negative flow.",
+    "coupled_outputs": "Check temperature against saturation temperature computed from the same pressure/medium within numerical tolerance. This checks implementation consistency, not independent physical fidelity.",
+    "balance_checks": "Use exported mass/energy and event-aware integrated fluxes to audit integral balances. Normalize residual by max(characteristic inventory change, total absolute transported mass/energy, small physical floor), avoiding near-zero net-flow division. Report solver-refinement sensitivity. Do not double-count drum metal mass or energy.",
+    "derivative_checks": "Flag unusually large changes for review, but distinguish legitimate algebraic jumps at control events from impossible state jumps. Thresholds must follow variable semantics."
+  },
+  "hidden_state_and_initialization": [
+    "The advertised four outputs are not four independent dynamic state variables: saturated temperature depends on pressure, while internal PI memory adds dynamics beyond evaporator pressure/liquid volume.",
+    "Log the PI integrator and limiter occupancy for audit. For eventual output-history SUBNET, test whether finite observed history resolves relevant memory; logging hidden state for diagnosis does not authorize feeding future hidden state during rollout.",
+    "Create paired continuations with similar current outputs/controls but different warmup histories. Divergent futures reveal memory/history requirements; exact matched-output pairs may not be attainable, so disclose matching tolerance and residual differences.",
+    "Do not sample pressure, volume and controller state independently without checking consistency. Prefer reproducible physically reached warmup states or solver-supported complete-state snapshots.",
+    "If only one initial state is used, label support as trajectories from that initialization. A deterministic reset test does not establish broad initial-condition coverage.",
+    "Full-state restart/save semantics must be verified if used; a restart that restores only visible sensors is insufficient."
+  ],
+  "coverage_and_split_audit": [
+    "Record counts and duration by episode, initialization, operating point and split; display input and output extrema, quantiles and state-action occupancy.",
+    "Count changes using physically meaningful thresholds as well as exact floating-point differences. Report isolated external-control changes and compound schedules separately.",
+    "Use independent command schedules. Random seed labels alone are insufficient if files duplicate trajectories or share a parent continuation across splits.",
+    "All children/windows from one episode or common branching warmup must stay in the same split for later model evaluation unless a separately justified paired-intervention test explicitly requires them.",
+    "Audit lagged input rank/conditioning over relevant time scales as a diagnostic; full rank does not prove causal identifiability or out-of-domain validity.",
+    "Keep exploratory/source-qualification runs distinct from any eventual untouched final learned-model test. Once outputs guide operating-envelope or recipe choices, do not call them untouched final confirmation.",
+    "A state range absent from fitting but heavily represented in test must be reported as an explicit extrapolation test, not hidden behind aggregate scores."
+  ],
+  "reproducibility_and_cost": [
+    "Retain schedules before execution, source hashes, raw outputs and checksums, logs, walltime and simulated-seconds/wall-second ratio.",
+    "Measure runtime and storage per representative episode and extrapolate with uncertainty; do not promise training speed from simulation speed.",
+    "Repeated same-state/same-schedule runs should agree within numerical tolerances. Expect numeric reproducibility rather than identical CSV bytes because metadata/output formatting can differ.",
+    "Record every invalid exploratory schedule and its failure reason; a surviving-only dataset must disclose the exclusion rule and qualified domain."
+  ],
+  "allowed_final_verdicts": [
+    {
+      "label": "RUNTIME BLOCKED",
+      "meaning": "Cannot execute the pinned model reproducibly; no conclusion about whether its dynamics are learnable."
+    },
+    {
+      "label": "SIMULATOR EXECUTES",
+      "meaning": "Baseline completed; control coverage, numerical stability and data usefulness remain unqualified."
+    },
+    {
+      "label": "LOCAL DATA-GENERATION PILOT PASSES",
+      "meaning": "Within an explicitly listed tested domain, controls cause reproducible valid trajectories and numerical checks pass. This permits consideration of a future corpus, not training or deployment."
+    },
+    {
+      "label": "CORPUS QUALIFICATION PASSES",
+      "meaning": "A separately frozen episode/split/coverage contract has been met. Learned-model accuracy and generalization remain untested."
+    },
+    {
+      "label": "DOMAIN OR INTERFACE FAILS",
+      "meaning": "Specified control/state domain produced invalid, inconsistent or insufficiently covered behavior; narrow/revise with explicit evidence."
+    }
+  ],
+  "not_proven_by_any_of_these_gates": [
+    "SUBNET will learn the dynamics accurately",
+    "Real physical boiler fidelity",
+    "Arbitrary malicious-write coverage",
+    "Current Conpot persona compatibility",
+    "Real-time learned inference latency",
+    "Safe production/deployment behavior"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "status": "PILOT_USEFUL_WITH_CONTRACT_DESIGN_REQUIRED",
+  "claim": "The pinned DrumBoiler simulator produced complete, finite, repeatable local intervention data with numerically converged sampled outputs. This is useful evidence for designing a subsequent SUBNET experiment. It does not establish trained-model accuracy, a complete training corpus, real-boiler fidelity, or arbitrary-control support.",
+  "scope": {
+    "raw_runs_read": 24,
+    "raw_rows_read": 435618,
+    "comparisons_independently_repeated": 12,
+    "comparison_types": "10 nominal/refined pairs, one stock replay, one stock-versus-composition-wrapper comparison",
+    "source_and_contract_read": [
+      "../pilot-policy.json",
+      "../BoilerExperiment.mo",
+      "../sources/msl4/Modelica/Fluid/Examples/DrumBoiler.mo",
+      "../sources/msl4/Modelica/Media/Water/package.mo",
+      "C:/Users/minns/.codex/worktrees/conpot-1-migration/Ai Honeypot/qualification/subnet_two_tank/model.py",
+      "C:/Users/minns/.codex/worktrees/conpot-1-migration/Ai Honeypot/qualification/subnet_two_tank_v2/model.py",
+      "C:/Users/minns/.codex/worktrees/conpot-1-migration/Ai Honeypot/qualification/subnet_two_tank_v3/model.py"
+    ],
+    "evidence": "actual-data-review.json contains per-run CSV hashes, manifest hash agreement, log outcome, ranges, comparisons, step responses and raw event examples. review_actual_data.py reproduces it using audit_csv.py. Raw files and parent scripts were not modified.",
+    "audit_tests": "13 synthetic audit tests passed, including the measured shifted-event regression. These test audit behavior, not physical validity.",
+    "not_performed": ["Training", "Neural inference", "Training-corpus export", "Conpot or service changes", "New simulator runs", "Experimental validation against a real boiler", "Independent thermodynamic library verification"]
+  },
+  "verified": {
+    "all_24_runs": "Each completed with successful exit and simulator completion text; no LOG_ASSERT, error or warning lines were found by the audit. CSV hashes match run manifests. Required columns, all raw numeric finiteness, requested time extent, every integer second, raw domain bounds, applied schedule and logged PI/controller/limiter fields passed.",
+    "replay": "Stock repeat has exactly equal sampled controls, outputs and controller diagnostics. Composition wrapper agrees with stock to less than 2e-9 in every compared field.",
+    "numerical_refinement": {
+      "maximum_absolute_errors_across_comparisons": {"T_S_degC": 0.00002245930670596863, "p_S_bar": 0.000027802241916674575, "qm_S_kg_per_s": 0.00005392128599623902, "V_l_m3": 0.000015008332582056028},
+      "frozen_output_thresholds": {"T_S_degC": 0.02, "p_S_bar": 0.02, "qm_S_kg_per_s": 0.05, "V_l_m3": 0.002},
+      "meaning": "Convergence of this simulator and these sampled trajectories; not an independent real-world accuracy estimate. PI comparisons are reported without an invented acceptance threshold. One solver family was used."
+    },
+    "event_alignment": {
+      "reason": "A nominal return event has pre/post duplicate rows at 12600.00000012605 seconds. A 1e-7-second matching tolerance omits that post-event row; 1e-6 includes it and selects the last row, consistently with intended right-continuous applied controls.",
+      "largest_near_integer_offset_seconds": 0.0000002238484739791602,
+      "change_scope": "Independent re-audit explicitly uses 1e-6. No raw timestamps or physical values changed, no interpolation, and no convergence threshold changed. Original failures are retained by the parent in audit-before-event-alignment.json.",
+      "regression": "test_observed_shifted_event_needs_explicit_microsecond_alignment verifies the old tolerance picks the before value and the explicit new tolerance picks the after value, preserving the raw timestamp."
+    },
+    "control_response": {
+      "paired_design": "Six interventions have exactly matching output and PI prehistories against the center run before 9000 seconds, then held fuel-only, valve-only or joint changes for 3600 seconds followed by recovery.",
+      "fuel_up_360_to_400_MW_valve_0p9": "Pressure difference is +0.1168 bar at 1s, +6.1223 at 60s, +10.7595 at 600s and +10.7377 after settling. Volume temporarily deviates up to 1.2302m3 before the PI loop restores 67m3.",
+      "valve_up_0p9_to_1_fuel_360MW": "Flow immediately rises from 160.466093 to 178.295659kg/s at unchanged pressure, volume and integrator state. Pressure subsequently falls; the settled pressure difference is -9.4420bar. The flow difference eventually reverses to -1.0545kg/s. A fixed response-sign rule across every horizon would be wrong.",
+      "sampling": "1s samples resolve the observed smooth transients, while raw before/after event rows preserve the instantaneous flow jump. Responses and recovery extend over hundreds to thousands of seconds, so the old two-tank 0.1s step/10s history/20s unroll recipe must not be copied without fresh analysis."
+    }
+  },
+  "coverage": {
+    "commands": "Only the nine pairs from fuel {320,360,400}MW and valve {0.8,0.9,1.0} were explored after the fixed startup. This is a discrete tested set, not certification of its continuous bounding rectangle or arbitrary command sequences.",
+    "mixed_schedules": "Three independently shuffled schedules, each with 27 scheduled segments and all nine pairs three times. Designed segment dwells are 120,300,600 or900s; consecutive identical pairs merge into longer effective holds. Observed transition counts after9000, including return but excluding the initial9000 event, are25,27,23. Across those transitions there are20 isolated fuel changes,14 isolated valve changes and41 joint changes.",
+    "initialization": "Every episode uses the same complete stock initialization, startup ramps and prehistory. All mixed prehistories match the center exactly. Different future sequences test local path dependence from one warm initial state, not generalization to independent initial states.",
+    "mixed_post9000_observed_ranges": {"T_S_degC": [285.458143505639, 323.0985317490982], "p_S_bar": [69.6358604897611, 117.5363377740789], "qm_S_kg_per_s": [112.7408584809868, 227.5008213317796], "V_l_m3": [62.67265503469796, 70.71881174618304], "controller_integrator": [12.16877364797955, 20.16283443078747]},
+    "limits": [
+      "The mixed warm runs never reach either feedwater limiter boundary; feedwater ranges approximately107.13 to219.87kg/s. Startup has lower-limiter occupancy, but identical startup copies add no independent saturation scenarios.",
+      "No shutdown, near-zero-valve warm operation, dry-out, flooding, critical-pressure approach, abnormal boundary conditions, sensor faults or adversarial operating envelope was established.",
+      "435618 raw rows include repeats, numerical refinements and identical long startup prefixes. They must not be described as that many independent training examples.",
+      "Keep each episode and its numerical refinements/repeats in one split group; separate train/validation/test by whole independently designed command schedules. Do not randomly split rows or overlapping windows.",
+      "These pilot trajectories are now available to design choices. A final blind test must use new schedules frozen after the model and evaluation contract are fixed.",
+      "A synthetic emulator can be judged against its Modelica reference; these data alone do not establish fidelity to a specific physical boiler."
+    ]
+  },
+  "subnet_contract": {
+    "important_mismatch": "Existing local SUBNET v1/v2/v3 uses feedthrough=False and y[k]=h(x[k]); x[k+1]=f(x[k],u[k]), with encoder history excluding target k. Their rollout/export paths call h(state) without current commands. That output contract cannot express the instantaneous post-event steam-flow jump at unchanged state.",
+    "raw_evidence": "Across every raw row, qm_S = 2*Y_Valve*(p_S-0.5) agrees within1.71e-13kg/s. This equation is evidence of generator feedthrough, not a proposal to add hand-written runtime physics.",
+    "preferred_simple_scope": "For an initial experiment, use two commands and continuous pressure/liquid-volume outputs; optionally include an explicitly specified warmed positive-flow temperature channel. Flow may remain diagnostic until a command-dependent learned output decoder is designed. This is a proposed scope, not an implemented or approved training change.",
+    "if_flow_is_retained": "Use a learned h(z,u) or equivalent event-aware learned output mechanism. Make current applied command, pre/post event observation, training target, rollout order and exported inference signatures consistent. Merely changing the deepSI feedthrough flag will not repair custom code that still calls h(state).",
+    "indexing_warning": "A held-input transition may predict y(t[k+1]-) using u[k] over [t[k],t[k+1]). Naively shifting a post-event target y(t[k+1]+) one row instead is invalid at a next command change because that target also depends on u[k+1]. It also does not provide immediate post-write flow. Never silently feed an unobserved future sensor into the recurrence.",
+    "export_proposal": "Retain raw CSVs. An eventual derived format should record episode ID, exact time, regular-grid index, event-side label, u-minus/u-plus and y-minus/y-plus at command changes, plus time step and units. Publish a deterministic event-alignment policy and hashes. Keep diagnostic true states separate from model-visible data.",
+    "memory": "Underlying state includes drum pressure, liquid volume and the retained PI integrator. Four public outputs are not four independent physical states. A model must retain or causally infer controller memory from history; no reset from visible readings alone and no future true integrator/feedwater values as rollout inputs. Logged PI state is useful for audit and identifiability analysis, not evidence that a selected history length is sufficient.",
+    "controller_check": "The logged PI integrator is consistent with integral(67-V_l)/120 to roughly1.05e-4 over the checked mixed run using simple raw-row trapezoidal quadrature. This includes quadrature error and is a diagnostic, not an exact equation residual.",
+    "temperature_correction": "T_S is a stream sensor. At zero initial flow its initial163.1797degC differs from drum saturation temperature near99.6059degC, then changes as flow begins. Do not impose T_S=Tsat(P) globally or treat the warm positive-flow relationship as independent information. If drum temperature is desired, export and name that actual source variable explicitly; do not relabel T_S.",
+    "required_before_training": [
+      "Freeze the learned input/output/event timing contract and admitted operating regime.",
+      "Choose sampling, encoder history and autonomous evaluation horizons using the measured hundreds-of-seconds response and recovery, with model capacity and latency measured separately.",
+      "Design additional independent complete episodes, including varied reachable prehistories, sufficient command/dwell coverage and fresh held-out schedules; retain all failure evidence.",
+      "Normalize using training episodes only; evaluate multi-step autonomous trajectories using accepted controls and generated state, without future recorded sensors or hidden controller state.",
+      "Measure response delay, transient overshoot, control-event error, long recovery/drift and domain failures; compare with simple hold/linear baselines. Passing numerical generator checks alone cannot authorize a model."
+    ]
+  }
+}

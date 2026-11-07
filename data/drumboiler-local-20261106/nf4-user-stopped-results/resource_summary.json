@@ -1,0 +1,18 @@
+{
+  "minimum_available_ram_bytes": 464478208,
+  "peak_process_rss_bytes": 5394149376,
+  "runs": [
+    {
+      "run": "numerical-checks-01",
+      "minimum_available_ram_bytes": 464478208,
+      "peak_process_rss_bytes": 5394149376
+    },
+    {
+      "run": "numerical-checks-02-paged",
+      "minimum_available_ram_bytes": 703229952,
+      "peak_process_rss_bytes": 4194279424,
+      "user_stop": true,
+      "samples": 6089
+    }
+  ]
+}

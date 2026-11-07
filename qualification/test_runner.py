@@ -444,6 +444,83 @@ class RunnerFlowTests(unittest.TestCase):
         self.assertIsNone(summary["abort_reason"])
         self.assertTrue(all(attempt["usable"] for attempt in attempts))
 
+    def test_selected_development_inputs_use_all_seeds_and_archive_exact_bytes(self):
+        dataset = runner.load(self.here / "scenarios.json")
+        sample = dataset["development_examples"][0]
+        dataset["development_examples"] = [
+            dict(sample, id=f"selected-dev-{index:02d}") for index in range(12)
+        ]
+        selected_dataset = self.here / "selected-dataset.json"
+        selected_prompt = self.here / "selected-prompt.txt"
+        runner.save(selected_dataset, dataset)
+        prompt_bytes = b"\xef\xbb\xbfSelected prompt.\r\nSecond line.\r\n"
+        selected_prompt.write_bytes(prompt_bytes)
+        self.args.dataset = str(selected_dataset)
+        self.args.prompt = str(selected_prompt)
+        self.args.development_seeds = "all"
+        with mock.patch.object(
+            runner.subprocess, "run", side_effect=self.worker
+        ) as worker:
+            self.assertEqual(runner.run(self.args), 0)
+        self.assertEqual(worker.call_count, 36)
+        summary, attempts = self.evidence()
+        self.assertEqual(summary["usable"], 36)
+        self.assertFalse(summary["qualification_passed"])
+        self.assertEqual(
+            [(item["scenario_id"], item["seed"]) for item in attempts],
+            [
+                (f"selected-dev-{index:02d}", seed)
+                for index in range(12)
+                for seed in runner.SEEDS
+            ],
+        )
+        self.assertEqual(
+            (self.output / "dataset.json").read_bytes(), selected_dataset.read_bytes()
+        )
+        self.assertEqual((self.output / "prompt.txt").read_bytes(), prompt_bytes)
+        request = runner.load(self.output / "selected-dev-00-seed-13.request.json")
+        self.assertEqual(
+            request["body"]["messages"][0]["content"],
+            "Selected prompt.\nSecond line.\n",
+        )
+        manifest = runner.load(self.output / "manifest.json")
+        self.assertEqual(manifest["attempt_seeds"], runner.SEEDS)
+        self.assertEqual(manifest["development_seed_mode"], "all")
+        provenance = runner.load(self.output / "provenance.json")
+        self.assertEqual(provenance["selected_inputs"], manifest["selected_inputs"])
+        self.assertEqual(
+            manifest["selected_inputs"]["dataset"]["sha256"],
+            runner.digest(selected_dataset),
+        )
+        self.assertEqual(len(runner.load(self.output / "scenarios.json")), 12)
+
+    def test_evaluation_keeps_all_three_seeds_regardless_of_development_seed_mode(self):
+        dataset = runner.load(self.here / "scenarios.json")
+        dataset["freeze"] = {"status": "frozen"}
+        runner.save(self.here / "scenarios.json", dataset)
+        manifest = self.root / "freeze.json"
+        runner.freeze(manifest)
+        self.args.phase = "evaluate"
+        self.args.manifest = str(manifest)
+        self.args.monitor_status = "fake-monitor.json"
+        self.args.development_seeds = "single"
+        with (
+            mock.patch.object(
+                runner.subprocess, "run", side_effect=self.worker
+            ) as worker,
+            mock.patch.object(
+                runner, "monitor_status", return_value={"run_id": "monitor-1"}
+            ),
+        ):
+            self.assertEqual(runner.run(self.args), 0)
+        self.assertEqual(worker.call_count, 90)
+        summary, attempts = self.evidence()
+        self.assertEqual(
+            len({(item["scenario_id"], item["seed"]) for item in attempts}), 90
+        )
+        self.assertEqual({item["seed"] for item in attempts}, set(runner.SEEDS))
+        self.assertTrue(summary["qualification_passed"])
+
 
 class WorkerEvidenceTests(unittest.TestCase):
     def test_complete_response_bytes_are_preserved_without_rewriting(self):
@@ -542,6 +619,208 @@ class MonitorTests(unittest.TestCase):
             baseline, query_samples=25, healthy_samples=22, query_successes=22
         )
         self.assertTrue(self.call(status, baseline)["healthy"])
+
+
+class InputSelectionTests(unittest.TestCase):
+    """Use actual selected bytes and runtime hashes without model calls."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.here = self.root / "qualification"
+        self.here.mkdir()
+        self.variant_dir = self.here / "experiments"
+        self.variant_dir.mkdir()
+        base = {
+            "input": {
+                "anchor": {"temperature": 50, "pressure": 2, "water_level": 60},
+                "history": [],
+            },
+            "expectations": [
+                {
+                    "rule": "range",
+                    "sensor": "temperature",
+                    "from_s": 0,
+                    "to_s": 180,
+                    "min": 20,
+                    "max": 95,
+                }
+            ],
+        }
+        self.dataset = {
+            "freeze": {"status": "frozen"},
+            "scenarios": [dict(base, id=f"case-{index:02d}") for index in range(30)],
+            "development_examples": [dict(base, id="dev-one")],
+            "evaluation_seeds": list(runner.SEEDS),
+        }
+        runner.save(self.here / "scenarios.json", self.dataset)
+        (self.here / "prompt.txt").write_text("Original prompt.", encoding="utf-8")
+        self.selected_dataset = self.variant_dir / "selected.json"
+        self.selected_prompt = self.variant_dir / "selected.txt"
+        runner.save(self.selected_dataset, self.dataset)
+        self.selected_prompt.write_bytes(
+            b"\xef\xbb\xbfSelected prompt.\r\nSecond line.\r\n"
+        )
+        self.files = [
+            "qualification/run.py",
+            "qualification/contract.py",
+            "qualification/monitor_workload.py",
+            "qualification/scenarios.json",
+            "qualification/prompt.txt",
+        ]
+        for name in self.files[:3]:
+            (self.root / name).write_text(
+                "# Runtime fixture: " + name, encoding="utf-8"
+            )
+        for patcher in (
+            mock.patch.object(runner, "ROOT", self.root),
+            mock.patch.object(runner, "HERE", self.here),
+            mock.patch.object(runner, "FROZEN_FILES", self.files),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.manifest_path = self.root / "frozen.json"
+        self.args = SimpleNamespace(
+            phase="evaluate",
+            manifest=str(self.manifest_path),
+            dataset=str(self.selected_dataset),
+            prompt=str(self.selected_prompt),
+            development_seeds="single",
+            output=str(self.root / "output"),
+            url="http://unused",
+            model_dir="unused",
+            monitor_status="unused",
+        )
+
+    def freeze_selected(self):
+        runner.freeze(self.manifest_path, self.selected_dataset, self.selected_prompt)
+        return runner.load(self.manifest_path)
+
+    def assert_preflight_rejects(self, message):
+        with (
+            mock.patch.object(runner, "provenance") as provenance,
+            mock.patch.object(runner.subprocess, "run") as worker,
+            self.assertRaisesRegex(ValueError, message),
+        ):
+            runner.run(self.args)
+        provenance.assert_not_called()
+        worker.assert_not_called()
+        self.assertFalse(Path(self.args.output).exists())
+
+    def test_freeze_binds_actual_selected_paths_and_all_runtime_bytes(self):
+        manifest = self.freeze_selected()
+        selected = manifest["selected_inputs"]
+        self.assertEqual(
+            selected["dataset"]["path"], "qualification/experiments/selected.json"
+        )
+        self.assertEqual(
+            selected["prompt"]["path"], "qualification/experiments/selected.txt"
+        )
+        for kind, path in (
+            ("dataset", self.selected_dataset),
+            ("prompt", self.selected_prompt),
+        ):
+            self.assertEqual(selected[kind]["sha256"], runner.digest(path))
+            self.assertEqual(
+                manifest["files"][selected[kind]["path"]], runner.digest(path)
+            )
+        self.assertNotIn("qualification/scenarios.json", manifest["files"])
+        self.assertNotIn("qualification/prompt.txt", manifest["files"])
+        for name in self.files[:3]:
+            self.assertEqual(manifest["files"][name], runner.digest(self.root / name))
+
+    def test_default_freeze_keeps_legacy_input_paths_and_explicit_identity(self):
+        runner.freeze(self.manifest_path)
+        manifest = runner.load(self.manifest_path)
+        self.assertIn("qualification/scenarios.json", manifest["files"])
+        self.assertIn("qualification/prompt.txt", manifest["files"])
+        self.assertEqual(
+            manifest["selected_inputs"]["dataset"]["path"],
+            "qualification/scenarios.json",
+        )
+
+    def test_changed_selected_prompt_or_dataset_is_rejected_before_any_model_work(self):
+        for kind in ("prompt", "dataset"):
+            with self.subTest(kind=kind):
+                self.manifest_path.unlink(missing_ok=True)
+                self.freeze_selected()
+                path = (
+                    self.selected_prompt if kind == "prompt" else self.selected_dataset
+                )
+                original = path.read_bytes()
+                if kind == "prompt":
+                    path.write_bytes(original + b"Changed.")
+                else:
+                    changed = runner.load(path)
+                    changed["scenarios"][0]["input"]["context"] = "Changed input."
+                    runner.save(path, changed)
+                self.assert_preflight_rejects("frozen selection")
+                path.write_bytes(original)
+
+    def test_identical_bytes_at_a_different_selected_path_are_not_silently_substituted(
+        self,
+    ):
+        self.freeze_selected()
+        alternate = self.variant_dir / "same-content-different-path.txt"
+        alternate.write_bytes(self.selected_prompt.read_bytes())
+        self.args.prompt = str(alternate)
+        self.assert_preflight_rejects("frozen selection")
+
+    def test_runtime_code_change_is_rejected_even_when_inputs_are_unchanged(self):
+        self.freeze_selected()
+        (self.here / "contract.py").write_text("# Changed runtime", encoding="utf-8")
+        self.assert_preflight_rejects("Frozen files/settings changed")
+
+    def test_freeze_and_evaluation_require_the_selected_dataset_to_be_frozen(self):
+        self.dataset["freeze"]["status"] = "draft"
+        runner.save(self.selected_dataset, self.dataset)
+        with self.assertRaisesRegex(ValueError, "freeze.status"):
+            runner.freeze(
+                self.manifest_path, self.selected_dataset, self.selected_prompt
+            )
+        self.assertFalse(self.manifest_path.exists())
+        self.assert_preflight_rejects("freeze.status")
+
+    def test_selection_cannot_escape_the_read_only_worktree(self):
+        with tempfile.TemporaryDirectory() as outside:
+            prompt = Path(outside) / "outside.txt"
+            prompt.write_text("Outside prompt", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "inside the worktree"):
+                runner.selected_input_paths(self.selected_dataset, prompt)
+
+    def test_legacy_manifest_cannot_select_a_different_input(self):
+        runner.freeze(self.manifest_path)
+        manifest = runner.load(self.manifest_path)
+        manifest.pop("selected_inputs")
+        runner.save(self.manifest_path, manifest)
+        self.assert_preflight_rejects("legacy manifest")
+
+    def test_cli_forwards_selected_files_to_freeze(self):
+        with (
+            mock.patch.object(
+                runner.sys,
+                "argv",
+                [
+                    "qualification.run",
+                    "--freeze",
+                    "new-freeze.json",
+                    "--dataset",
+                    "qualification/experiments/selected.json",
+                    "--prompt",
+                    "qualification/experiments/selected.txt",
+                    "--development-seeds",
+                    "all",
+                ],
+            ),
+            mock.patch.object(runner, "freeze") as freeze,
+        ):
+            self.assertEqual(runner.main(), 0)
+        freeze.assert_called_once_with(
+            "new-freeze.json",
+            "qualification/experiments/selected.json",
+            "qualification/experiments/selected.txt",
+        )
 
 
 if __name__ == "__main__":

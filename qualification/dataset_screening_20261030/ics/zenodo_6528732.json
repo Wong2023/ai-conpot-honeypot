@@ -1,0 +1,85 @@
+{
+  "id": "6528732",
+  "metadata": {
+    "title": "Anytown dataset generated with DHALSIM",
+    "doi": "10.5281/zenodo.6528732",
+    "publication_date": "2022-05-08",
+    "description": "<p>Simulations of the Anytown water distribution system under normal operating conditions, non disruptive network anomalies, and disruptive network anomalies or attacks. These simulations were run using the DHALSIM simulator. The dataset includes two types of physical data: ground truth and SCADA information. In addition, the dataset includes captures of all network packets seen by the PLCs and SCADA server during the simulation. DHALSIM is a co-simulation environment for Water Distribution Systems that combines EPANET and MiniCPS to generate more realistic simulations of water distribution systems.</p>",
+    "access_right": "open",
+    "creators": [
+      {
+        "name": "Andr\u00e9s Murillo",
+        "affiliation": "Singapore University of Technology and Design"
+      },
+      {
+        "name": "Riccardo Taormina",
+        "affiliation": "Delft University of Technology"
+      },
+      {
+        "name": "Nils Ole Tippenhauer",
+        "affiliation": "CISPA Helmholtz Center for Information Security"
+      },
+      {
+        "name": "Davide Salaorni",
+        "affiliation": "Politecnico di Milano"
+      },
+      {
+        "name": "Robert van Dijk",
+        "affiliation": "Delft University of Technology"
+      },
+      {
+        "name": "Luc Jonker",
+        "affiliation": "Delft University of Technology"
+      },
+      {
+        "name": "Simcha Vos",
+        "affiliation": "Delft University of Technology"
+      },
+      {
+        "name": "Maarten Weyns",
+        "affiliation": "Delft University of Technology"
+      },
+      {
+        "name": "Stefano Galelli",
+        "affiliation": "Singapore University of Technology and Design"
+      }
+    ],
+    "keywords": [
+      "Smart Water networks",
+      "Water Distribution Systems",
+      "Digital Twin",
+      "Cyber Physical Systems"
+    ],
+    "version": "1.0.0",
+    "resource_type": {
+      "title": "Dataset",
+      "type": "dataset"
+    },
+    "license": {
+      "id": "cc-by-4.0"
+    },
+    "relations": {
+      "version": [
+        {
+          "index": 1,
+          "is_last": true,
+          "parent": {
+            "pid_type": "recid",
+            "pid_value": "6323247"
+          }
+        }
+      ]
+    }
+  },
+  "files": [
+    {
+      "id": "70f6cc2e-42c4-45b0-8d08-afedb21e899d",
+      "key": "anytown_dataset.zip",
+      "size": 900695948,
+      "checksum": "md5:423e2306f6552163c4a3fc5be1e23cd2",
+      "links": {
+        "self": "https://zenodo.org/api/records/6528732/files/anytown_dataset.zip/content"
+      }
+    }
+  ]
+}

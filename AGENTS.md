@@ -39,11 +39,11 @@ important is written down here. Update the "Session log" section after work.
 - Fork of `mushorg/conpot` (ICS honeypot) extended with an AI-driven
   physical process simulation of an industrial boiler.
 - Remote: https://github.com/Wong2023/ai-conpot-honeypot (origin)
-- Active 1.0 worktree: `C:\Users\minns\.codex\worktrees\conpot-1-api-release\Ai Honeypot`,
-  Windows host, PowerShell.
-- Ongoing 1.0 development branch: `conpot-1.0-test`, tracking
-  `origin/conpot-1.0-test`. Continue future 1.0 work here; the separate
-  `CONPOT-0.6-AI` line and local-model research are preserved.
+- Continue local-model development on `LocalLLM-conpot-1.0-test`. The shared
+  1.0 base is `conpot-1.0-test`. The separate Conpot 0.6 line is historical.
+- See `migration/LOCAL_LLM_HANDOFF.md` for model downloads, validation and
+  GPU evaluation. `drumboiler-joint-v1` is opt-in. Keep qualification
+  offline and separate from deployment.
 - Authoring language: all code comments, prompts and docs in English.
 
 ## Architecture (what this fork adds)
@@ -173,6 +173,587 @@ Raw HEX instead of the test script also works (standard Modbus/TCP on
 exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 
 ## Session log
+
+### 2026-11-07 - Conpot 1.0 local-model handoff
+- User authorized a new GitHub branch, LocalLLM-conpot-1.0-test, and explicitly
+  preserved all existing remote branches. Start from 7d6acfa (PR #14), retaining
+  the shutdown fix, current AUTO documentation and CI coverage, and add local
+  drum boiler source, the recorded test fixture and older qualification work.
+- Preserve the original CPU GGUF/NF4 evidence, a scoped hosted run record and
+  the corrected v2 train/validation ZIP. Follow migration/LOCAL_LLM_HANDOFF.md
+  to restore pinned downloads and begin separate GPU measurements.
+- Verified 302 focused Windows tests and 385 subtests, five coherent loopback
+  Modbus/S7/HMI checks with a recorded reply, six offline scorer tests, and
+  all 8,384 train plus 1,048 validation rows in the restored v2 archive.
+  The Unix-only CLI shutdown test and GPU inference were outside this run.
+- Keep final holdout, raw private evidence, credentials and thesis material
+  off GitHub. Publisher weights and machine environments are restored locally.
+  No model qualification, deployment or integration is implied by this handoff.
+
+### 2026-11-06 - Monitor testing chat through GGUF completion
+- Monitoring chat observed Inspect dropped ZIP file finish, verified the saved
+  GGUF report/audit, and relayed final results. User-directed NF4 stop/GGUF switch
+  was sent to the owning chat; no duplicate model process was launched here.
+- Final46attempts/0joint passes and8.53x matched-prompt speedup are documented
+  in the owning run below. Earlier3-6hour NF4 estimate was superseded by the
+  GGUF switch. Final report links and numerical limitations delivered to user.
+
+### 2026-11-06 - Finish GGUF numerical study and verify repeatable local launcher
+- Separate GGUF study completed under its predeclared contract-stop policy:
+  46of62maximum predictions,46JSON,43complete numeric,41contract-valid,
+  20four-reading passes,11command passes,0memory and0joint passes.16later
+  steps were unattempted after contract failures, not replaced or retried.
+- Individual16cases:13contract/7readings/4commands/0memory/0joint. Restricting
+  to14positive-duration validation cases:13contract,6readings,4commands,
+  0memory/joint; both additional zero-time probes violate continuity.
+- Ordinary rollout attempted8of22steps; missing previous_error memory stops
+  interval ending105s. Last accepted100s errors2.947741C/3.831673bar/
+  0.037322m3/4.128149kg/s. Spoof/recovery attempted22of24steps; same omission
+  stops interval ending585s. Separate300sseed, last accepted575s; errors
+  0.258108C/0.307614bar/0.125296m3/0.054532kg/s. No teacher resets or repair.
+- All35requested MANUAL command values retained within1e-7, checked directly
+  even when memory incomplete. All-MANUAL independent case still has0.520195m3
+  volume and7.413585kg/s flow errors. Within-reply valve residual7.159516kg/s;
+  all1048reference validation targets satisfy it to1.42e-13kg/s. Pressure-spoof
+  heat error27.853564MW; volume-spoof feed error49.705592kg/s.
+- Primary offline audit passes46records: frozen model/data/source hashes,
+  original-tokenizer parity, raw tokens/text, score and generated-history replay.
+  NF4 completed-evidence audit separately passes29records; user-stopped scope.
+  Two NF4 partial attempts remain separate. Final heldout untouched. Selection
+  was previously examined validation, not blind population accuracy; no base-only
+  ablation or proof of exact training-base/GGUF merge/export lineage.
+- GGUF resource-only amendment during independent stage capped only its native
+  server at3GiB resident using existing Windows paging. Before cap: sampled
+  evaluator+server peak4.635GiB, minimum available0.409GiB. After settling:
+  peak3.070GiB, minimum free1.185GiB.0GGUF resource-stopped predictions.
+  First-case prompt, generated IDs and response exactly match before/after cap.
+  Frozen math/weights/precision/gates and global memory settings unchanged.
+- Identical-prompt smoke27.486s vs NF4 numerical case234.371s (8.53x), output
+  lengths214vs213tokens. GGUF study median25.289s, range21.633-29.196s;
+  elapsed time is not a numerical gate. Separate reusable test-gguf.ps1 applies
+  cap from startup; verified repeat21.546s,3.067GiB peak,1.853GiB minimum free,
+  identical prompt/generated IDs/response/score.3auxiliary GGUF completed
+  checks are outside46study count; failed startup evidence also preserved.
+- Evidence data/drumboiler-local-20261106/numerical-checks-gguf-01 includes
+  NUMERICAL-REPORT.txt, raw requests/streams/records, audits and inspected PNGs.
+  GGUF-README.txt/test-gguf.ps1 repeat cases locally. Private thesis Page updated
+  with final measured scope, limits, sources and preserved prior topics.
+  Model processes exited; no other apps/services, Conpot/.env/defaults,
+  training, integration, deployment, commit, push or merge changed.
+
+### 2026-11-06 - Stop NF4 at user request and start separate GGUF checks
+- User redirected the active test to the publisher's GGUF. Stopped only the
+  verified task-owned NF4 worker; its residency helper exited automatically.
+  Preserved16independent+13completed ordinary rollout predictions and the
+  unfinished next reply. Combined completed-evidence audit passes29records;
+  the original resource partial and user-stop partial are separate evidence.
+  NF4 final scope is user-stopped, superseding the pending status below.
+- Downloaded AckerHHHH/honeypot-llama3B-drumboiler-GGUF at revision
+  3e9fb98effd8ef2f450b614350dc1e93650a7a0a, file2,019,373,600bytes, SHA256
+  5e9b06eb6db28fde47ec95e2c5d77e09e05754733ed4192accba1092450d522a;
+  published hash matches. Metadata:28layers,3.2B,Q4_K_M,BOS128000,EOS128001.
+  Exact export/merge lineage is absent; do not attribute numerical differences
+  solely to quantization or assume exact equivalence to the local NF4 weights.
+- Installed verified official llama.cpp b12110 Windows CPU archive within
+  ignored project data; no global install. Identical raw prompt/token IDs:
+  GGUF27.486s/214tokens versus original numerical case234.371s/213tokens,
+  measured8.53x wall-time speedup. Outputs differ; both fail numerical gates.
+  Earlier native29.240s response is identical after excluding API progress
+  placeholder tokens; both raw traces retained. Two earlier startup attempts
+  made zero predictions (local access denial, then insufficient free RAM).
+- Started fresh numerical-checks-gguf-01 with original62case plan and unchanged
+  numerical gates/generated-history policy,8CPUthreads,4096context,F16KV,
+  greedy raw prompts,one request,no time limit,512MiB memory guard. No NF4
+  state/results inserted; final heldout untouched. Results PENDING; frozen
+  GGUF backend/wrapper/source/data/model manifests must remain unchanged.
+- No training, Conpot integration/defaults, .env/service changes, commit or push.
+
+### 2026-11-06 - Start requested memory-bounded numerical evaluation
+- First completed paging-backed reply matches original case exactly: input,
+  prompt/token IDs, generated IDs, raw response and numeric scores identical.
+  input-output-parity.json records this. Ordinary rollout now carries generated
+  actual/commands/full memory; no reference resets. Full results still pending.
+- Resource-only amendment v2: governor now sizes cap from actual process RSS
+  plus available RAM minus1GiB reserve (512MiB floor,5GiB absolute ceiling),
+  allowing use of RAM as availability recovers. Old controller source/events
+  preserved, replaced only own helper; model continues unchanged. All policy
+  adjustments documented before first completed rollout reply; numeric inputs,
+  weights, precision, decoding and pass criteria remain unchanged.
+- Continuation resource-policy amendment (before first completed reply):
+  adaptive_model_residency.py adjusts only this model process up to2GiB
+  resident, targeting1GiB system-free reserve, with512MiB floor. Initial
+  decreasing-only cap underused newly available RAM. Policy/source SHA and
+  every adjustment recorded; original numerical source/weights/precision/gates
+  remain frozen. No global settings or unrelated processes changed.
+- Resource interruption: original run stopped safely during first rollout
+  reply (attempt17,28tokens) after free RAM<512MiB for3samples. All16individual
+  replies remain complete; interrupted reply is a resource failure, not numerical
+  model evidence. Offline audit passes17records/hashes/tokens/score/history.
+- Prepared numerical-checks-02-paged for the46untouched rollout steps. Original
+  model/backend/math unchanged; own-process Windows hard resident cap<=1GiB,
+  existing disk paging, dynamic reduction to512MiB if RAM pressure rises. No
+  global settings or other processes changed. Small cap/checksum probe passed.
+  First complete reply will be compared with saved original result.
+- Interim milestone:16individual cases completed,0joint numerical passes;
+  all14positive-duration cases contract-valid, both zero-time cases rejected
+  for instantaneous continuous-state changes. Generic sensor bands10/16,
+  command limits2/16, controller memory0/16. Sequential rollouts still running.
+- User explicitly prioritizes numerical checks over elapsed time, using available
+  RAM. Prepared/froze local numerical-checks-01:16individual validation/analytical
+  cases plus22ordinary and24spoof/recovery generated-history steps (up to62calls).
+  Reuses prior canonical case selection and sensor/control thresholds; previous
+  error tolerance0.001, integral tolerance per actuator, mode/time contract checks.
+- Offline single loaded NF4+adapter, float32 CPU,8threads,greedy,1024outputtokens,
+  4096context, no wall-time cutoff/latency acceptance gate. Startup5GiB free;
+  stop generation if available RAM<512MiB for3consecutive1s samples.
+- Six offline scorer/history tests pass, including all62reference replies,
+  manual/zero-time violations and malformed outputs. Validation CSV/JSONL parity
+  and selected controller targets checked; frozen source/data/model hashes saved.
+  Final holdout untouched. Raw prompts/replies/tokens/resources retained.
+- Each rollout seeds once, then carries generated actual/commands/full memory;
+  only external event schedule retained. Invalid output stops that sequence with
+  no teacher reset. Drift versus original teacher combines control/dynamics error.
+- Run started; results PENDING. No new training, configuration/deployment,
+  service changes, commit or push. Preserve frozen numerical_suite/backend files
+  during this run; software/scorer tests are not model qualification.
+
+### 2026-11-06 - Download base and prepare working CPU adapter setup
+- User authorized local base download/setup/testing. Ignored folder
+  data/drumboiler-local-20261106 contains all8base files,2,372,076,451bytes,
+  published Git/LFS hashes verified. Pinned declared Unsloth NF4 base at
+  406ad803b95ec6ea3e4242fab0e6b08147b025c8; actual training revision unknown.
+- Local system-site-packages venv adds PEFT0.21.2,bitsandbytes0.50.2,
+  Accelerate1.15.0, reuses host Python3.12.10/torch2.11.0/Transformers4.57.6.
+  No global package changes. Explicit fast tokenizer avoids TokenizersBackend
+  loader mismatch and token_type_ids; explicit CPU placement avoids PEFT's
+  automatic disk-offload selection. All392loaded adapter tensors match exactly.
+- Direct NF4 CPU inference works with float32 nonquantized parameters/arithmetic;
+  BF16 was extremely slow on exposed AVX2. Stopped only own initial slow test.
+  No merge/GGUF export. Original weights/configuration bytes preserved.
+- One greedy v2 validation smoke,episode116step0,completed with213tokens/EOS
+  and valid schema:245.198s,0.869tokens/s; peak process4.903GiB and minimum
+  available0.535GiB (exact measurements in SETUP-REPORT.txt/summary.json).
+  Fails existing numerical screen: heat error13.834791MW,temp0.374372C,
+  previous heat-error memory7.023402bar. Not qualified; no rollout/final holdout.
+- Reusable test-model.ps1/run_model.py save exact prompts/raw replies/resources/
+  source snapshots/metrics. Offline, one BOS, raw prompt, no truncation. Default
+  startup requires5GiB free;6GiB preferable. CPU latency exceeds15s target.
+  Setup attempts/evidence retained in runs; initial loader/logging issues fixed.
+- No application/.env changes, training, deployment, other-process termination,
+  commit/push/merge. Model exits after test. Findings saved to private thesis Page.
+
+### 2026-11-06 - Explain local adapter inference and evaluation requirements
+- Follow-up config reread confirms base_model_name_or_path is
+  unsloth/Llama-3.2-3B-unsloth-bnb-4bit; revision is null. Model identity
+  is known; exact training base revision remains unspecified. No download.
+- Read-only checks:15.43GiB total RAM,4.01GiB available,28.47GiB free on C.
+  PyTorch CUDA unavailable; current Python lacks PEFT/bitsandbytes; host PATH
+  has no Ollama/llama.cpp. Separate Docker runtime/GPU configuration not probed.
+- Proposed CPU route: teammate exports matching merged Q4_K_M GGUF, supplies
+  exact base revision/format/settings and reference validation predictions;
+  compare with higher precision/original outputs before judging quantized model.
+  Alternative local base+adapter loading needs base download/compatible tooling.
+- Preserve raw v2 prompt and BOS/EOS parity. Start validation smoke, score
+  commands/physics/controller memory, then generated-history spoof/recovery
+  rollouts, latency/RAM and final heldout evaluation after choices are frozen.
+  Previous4-6GB free serving allowance remains estimated;15s cadence unmeasured.
+- Advice only; no installs, inference, export or service changes. Setup findings
+  submitted to private thesis Page; no commit/push/deployment authorization.
+
+### 2026-11-06 - Extract and identify user-provided drum boiler ZIP
+- Extracted honeypot-llama3B-drumboiler.zip (92,769,118 bytes; SHA256
+  720c501358d1ca48b2ad64fc7e35cca4e55a71ba080553fea3f8bd3e926ca21b)
+  into ignored data/drumboiler-zip-inspection-20261106. Original ZIP retained.
+- Five files: LoRA safetensors weights, adapter config, tokenizer JSON/config,
+  template README. Weights/config/tokenizer files byte-match the pinned
+  5 November download; README differs (template metadata only).
+- Declared base unsloth/Llama-3.2-3B-unsloth-bnb-4bit, rank/alpha16;
+  header contains392float32 tensors. No full base, GGUF, training logs or
+  predictions included. inspection.json records hashes/comparison.
+- Static inspection only; no model execution, conversion, integration,
+  deployment, commit or push. This adds no new accuracy/qualification evidence.
+
+### 2026-11-05 - Estimate RAM for local drum model inference
+- Measured Windows-visible RAM15.43GiB total,2.02GiB available. For one4096-token
+  CPU inference context, estimate4-6GB free RAM for merged Q4_K_M GGUF,8-12GB
+  free for16-bit base+adapter. These are planning allowances, not measured model
+  peaks; original NF4/bitsandbytes training format is a separate loading path.
+- Official Ollama Llama3.2:3b Q4_K_M is2.0GB (size comparison, not our fine-tuned
+  weights). Declared architecture implies448MiB FP16 KV cache at4096tokens,
+  plus runtime buffers. Existing16GB-class machine should fit compact inference
+  after freeing memory; CPU speed/15s cadence and quantized accuracy untested.
+- Advice only; no export, model run, process termination or system changes.
+
+### 2026-11-05 - Download and inspect returned drum boiler LoRA adapter
+- User requested download/verification of AckerHHHH/honeypot-llama3B-drumboiler
+  and confirmed corrected v2 training. Downloaded all six files, 114,576,091bytes,
+  pinned revision17497bda50d9ed9acf7ad91d2f8156f6f5168b41; every published hash
+  matches. Evidence under data/drumboiler-model-verification-20261105 (ignored).
+- PEFT LoRA rank16/alpha16, 392float32 tensors/24,313,856parameters; every tensor
+  finite/nonzero, all A/B shapes match 28layers and seven target modules. Declared
+  base unsloth/Llama-3.2-3B-unsloth-bnb-4bit; exact training base revision absent.
+  Checked current base406ad803b95ec6ea3e4242fab0e6b08147b025c8, not assumed training
+  provenance. Uploaded tokenizer exactly matches that base's published hash.
+- All8,384train+1,048validation rows checked: raw prompt parity, target schema,
+  token-prefix continuity/roundtrip and context fit. Max prompt659tokens;
+  max prompt+completion+BOS/EOS878; zero context/output overflows. Current1.0
+  contract byte-matches handoff. Final heldout untouched. These are artifact
+  checks, not trained-output accuracy or proof of actual training preprocessing.
+- Found local Transformers4.57.6 AutoTokenizer rejects TokenizersBackend class.
+  Direct tokenizer and explicit PreTrainedTokenizerFast loading work; sample
+  IDs match. Preserved downloaded files and installed packages unchanged.
+- No full base/GGUF included; no inference performed (base absent, installed
+  torch reports no CUDA, initial available RAM2.35GB). Training logs/notebook,
+  base revision and predictions still missing; v2 provenance user-confirmed.
+  Findings saved to private thesis Page and local REPORT.md.
+  No model import/merge/conversion, runtime configuration/deployment, commit/push.
+
+### 2026-11-05 - Inventory before repository cleanup and incoming Llama testing
+- User reports teammate is training Llama on the latest delivered dataset and
+  plans to return the model for testing on this PC. Exact base/tokenizer,
+  training settings and progress are not yet recorded locally; training status
+  is user-reported. Corrected v2 handoff and separate holdout ZIP hashes match
+  their saved manifest. No new training or model evaluation performed here.
+- Current chat workspace remains the historical codex/local-model-startup
+  checkout. Active Conpot 1.0 source is in the conpot-1-api-release worktree,
+  on conpot-1.0-test; substantial modified and untracked source, including the
+  drum profile, remains there. Untracked files are not disposable cleanup data.
+  Seven Git working folders are registered; preserve research provenance and
+  pending implementation before any consolidation or archival.
+- Read-only Docker check succeeded after access escalation: no running
+  containers in the current Docker context. Historical project containers
+  remain stopped/created. This supersedes today's earlier inability to inspect
+  Docker, without implying any service was stopped by this inventory.
+- Both inspected local env files still select gpt-4o-mini without an explicit
+  drum profile. Prepared drum software and recorded-answer tests are distinct
+  from deployment and qualification of the incoming trained Llama.
+- Status explanation first, as requested; no cleanup, source/configuration
+  changes, service changes, commit, push or merge. Session memory updated.
+
+### 2026-11-05 - Correct configuration versus experiment distinction
+- User challenged ambiguous claims that the drum profile was currently deployed.
+  Local .env and active 1.0 .env.api specify gpt-4o-mini, with no explicit drum
+  profile setting. Docker engine was unreachable, so no live container confirmed.
+- GPT drum experiment explicitly selects drumboiler-joint-v1 and GPT-4.1, using
+  runs/gpt41-20261104-03/state.private.json, not factory_state.json.
+  drumboiler_state.json is the documented separate deployment path; do not
+  describe the prepared profile or completed experiment as a verified live service.
+
+### 2026-11-05 - Review latest testing outcome
+- Re-read the 4 November GPT-4.1 run REPORT.md and diagnostics.json for the
+  user: 78 valid JSON replies, 77 runtime accepted, zero full numerical passes;
+  all 62 protocol read groups coherent. Controller-memory errors and substantial
+  spoof/recovery drift remain the key observed failures. No new inference run.
+- This restates findings already saved to the thesis Page; no new model capability
+  claim. Corrected v2 dataset and future fine-tuned Llama require separate judgment.
+
+### 2026-11-04 - Test corrected drum profile with GPT-4.1; accuracy failed
+- User authorized hosted GPT-4.1 testing of the new Conpot1.0configuration.
+  Completed78calls, all gpt-4.1-2025-04-14:16canonical+16reference-informed
+  independent cases,22ordinary/manual rolloutsteps and24spoof/recovery steps.
+  Both generated-history sequences completed300simulated seconds. No teacher
+  resets between steps; all requests/replies/usage and frozen sources retained.
+- All78JSONschemas valid,77runtime-accepted,0/78passed all frozen numerical
+  criteria. Canonical/control/physics/memory passes2/6/0of16; informed2/8/0of16.
+  Ordinary rollout0/0/0of22; spoof/recovery9/2/0of24. Canonical all-MANUAL
+  rejection was wrong output mode memory. Every explicit MANUAL command retained.
+- Example informed reply reversed pressure error: target89.5090-reported94.8634
+  requires-5.3544, returned+5.3544. Final ordinary errors1.5886C/1.9450bar/
+  0.1658m3/0.6881kg/s; recovery10.8407C/7.0944bar/9.9666m3/11.3880kg/s.
+  Numeric acceptance is distinct from schema/range and protocol consistency.
+- All62real loopback Modbus/S7/HMI read groups coherent, maximum128.52ms.
+  Provider-worker p953.426s; actual97,439input+16,252outputtokens. Minimum RAM
+  1,316,085,760bytes; no provider retries/resource stop. Events applied through
+  store; separate smoke covers protocol writes. Existing services unchanged.
+- Evidence qualification/drumboiler_joint_v1/runs/gpt41-20261104-03 in research
+  workspace:REPORT.md,summary/audit/diagnostics,cases,rawrecords,source snapshots.
+  Offline audit passes78request/reply/score replays, hashes and generated history.
+  Prior run-02worker import failed before any OpenAI request; ledger preserved.
+  Correct launch:PYTHONPATH=research qualification dir, python -m
+  drumboiler_joint_v1.gpt41_validation; spawn_check validates without API calls.
+- Neither untrained GPT prompt qualifies; no conclusion about future fine-tuned
+  Llama weights. Use correctedv2corpus, then independently test returned and
+  exported weights. Thesis Page updated; no training/local inference/deployment,
+  default-profile change,commit,push or merge.
+
+### 2026-11-04 - Withdraw v1 drum dataset and deliver corrected v2
+- GPT-4.1 preflight found every one of 10,400 v1 adjacent pairs had inconsistent
+  previous_error memory. Per-row audits trusted supplied memory and missed the
+  defect. Earlier v1 sequence-qualification implications are superseded. User
+  was told immediately to pause teammate training and restart from the original
+  pretrained base with v2; no mixing or continuation of the defective corpus.
+- Generated OpenModelica1.27.1 C read current error for whole-array pre(error)
+  after assignment. Explicit scalar pre references restore intended previous
+  values. Preserved old source/build/runs/ZIPs; old artifact folder marked withdrawn.
+- Rebuilt into build-v2 and runs/v2. Regenerated80episodes/10,480rows, unchanged
+  64/8/8episode split and8,384/1,048/1,048row counts. Every row independently
+  checked; all10,400adjacent actual/command/full-memory pairs checked. Eight
+  pilot episodes and four solver refinements pass; largest endpoint difference
+  0.00005728 in sensor units. Same scenario-family and synthetic-accuracy limits.
+- All10,480transitions replayed through real1.0store with full input parity,
+  including MANUAL/AUTO/spoof/release. Fast replay exposed temporary Windows
+  atomic-save locks; only Windows5/32/33replacement errors retry, six attempts
+  with310ms total backoff. Permanent failures propagate and rollback remains.
+  31profile tests+14runner/sequence tests pass. Smoke5coherent network reads,
+  max107.03ms. Runtime seed/fixture now from corrected train episode100.
+- New artifacts/drumboiler-dataset-20261104-v2/drumboiler-training-handoff-v2.zip
+  SHA256 e3ab5004085f3b61204293a9a9a26556528cb1e8120818e5563e549726cf39fc.
+  Heldout archive separately retained. Extracted bundle verification passes.
+  Profile/wire identifier remains drumboiler-joint-v1; no schema change.
+- Correction evidence runs/correction-v2, runtime replay runs/v2/runtime-replay-03.
+  Two earlier replay attempts preserve observed checkpoint failures. Thesis Page
+  updated preserving prior topics. Hosted experiment continues separately;
+  no Llama training/local inference, deployment, commit, push or merge.
+
+### 2026-11-04 - Implement opt-in drum boiler and deliver initial training corpus
+- User authorized software adjustment and CSV dataset generation now; teammate
+  will fine-tune a fresh pretrained Llama base. Exact checkpoint/tokenizer/GPU
+  remain undecided. Training, model inference and deployment were not performed.
+- Added offline qualification/drumboiler_joint_v1 using pinned MSL4.0.0 and
+  OpenModelica1.27.1. Four actual/reported readings: drumC, bar, liquidm3, steamkg/s.
+  Three numeric controls: feedkg/s, heatMW, valvefraction; no cooling pump.
+  Sampled PI has explicit memory, anti-windup and bumpless MANUAL-to-AUTO.
+  Temperature spoofing is reporting-only; volume/pressure/flow drive AUTO.
+- Pilot:1,048 transitions in8episodes, independent controller replay plus4solver
+  refinements; maximum sensor endpoint difference below0.00005 in sensor units.
+  Export:80episodes,10,480rows;64/8/8group split gives8,384train/1,048validation/
+  1,048test. Warmup9,000s and variedconditioning600s excluded. Every exported row
+  passed schema/bounds/controller checks; CSV/JSONL roundtrip and no exact prompt
+  duplication verified. Initial corpus shares event-order family across splits;
+  5/10/15s windows and correlated trajectories do not prove broader generalization.
+- Active1.0 worktree now has opt-in AI_PLANT_PROFILE=drumboiler-joint-v1,
+  dedicated private state, shared Modbus/S7 maps, four-reading HMI, joint raw
+  Ollama adapter, bounded event catch-up and MANUAL/spoof/release preservation.
+  Defaults and running services unchanged; historical0.6 application untouched.
+  Docs: active1.0 migration/DRUMBOILER.md. Prior modified files snapshotted under
+  qualification/drumboiler_joint_v1/runs/software-before; unrelated edits retained.
+- Final offline regression:84tests+13subtests passed;28new tests included.
+  Real loopback Modbus/S7/HMI:5coherent read groups, manual/spoof/release/AUTO
+  checks,1recorded Modelica transition,0modelcalls;max combined read125.4ms.
+  Local wheel includes new modules and initial JSON; Black/whitespace checks pass.
+  Full Linux/Docker and returned-model/rollout/quantization qualification remain.
+- Handoff artifacts/drumboiler-dataset-20261104-v1/drumboiler-training-handoff.zip
+  includes train/validation CSV+JSONL, exact prompt/schema, checker, scorer and
+  instructions. Separate drumboiler-heldout-test.zip stays out of model selection.
+  Handoff verification/episode manifests and raw simulator evidence are local.
+  Saved substantive results to the private thesis Page. No commit/push/merge.
+
+### 2026-11-04 - Clarify v2 evidence versus GPT failure
+- User asked how v2 can be trusted when GPT-4.1 failed. Re-read saved package,
+  sequence, pilot, defect and GPT audit reports; both v2 ZIP hashes still match.
+  Separate controller replay covers10,480rows; continuity covers10,400pairs;
+  complete recorded-answer replay through Conpot covers10,480transitions;
+  four tighter-solver comparisons passed. No new simulation or inference.
+- Clarification: GPT-4.1 was not fine-tuned on the corpus, so its failed outputs
+  measure those prompted model runs, not whether reference labels are correct.
+  Dataset checks support consistency with the specified simulator/controller;
+  they do not prove real-plant calibration, unseen-case coverage, absence of all
+  shared-assumption bugs, or that Llama can learn the mapping.
+- Recommend a small training pilot and comparison of base/fine-tuned validation
+  outputs before a long run; preserve final holdout. This is advice, not training
+  authorization or a claim that a pilot has been run. Existing v2 archives,
+  application source and runtime configuration remain unchanged.
+
+### 2026-11-04 - Clarify engineering commentary versus numeric boiler training
+- Inspected delivered CSV/JSONL: simulation/control inputs include actual and
+  reported readings, overrides, modes, commands, setpoints, timing and controller
+  memory. Targets contain only commands, actual readings and controller_memory;
+  the prompt explicitly forbids explanations. No engineering-report examples or
+  attacker identity/intent labels are included. Scenarios are synthetic injections.
+- Example episode100 step22: actual temperature308.9347->308.9913C over15s while
+  reported temperature is forced62.7705C. A report can describe that evidence;
+  it must not imply the physical temperature fell or infer an attacker's intent.
+- Recommended a separate reporting task/call with checked event logs and
+  before/after state. The same Llama weights may support both tasks, but numeric
+  SFT does not qualify prose reporting. Consider additional verified report
+  examples and independent factual/format evaluations; keep episode splits aligned.
+- Current drum profile explicitly disables legacy AI session summaries; ordinary
+  event logging remains. Reporting integration/training changes are proposals,
+  not implemented. Dataset ZIPs and application source unchanged; findings saved
+  to the private thesis Page.
+
+### 2026-11-04 - Plan DrumBoiler adaptation and teammate dataset handoff
+- User requested a stepwise plan, with teammate training on her own computer
+  from a fresh Llama base rather than continuing the existing S7 adapter. Exact
+  base/revision/tokenizer and GPU/VRAM remain pre-training checks. No execution
+  approval was inferred from the planning request.
+- Saved a detailed 13-step plan to the private thesis Page: versioned 1.0
+  profile, four readings, numeric feedwater/heat/valve commands, reference AUTO
+  policies, spoof/manual selectors, explicit controller memory, event timing,
+  teacher qualification, protocol adaptation, generation, splits and handoff.
+- Proposed drum temperature via evaporator.T, pressure, liquid volume and steam
+  flow; AUTO feed->volume, heat->pressure, valve->flow. Temperature reporting-only
+  in this proposed profile. Controllers/gains/envelope require qualification.
+  Nominal15s sampled decisions and event-split intervals require matching teacher
+  timing; steam flow can jump at zero time, unlike continuous drum state.
+- Plan uses episode-family80/10/10 splits before windows, no repeat/prehistory
+  leakage,500-1000-example pipeline pilot before scaling, plain prompt/completion
+  JSONL for fresh-base portability, exact tokenizer/template parity and no
+  silent truncation. Final labels/rollouts retained separately from training.
+- Handoff specifies schema/prompt/policy, source/split/hash manifests, canonical
+  records, checks, training recipe and scoring tools. Teammate needs no Conpot
+  or Modelica merely to train; returns model/adapter, base identity, tokenizer,
+  settings, logs and predictions. Independent command, physics and generated-
+  state rollout evaluation precedes any integration/deployment decision.
+- Reused inspected pilot evidence:24 accepted simulations/12 numerical checks;
+  old fuel/valve schedules are not complete AUTO labels. Documentation only;
+  no simulator/code adaptation, data generation, training or service changes.
+
+### 2026-11-04 - Confirm proposed joint Llama control and simulation design
+- User described adapting DrumBoiler connections to Conpot and training Llama
+  for both actuator decisions and physical evolution. Clarified this is feasible
+  to investigate, not a demonstrated model capability or execution approval.
+- Existing pilot fuel/valve schedules are experimental inputs, not complete
+  AUTO policies. Define reference controller policies and matched manual/spoof/
+  release behavior before generating time-aligned command and actual-state
+  targets. Reported feedback drives control; actual state drives physics.
+- Conpot retains protocols, events, state, reporting overrides and authority
+  checks. Evaluate unseen control choices, trajectory errors and accumulated
+  rollout drift. Saved design clarification to thesis Page; documentation only.
+
+### 2026-11-04 - Clarify simulator and controller roles after fine tuning
+- Both roles can remain. Coded control plus Llama physical prediction is the
+  proposed first design; Llama doing both is also possible with matching command
+  and actual-state labels, AUTO/MANUAL, spoof/release, memory and timed events.
+  Fine-tuning on stock fuel/valve trajectories alone does not teach those attacks.
+- Rechecked replaceable SimulationRuntime backend and opt-in host AUTO. A stock
+  feedwater PI hidden in teacher data means the predictor includes controller
+  behavior; separate roles require effective feed action inputs and consistent
+  controller ownership/history. Existing cooling rules need boiler adaptation.
+- Modelica can remain the offline teacher/reference. Any future shadow or
+  fallback integration needs one authoritative state producer and synchronized
+  state. Saved sourced clarification to thesis Page; no code/model execution.
+
+### 2026-11-04 - Preserve attack architecture with a DrumBoiler profile
+- User clarified retaining sensor manipulation and AUTO/MANUAL interactions.
+  Existing actual/reported separation, timed events, manual authority, shared
+  state, cached protocol responses and logging are reusable. Changing sensor
+  and pump counts alone is insufficient: meanings, units, numeric heat/valve
+  commands, schemas, mappings and valid controller rules must match the boiler.
+- Stock feedwater PI reads actual evaporator volume directly and controls pump
+  mass flow internally. Spoof-driven AUTO and manual pump override require
+  adapted reference feedback/command connections and controller memory policy;
+  regenerate and qualify matching training/rollout data. Boiler mass/energy
+  physics can remain. Fuel/valve AUTO policies require separate definitions.
+- Recommended keeping architecture plus Modelica physics and adapting controls.
+  Report-only overrides affect physics only through a controller that uses them;
+  release reveals current actual state. Saved clarification to private thesis
+  Page; source review/documentation only, no implementation or model execution.
+
+### 2026-11-04 - Compare stock DrumBoiler and current pump profile for Llama
+- Recommended a separate Conpot 1.0 DrumBoiler profile for the first stock
+  Modelica-to-Llama experiment when existing pump interactions are negotiable.
+  Reuse fuel/steam-valve physics; align numeric controls, sensors, units, ranges,
+  model schema, protocol mappings and HMI. Internal Modelica components need not
+  each become an exposed Conpot component. Lower modeling effort/risk is an
+  engineering assessment, not measured training accuracy or implementation time.
+- Rechecked pinned source, wrapper and pilot: 24 accepted simulations and 12
+  numerical comparisons; mixed pressure 69.64-117.54 bar versus current 0-10 bar.
+  Stock feedwater PI is internal; cooling/feed bits are not interchangeable with
+  fuel/valve inputs. Drum temperature and steam-port temperature are distinct;
+  volume-to-percent needs a declared capacity, and level height needs geometry.
+- Keeping exact cooling/feed, AUTO/MANUAL and spoof/release interactions instead
+  requires a matching qualified reference. Prior advice to keep the current
+  interface remains conditional on that requirement. Retain history/controller
+  memory and evaluate fresh generated-state rollouts before integration.
+- Follow-up stock inventory: three sensor components (steam temperature,
+  pressure and mass flow), plus liquid volume exported directly by the drum;
+  four public readings total. One simplified feedwater pump, one furnace and
+  one steam valve; an internal PI controls feeding. No stock cooling pump.
+- Appended the sourced comparison to the private thesis Page. Explanation and
+  documentation only; no application changes, simulation, inference, training,
+  service changes, deployment, commit or push.
+
+### 2026-11-03 - Publish prompt and host AUTO pull request
+- User requested a PR for recent changes against conpot-1.0-test. Published PR14
+  https://github.com/Wong2023/ai-conpot-honeypot/pull/14 from
+  codex/conpot-prompt-host-auto; final head8e9af55fc08a2028fb4111578a85431ec11bd227.
+  Based on merged PR13 (4eb0a59); open, ready for review,29 files,2 commits.
+- Prepared a separate review worktree from the active1.0 source. All57 original
+  source snapshot hashes remain unchanged; primary0.6 application untouched.
+  Included prompt variants, host AUTO, qualification tooling, Windows fixes,
+  current docs and AGENTS context. Added new suites to CI.
+- Initial Linux CI found a pending-handler socket-close race, reproduced on
+  Windows and repaired in the PR. Pending originals are shut down immediately
+  but stay open until their handler starts; active Windows workers still close.
+  Moved the existing race regression to the portable concurrency suite, accepting
+  Linux EOF or Winsock WSAESHUTDOWN while rejecting invalid handles/timeouts.
+- Final Windows Python3.14.6:210 tests/36 subtests passed. Final Linux3.14.9
+  CI:682 tests/49 subtests passed,6 existing skips; all4 workflow runs green.
+  First-run FTP login reset did not recur in final CI; FTP source unchanged.
+  Black, PowerShell, lockfile and whitespace checks passed. PR body updated.
+- Private docs/thesis, credentials and runtime/model evidence excluded. DefaultA
+  preserved; G's previous79/80 result remains below qualification. No new model
+  inference, training, deployment or merge. Review worktree retained for the PR.
+
+### 2026-11-03 - Explain TOML and databus architecture
+- Follow-up traced pump writes: protocol -> facade -> PlantStore.apply ->
+  snapshot publication/logging -> acknowledgement; background inference follows.
+  Pump writes set MANUAL, persist timed events and wake the bounded worker.
+  Native non-boiler writes remain databus-backed. Thesis Page extended.
+- Reviewed active1.0 templates, databus, protocol overlays and PlantStore facade.
+  TOML configures identity, native memory and protocols; historical0.6 uses XML.
+  Databus supports stored/generated values and observers, not boiler dynamics.
+- AI boiler addresses use shared PlantStore; ai_plant_snapshot is a detached
+  databus publication, not the authoritative store. Native memory remains.
+  Saved clarification to private thesis Page. No runtime changes or model calls.
+
+### 2026-11-03 - Distinguish simulated targets from G movement limits
+- Extracted stock pilot fuel-up CSV endpoints at15/30/60s: pressure
+  91.357854/92.962212/95.770177bar from89.647829bar; volume
+  67.179784/67.243902/67.114248m3 from67m3. Matched center unchanged.
+  These fuel/valve effects do not calibrate current cooling/feed pumps.
+- Proposed retaining3sensors/2pumps for existing interactions and generating
+  endpoints from a matched reference at exact simulation durations. Fit guard
+  envelopes separately, allow supported steady state, and reconcile prompt,
+  labels and guards without clipping. Real accuracy requires calibration data.
+- Saved measured extraction and design to thesis Page. Read-only data/source
+  review plus documentation; no simulation execution, training or code changes.
+
+### 2026-11-03 - Define dataset criteria for the existing Llama
+- Re-read active1.0 request preparation, response validation and state guards.
+  F predicts actual sensors plus pump bits; G uses host AUTO and fixed effective
+  pump inputs to predict actual sensors only. G currently requires OpenAI at
+  response-format selection, so a G-trained Ollama model needs adapter work.
+- Proposed matching synthetic reference and separate MANUAL, AUTO/event,
+  spoof/release and autonomous episode families. Freeze label dynamics, units,
+  event boundaries and schema; split episode families before windowing and
+  verify exact tokenizer budget. Stock fuel/valve labels do not match this profile.
+- Runtime acceptance is not label truth: hosted G passed79/80 behavioral steps
+  with many predictions hitting continuity ceilings. Recommend G-shaped first
+  corpus if host-owned AUTO is acceptable. Saved sourced criteria to private
+  thesis Page. No dataset generation, model calls, training or application edits.
+
+### 2026-11-03 - Locate simulator and outline current-profile offline reference
+- Verified local OpenModelica runtime/omc/bin/omc.exe, pinned DrumBoiler.mo,
+  BoilerExperiment.mo and compiled runs/build/BoilerExperiment.exe under
+  qualification/modelica_boiler_20261030. Current wrapper feeds fuel/valve.
+- Current1.0 contract defines limits/directions and feedback semantics, but
+  lacks calibrated dynamics. Proposed a separate offline reference for current
+  cooling/feed controls, actual/reported measurements and timed AUTO/MANUAL
+  spoof/release cases. Exact legacy envelope needs a defined synthetic model
+  or physical calibration rather than direct reuse of stock high-pressure data.
+- Saved design and paths to private thesis findings; prior topics preserved.
+  Source review only, no simulator build, data generation or training.
+
+### 2026-11-03 - Explain DrumBoiler-to-Llama training and pump/sensor choices
+- Reviewed pinned Modelica connectors/pilot and active1.0 state, prompt/schema,
+  bounds and mapping. Native fuel MW/valve fraction -> actual pressure/volume
+  with internal reference PI requires a separate profile. Pilot69.64-117.54bar
+  exceeds current0-10bar; volume m3 is distinct from level percent, and T_S is
+  steam-port temperature. Export evaporator.T for optional actual drum temp.
+- To preserve pump attacks, extend and qualify the reference with controlled
+  heat removal and feedwater flow plus matched AUTO/MANUAL, hysteresis and
+  spoof/release feedback semantics. Log actual/reported/effective controls
+  separately. Exact legacy ranges require separate reference calibration.
+- Proposed fresh grouped episodes, consistent event/elapsed-time windows,
+  conversational JSONL actual-state targets and supervised LoRA from compatible
+  trainable base/adapter. Exact S7 base revision/GGUF equivalence unverified.
+  Validate with generated-history rollouts and control/spoof cases. Eventual1.0
+  integration aligns schema, state profile, timing, guards, maps and HMI.
+- Appended sourced design clarification to private thesis findings and verified
+  prior blocks preserved. Source review/planning only; no training, inference,
+  simulation, application or service changes.
 
 ### 2026-11-03 - Repair shutdown race exposed by PR CI
 - First Linux CI at a130913 passed680 tests/49 subtests but failed the accepted
@@ -372,6 +953,309 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   valve data still needs a matched cooling/feed/spoof/recovery reference before
   Llama training; fine-tuning is not an accuracy guarantee.
 
+### 2026-11-02 - Diagnose prompt-study failures before further tuning
+- Re-read hosted raw predictions: D left AUTO cooling OFF at80C/target70C,
+  held actual80C under15sMANUAL cooling, copied level68->94 at zero duration,
+  and warmed84->89 despite cooling ON until an OFF event exactly at15s.
+  These are prediction errors; actual/reported storage separation exists.
+- D held all actual values unchanged in9/15 evaluated development calls;
+  temperature-direction failures12/15. Four teaching examples all use dt0:
+  insufficient coverage of evolving dynamics, not proof of a causal effect.
+  Direction/bounds do not define calibrated numerical trajectories; missing
+  dynamics do not excuse the independently explicit controller/timing errors.
+- Proposed controller-only and fixed-MANUAL-process diagnostics, semantic input
+  names, deterministic event/time bookkeeping, checked positive-duration examples
+  and a stronger hosted-model comparison before further fine-tuning. Optional
+  coded PLC logic would leave physical evolution learned; not implemented.
+  Current Modelica data has a different contract and cannot be inserted directly.
+- Clarified D6/56 includes35 skipped steps after rejection:6/21 evaluated calls
+  passed. No new inference/training/application change; sourced diagnosis and
+  limitations saved to canonical private thesis Page, preserving prior topics.
+- Deeper source/evidence audit found no context overflow, refusal, truncation or
+  schema-path cause: representative D inputs used about1.43k locally counted
+  tokens, completed normally and were schema valid. D taught temperature but not
+  level override separation and all examples shared one state with zero duration;
+  it then preserved forced temperature but copied forced level in both repeats.
+- Two rubric limitations should be corrected before another paid comparison:
+  some development final-pump labels assume an unspecified15s evaporation path,
+  and pressure-only invariance requires exact equality across separate generative
+  calls. Neither reverses the result because repeated zero-time state copies,
+  explicit controller/MANUAL errors, unchanged wrong-direction evolution and an
+  end-time causality failure independently disqualify the candidate. No fixes or
+  new model calls were made in this read-only audit.
+
+### 2026-11-02 - Draft prompt tuning for API and local Llama failures
+- Reviewed frozen31Oct raw requests/results, current1.0 prompt/state guards and
+  comparison renderer. Both models passed3/20planned steps; low-temperature
+  override copied into actual40C/API and39C/Llama despite implemented separation.
+- Proposed shared ordered prompt clarifies pre-event snapshots, prior pump
+  outputs versus AUTO decisions, event timing, override effects, hysteresis and
+  final controller evaluation. Adds existing duration-scaled continuity bounds
+  missing from the old prompt; these remain synthetic limits, not physical laws.
+- Proposed separate ablations for prompt, examples and provider JSON schema.
+  Existing temperature0 and verified Llama template are not established causes.
+  Pinned counter supports only system/user; embed examples in system initially
+  or update renderer/counting together. Longer prompts must not silently alter
+  compared history/event horizons under the3072input-token budget.
+- Saved full candidate and sourced evaluation plan to canonical private thesis
+  Page. Old20steps become regression/development evidence; fresh held-out cases
+  and autonomous rollouts needed. Prompt efficacy and numerical fidelity remain
+  unmeasured. No provider calls, training, application/service changes, commit,
+  push or deployment; existing Modelica resource hold unchanged.
+
+### 2026-11-02 - Disable ELK automatic restart for training RAM request
+- User explicitly requested disabling ELK for both deployments to free RAM.
+  Docker inventory found the shared Original/AI ELK and separate migration ELK
+  already exited; no Docker containers were running. Qualification/test ELK
+  and T-Pot ELK were also exited and were left unchanged.
+- Issued stop for the six named shared/migration ELK containers and changed
+  shared conpot-elasticsearch/conpot-logstash/conpot-kibana restart policies
+  from unless-stopped to no. Migration ELK was already restart=no. Verified
+  all six exited/no afterward. Volumes/indexed data/Compose files preserved;
+  no honeypot, unrelated application, Docker Desktop or WSL shutdown performed.
+- Available RAM afterward1.962GiB remains below the approved6GiB gate; no
+  training resumed. ELK was already inactive, so no ELK RAM saving is claimed.
+  Private action evidence: data/modelica-subnet-v1/run-20261102-offline-02/
+  elk_memory_action_20261102.json. Resource-preflight hold remains in force.
+
+### 2026-11-02 - Implement Modelica SUBNET offline qualification; RAM gate held
+- User explicitly authorized the fixed offline plan and bounded execution: warm
+  fuel320/360/400MW and valve0.8/0.9/1 to pressure/volume, internal reference PI,
+  dt2s/history300, CPU2threads/one worker,2hdevelopment plus3sequential2hseeds.
+  This applies to the new experiment; old InTaSet work and Conpot integration,
+  Llama training, deployment/merge remain outside scope.
+- Added separate qualification/modelica_subnet_v1:112deterministic episode specs,
+  strict pinned-source/nominal-refined/cadence audits, fit-only normalization and
+  grouped windows, fresh incremental4state/2x64SUBNET, guarded staged training,
+  causal persistence/ridgeARX, autonomous/paired/recovery/forecast gates, saved
+  predictions with independent audit, plotting, gated ONNX+JSON restart/timing/
+  endurance verification, CLI and README. No Conpot application code was edited.
+- Final pinned-environment software suite:74passed,4legacyONNXdeprecationwarnings;
+  all21Python files Black-clean. Includes synthetic ONNX inference/restart and
+  forward/backward fixtures, no real boiler-model fitting or inference. Added
+  exclusive runner lock, fixed-recipe interim quality failure handling and final
+  code/config/norm/baseline/data/checkpoint identity checks.
+- Actual preparation verified4,332MSLsource files and pinned compiler/wrapper/
+  nativebinary/XML/Jacobian/policy/auditor;5deepSIblobs and CPUruntime verified.
+  Distribution metadata torch2.11.0 versus actual2.11.0+cpu required checking
+  the actual build/noCUDA rather than a mismatched label. Initial setup failure
+  retained in ignored data/modelica-subnet-v1/run-20261102-offline-01.
+- Current run data/modelica-subnet-v1/run-20261102-offline-02 is INCOMPLETE at
+  resource_preflight: observed2.288GiB available RAM versus required6GiB. No new
+  simulator subprocess, profiling/fitting/capacity run, confirmation seed, final
+  test or qualified model/export produced. Later sample2.559GiB still below gate.
+  No unrelated process/service was stopped; resource limits were not weakened.
+- Source/config/schedules/environment, preflight/status, before/after preservation,
+  JUnit and software_validation evidence saved in that ignored run.608existing
+  application/historical-evidence files verified unchanged; private thesis data
+  and runtime artifacts remain Git-ignored. No package installation, LLM request,
+  Conpot state/service change, commit, push, merge or deployment.
+- After RAM is available, authorized work can resume with the pinned CPU Python:
+  -m qualification.modelica_subnet_v1.run --run-dir
+  data/modelica-subnet-v1/run-20261102-offline-02 --resume.
+  Only prepared/initial-preflight-stopped unchanged runs are resumable. Training
+  and Modelica accuracy remain unmeasured. Saved accurate implementation/status
+  findings to canonical private thesis Page, preserving prior topics.
+
+### 2026-11-02 - Clarify JSON persistence versus numerical model interface
+- User asked whether adopting SUBNET requires abandoning factory_state.json.
+  Verified current1.0 STATE_FILE_PATH still defaults to /data/factory_state.json
+  and PlantStore.save uses atomic JSON replacement. JSON remains suitable for
+  runtime checkpoints regardless of token-based versus numerical inference.
+- Proposed adaptation retains a versioned JSON checkpoint with updated process
+  fields, latent memory, model identity, controls and time. Learned weights stay
+  in a separate model artifact. Array/order/normalization conversion at inference
+  and offline Modelica CSV import are distinct pipeline tasks. Old plant-state
+  contents are not directly interchangeable with a changed process contract.
+- No application/service changes. Existing canonical thesis implementation topic
+  already covers this distinction; no duplicate Page entry added.
+
+### 2026-11-02 - Clarify implemented sensor and plant separation
+- User corrected the failure recap: actual process state and reported sensor
+  overrides are already decoupled. Verified PR13 is merged into conpot-1.0-test
+  (merge4eb0a5915cc94eddd56b176ee8409fc060b1dc73,1November). Sensor writes change
+  overrides, not actual state; tests cover override/release, cross-protocol
+  reported readings and rejection of model-generated spoof-like state jumps.
+- Historical31Oct examples concern incorrect backend predictions despite
+  separated inputs, not a missing storage/command separation. Final merged
+  continuity guards reject the demonstrated large jumps; this does not prove
+  corrected model dynamics. PR records no fresh live guarded-model evaluation.
+- Corrected canonical thesis findings in place to distinguish implemented
+  separation from historical model-quality failure. Read-only source/GitHub
+  verification and documentation only; no application changes or model calls.
+
+### 2026-11-02 - Visualize the Conpot 1.0 architecture
+- User requested an architecture visualization. Verified the separate 1.0
+  prototype source and Compose configuration, then diagrammed shared actual/
+  reported state, cached Modbus/S7 reads, accepted writes, independent scheduler,
+  selected OpenAI/Ollama backend, validation/guarded commit, persistence, HMI
+  and optional ELK observability. Other protocol services are not all connected
+  to the learned plant.
+- Current 1.0 model-owned evolution is distinct from the historical 0.6
+  Python physics loop described in the older Architecture section above.
+  Modelica episode generation, qualification and a SUBNET adapter remain a
+  proposed offline-to-runtime path; the adapter is not implemented.
+- Visualization/documentation only; no model calls, training, simulations,
+  application/service changes, integration, commit, push or deployment.
+- Follow-up source audit confirmed the main runtime arrows. Clarifications:
+  failures hold actual sensor evolution while valid commands/overrides and
+  status may still change; shared source does not imply identical encoding
+  (Modbus integer rounding versus S7 REAL/HMI floats); session summaries use
+  a separate background model worker and are recorded by the logger.
+  Subsequent offline SUBNET tooling is implemented but resource-preflight-held;
+  no qualified model or Conpot numerical backend has been produced. The diagram
+  describes implemented structure, not a verified currently running deployment.
+
+### 2026-11-02 - Identify Modelica SUBNET software changes before training
+- User requested the software modifications needed for a trained Modelica model
+  to work in Conpot. Read-only inspection covered the old offline training tools
+  and current1.0 backend/state/protocol/HMI contracts; all changes remain proposed.
+- Freeze physical signals, units, order, controller responsibility, control
+  coverage, timing and initialization before training. Address mapping may follow;
+  altered physical semantics are not a post-training mapping-only change.
+- Old InTaSet loaders/models hard-code one input, workbook identity and0.1s.
+  Proposed separate Modelica episode pipeline uses two controls, pressure/volume,
+  new fit-only normalization, grouped splits and qualified cadence/history/unrolls.
+  Reference internal PI does not train current cooling/feed AUTO/MANUAL or spoofed
+  feedback effects; those require reference inputs/interventions before training.
+- Current1.0 plant_models.py validator requires3sensors+2pump outputs; make_backend
+  selects OpenAI/Ollama only. A numerical adapter and qualified schema are needed.
+  plant_simulation.py has backend_state but commit never saves returned latent
+  state; future SUBNET must atomically persist it with readings/time/model identity.
+  Fixed-step training also requires new event/grid/catch-up policy, not just a
+  scheduler env change from present15s/min5s variable-duration requests.
+- Bounds/map/UI need coordinated changes: current pressure0..10bar conflicts with
+  Modelica warm~70..118bar; Modbus rounds readings to whole integers; HMI gauge/
+  alarm thresholds and old formula/jitter text are stale for the new process.
+  Preserve shared cached snapshots, override isolation and newer-write protection.
+- Proposed qualified encoder/step+manifest bundle, CPU runtime dependency and
+  PyTorch/export/container parity checks; verify target Python3.14 compatibility.
+  OpenModelica remains offline only. No new installations, training, inference,
+  simulations, application/service edits, commits, pushes or deployment. Saved
+  sourced details to canonical thesis Page with earlier topics preserved.
+
+### 2026-11-02 - Diagnose latest local and API process failures
+- Reviewed the frozen31Oct Conpot1.0 model-owned process comparison and raw
+  provider cases. Hosted gpt-4o-mini and local s7-honeypot-v2 each passed3/20
+  planned behavioral steps,1/12 independent cases and0/2 complete rollouts.
+  API20/20 outputs were complete/in-range versus local16/18; two later local
+  normal-rollout calls were skipped after invalid output. Median backend
+  latency2.660s/API and5.300s/local; no timeout/retry or context overflow.
+- Concrete shared failure: true80C with measured40C override became true40C
+  (API) or39C(local). Reporting-only pressure override also became actual
+  pressure; AUTO rules and direction/continuity criteria failed despite being
+  explicit in the prompt. This is synthetic-contract failure, not a measured
+  Modelica/real-boiler error. Earlier Gemini503/timeout smoke is separate.
+- Candidate training mismatch: local generate_dataset.py uses flat sensor/
+  comment outputs, fixed pump inputs and forced-temperature-as-state examples;
+  newest contract separates actual/measurement state and adds AUTO/MANUAL
+  decisions. Exact use of that generator in published tuning remains unverified;
+  no causal attribution to tuning, quantization, model size or prompt isolated.
+- Proposed improvements: matched numerical reference/intervention episodes,
+  clearer effective controls/state contract, task-matched Llama continuation
+  and fresh SUBNET qualification, optional coded PLC logic without plant
+  equations, schema completeness and generated-history/long-rollout evaluation.
+  Neither model family is a measured winner; GPU speed does not prove accuracy.
+- Final runtime guards reject/hold rather than repair; offline replay cannot
+  get either rollout past its first step. No fresh live guarded evaluation.
+  Saved sourced diagnosis to canonical private thesis findings Page, preserving
+  all196 preceding blocks by hash. Read-only evidence review plus documentation:
+  no inference, training, simulation, application/service change, commit, push
+  or deployment.
+
+### 2026-11-02 - Recommend one training route and define integration success
+- User will not train SUBNET and Llama simultaneously and requested a first-model
+  recommendation, judging criteria and the meaning of a successful AI connection.
+  Recommended fresh Modelica/SUBNET first for numerical trajectory learning,
+  existing CPU tooling and a more direct diagnostic path. This is advice, not
+  a user-confirmed model choice or measured superiority over fine-tuned Llama.
+- Criteria prioritize autonomous accuracy, control effects/controller memory,
+  long-run stability, causal timing, coverage, compute feasibility and operational
+  reliability. InTaSet's six failures remain genuine; October31 Llama3/20 is a
+  separate qualitative task and cannot be ranked against the tank RMSE values.
+- Re-read existing qualification proposal: NRMSE<=0.30, RMSE<=2bar/0.5m3,
+  forecast RMSE<=0.8*persistence at60/180/600s, linear-baseline comparison,
+  matched transients, autonomous2h episodes and proposed CPU p99<50ms/max<200ms.
+  These remain proposed project gates with calibration items to freeze before
+  final tests, not passed results or universal accuracy requirements.
+- Defined future Conpot1.0 success as numerical-backend-owned scheduled shared
+  state, applied supported controls, consistent Modbus/S7/HMI snapshots, cached
+  nonblocking reads, preserved new commands, actual/reported-state separation,
+  latent-state restart and visible failure/sample age. A held state after model
+  failure is degraded service, not successful ongoing AI process evolution.
+  Altered sensor feedback affecting the reference PI needs separate qualification.
+- First suggested scope remains warm fuel/valve to pressure/volume. Current1.0
+  already has model-owned evolution; SUBNET would adapt/replace that backend,
+  not continue historical0.6 physics/jitter development. Training and integration
+  remain separate stages; no model/API calls, simulation, training, services or
+  application changes, commit, push or deployment. Sourced recommendation saved
+  to canonical private thesis Page with previous topics preserved.
+
+### 2026-11-02 - Recheck Modelica/SUBNET and continuing existing Llama tuning
+- User requests equal consideration of SUBNET and Llama, a new Modelica-based
+  SUBNET experiment after the failed InTaSet recipe, local CPU for SUBNET and
+  possible GPU access for Llama. This supersedes the prior CPU-only exclusion
+  of Llama and SUBNET-first model priority for this comparison. Plant persona,
+  controller arrangement and sensor count remain flexible.
+- Fresh saved-data audit: all24 Modelica CSV/domain/schedule/hash/solver-record
+  checks and12 numerical comparisons pass;435618 raw rows. Recomputed original
+  InTaSet predictions reproduce NRMSE0.830330/1.166011 and all four failed
+  persistence-ratio gates; source NPZ hashes match. No new simulation or model
+  inference. Failed recipe does not establish universal SUBNET failure.
+- Public HF metadata and small configs at locked S7-v2 revision0ba41ff8 verified:
+  adapter_model.safetensors exists (97307544bytes; LFS SHA256
+  f6532beeccacf60cd509c95ac02aed220276dd84bc4a9fffa6133f33485e635b).
+  LoRA rank16/alpha16, seven attention/MLP target modules; base reference is
+  unsloth/Llama-3.2-3B-Instruct-unsloth-bnb-4bit. Existing tuning has a plausible
+  continuation route via this adapter, without training from the GGUF or
+  abandoning it when fetching the required base. No optimizer checkpoint listed.
+- Verification is metadata/config only: base revision is unspecified; no model
+  reload, tensor-value/hash check or adapter/GGUF equivalence proof. Header-only
+  weight request failed on redirected CDN DNS. No complete weights downloaded.
+- Proposed equal comparison uses fresh grouped Modelica episodes with identical
+  controls, outputs, timing and model-visible information; start with fuel/valve
+  to pressure/volume and assess memory, control response, drift, baselines and
+  latency. Fresh SUBNET weights and fitting-only normalization suit the changed
+  process/interface; do not resume tank weights. Continued S7 LoRA versus a new
+  LoRA on the same base is a proposed development comparison, not proven transfer.
+- Private reproduction and JSON: docs/thesis/MODEL_SELECTION_20261102/. Results
+  saved to canonical thesis Page with earlier topics preserved. Assessment only:
+  no training started, app/service changes, integration, commit, push or deploy.
+
+### 2026-11-02 - Reopen dataset/model choice: clarify scope first
+- User requested a fresh comparison of the previously discussed datasets and
+  SUBNET/Llama training options before finalizing a dataset/model pairing.
+  Plant persona, controller arrangement and sensor count are flexible; mapping
+  can follow selection. Main stated direction is improving a learned plant
+  simulator through SUBNET training or continued training.
+- Initial response restates the objective and asks about SUBNET/Llama priority,
+  willingness to train fresh weights, and available training compute. No new
+  dataset/model verdict, experiment, training or application change authorized
+  or performed in this clarification step.
+
+### 2026-11-02 - Explain existing Llama artifact and training provenance
+- Rechecked local model documentation, generator and saved pinned HF inspection.
+  Existing artifact is Llama3.2 3B Instruct Q4_K_M GGUF, served as s7-honeypot-v2;
+  prior adapter inspection identifies Unsloth 4bit base, LoRA rank16/alpha16.
+- Local generator supplies1000 synthetic boiler instruction examples. Exact use
+  of these files in the published training run remains unverified; no epochs,
+  optimizer, learning rate, hardware or training-loss claims established.
+- Public HF reread failed (web access error/host DNS); explanation relies on
+  pinned prior evidence and local source. No training, inference or service edits.
+
+### 2026-11-02 - Static audit of Conpot 1.0 AI engineering
+- Inspected current1.0 source read-only: model adapters, transition store,
+  scheduling, controller guards and SOC prompts. Actual/reported state separation,
+  chronological events and cached reads confirmed; no deployed state inferred.
+- Identified qualitative dynamics underspecification, prompt/continuity mismatch,
+  missing deadband-retention enforcement and SOC map/fallback/event-selection gaps.
+  Proposed versioned contracts and separately qualified learned dynamics/controller
+  timing; no application edits, model calls, training or service actions performed.
+- Exact prompt/function excerpts and source hashes saved in ignored
+  docs/thesis/AI_ENGINEERING_AUDIT_20261102.txt. Page append initially rejected
+  placement guard; preserving prior Page contents while checking current state.
+- Canonical thesis Page append succeeded after refreshing current placement; prior topics preserved. Findings remain proposals, with no application fixes applied.
+
 ### 2026-11-02 - Repair observed process failures with OpenAI prompt only
 - User explicitly stopped provider/model comparison and local-model execution.
   Added opt-in prompt variant E plus a hosted-only runner fixed to gpt-4o-mini;
@@ -447,6 +1331,26 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   must not be reused/reset. Existing SUBNET hold remains unchanged.
 
 
+### 2026-11-01 - Prepare recent Conpot 1.0 changes for team PR
+- User authorized a PR targeting the existing conpot-1.0-test branch. Remote
+  target verified at db87af3; prior PR12 is already merged. Found36 Git-visible
+  prototype source/config/test/doc changes in the separate1.0 checkout and
+  copied them into an isolated review clone under ignored data/pr-process-20261101.
+  Review branch:codex/ai-owned-process-review. Original1.0 checkout and its
+  uncommitted changes remain intact; primary0.6 application code is unchanged.
+- Fresh offline regression:583tests/49subtests passed,11skips,8deselections;
+  separate Windows startup/Compose/privacy/source-promotion suite49passed.
+  Black21Python files, PowerShell syntax and whitespace checks passed. Two
+  external-network tests omitted; three upstream remote tests remain disabled;
+  Windows-only and Compose/privacy coverage ran on the host.
+- Review explicitly identifies experimental model-owned dynamics and both
+  candidates'3/20behavioral result. No new model calls, training, deployment,
+  merge or Original application changes. Private data/docs/thesis and credentials
+  excluded; implementation context included with the review source.
+- Published commit fe4181e23f8d5d598db63821c6509989c9cd4c77 and opened ready-for-review
+  PR13 https://github.com/Wong2023/ai-conpot-honeypot/pull/13 against
+  conpot-1.0-test. GitHub confirmed36changed files,1commit,open/unmerged.
+
 ### 2026-11-01 - Package AI process improvements for team review
 - User authorized a PR for the recent improvements targeting conpot-1.0-test.
   Prepared codex/ai-owned-process-review from target db87af3 in an isolated
@@ -465,6 +1369,15 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
   evaluated models remain unqualified (3/20 planned behavioral cases each);
   final guards have no new live model evaluation. No new inference, training,
   application deployment, branch merge or Original source change was performed.
+
+### 2026-10-31 - Host memory inspection
+- Read-only host process and service snapshot for user troubleshooting. No
+  processes, services, startup settings or containers were changed.
+
+### 2026-10-31 - Docker container inventory
+- Read-only Docker inventory found all containers stopped or created, including
+  the primary aihoneypot stack, Conpot 1.0 migration/API and qualification
+  stacks, and separate T-Pot and school IoT stacks. No containers were changed.
 
 ### 2026-10-31 - AI-owned boiler prototype, matched comparison and shutdown
 - User explicitly authorized this prototype in the existing Conpot1.0
@@ -512,6 +1425,217 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 - Saved measured findings to the canonical private thesis Page; readback verified
   all161prior blocks unchanged and10new dated-topic blocks present. No private
   thesis/runtime evidence was staged or committed.
+
+### 2026-10-30 - Prompt-only model portability and Beelzebub SSH research
+- Inspected official beelzebub-labs/beelzebub at pinned main commit
+  df6de36a087c867f7cce90a0d125351bd47b3343 using GitHub connector.
+  Current implementation is internal/plugins/llm-integration.go, not old path.
+- SSH Go front end routes matching commands to LLMHoneypot; prompt contains
+  Ubuntu-terminal instruction, initial example, message history and current
+  command. Existing model is called without requiring fine-tuning. Providers
+  explicitly OpenAI/Ollama with host override; optional validation/rate limits.
+  History key is sourceIP+username, with60min idle expiry, not verified OS state.
+- Transferable pattern: protocol scaffold + state/context + provider adapter +
+  generated response/validation. Conpot1.0 still needs one clock-driven shared
+  numerical state, accepted controls, stale-result handling and cached replies.
+  Prompt portability does not establish equivalent model/provider accuracy.
+- Proposed prompt-only cloud baseline on matched Modelica controls/rollouts,
+  with optional fit-only examples, before Llama tuning investment. This does
+  not replace selected SUBNET route or authorize model calls. Equations written
+  into a prompt move the physical specification into text; qualitative behavior
+  alone leaves dynamics unspecified. Prior local39/90 synthetic prompt result
+  is not proof that every model/prompt fails or a Modelica fidelity benchmark.
+- Saved sourced findings to canonical thesis Page; all151prior blocks preserved
+  by hash. No inference, paid API/model calls, training, installation, traffic,
+  or Conpot0.6/1.0 application/service changes; source research/docs only.
+
+### 2026-10-30 - Verified old 0.6 checkout remains preserved
+- Read-only local Git/worktree check: primary checkout remains on
+  codex/local-model-startup atc860b98, preserving the0.6 source. Separate1.0
+  release checkout is conpot-1-api-release at46c7953 on its matching branch.
+  The older isolated migration checkout also remains on codex/conpot-1-api.
+- Migration did not replace/delete the primary0.6 checkout. Confirmed local
+  preservation only; no remote branch refresh, switch, deletion or service action.
+  Future application development remains1.0-only under the user's instruction.
+
+### 2026-10-30 - User confirmed Conpot 1.0 only for future development
+- User explicitly ended active0.6 development and confirmed the learned-process
+  work targets1.0. Updated standing target and both plan scope paragraphs.
+- Earlier local engine references described0.6 behavior; future integration
+  must use the1.0 implementation. Offline data/model evidence remains reusable.
+- No application code/service changes, training, deployment, branch deletion,
+  merge, commit or push. Existing0.6 deployment was not stopped.
+
+### 2026-10-30 - Llama/Modelica feasibility and physics removal tradeoffs
+- User asked hypothetically about fine-tuning Llama3B on Modelica assuming GPU
+  latency is solved. Technical feasibility is distinct from unmeasured plant
+  accuracy; use compatible trainable base/adapter, not assume GGUF is the source.
+- Rechecked local engine: Python advances baseline every2s; AI prompt/application
+  cap deviations at+/-0.2 per sensor. Loading a new model alone leaves those
+  constraints in place. A full learned transition needs a different state-update
+  contract while retaining Python scheduling/state/protocols/validation.
+- A surrogate may capture richer reference dynamics than the current simple
+  rules, but changes in persona/source confound AI benefit. Match Llama,
+  SUBNET and numerical baselines on identical Modelica evidence. GPU speed,
+  validJSON and deterministic decoding do not establish physical accuracy.
+- Discussed drift, physical inconsistency, unsupported commands, debug/data
+  costs, and synthetic-teacher limits. Separate physical state from spoofed
+  registers. SUBNET remains recommended first; no measured head-to-head winner.
+- Saved dated comparison with primary sources to canonical thesis Page;
+  all140previous blocks preserved by hash. Question did not replace selected
+  Modelica/SUBNET plan. No training/inference, simulation or runtime changes.
+
+### 2026-10-30 - Measured proposed SUBNET structure size and CPU timing
+- User asked expected model size/speed versus slow local Llama. Built random
+  untrained prototype matching proposed300history rows/2controls/2outputs,
+  4state,2x64Tanh residual MLPs in existing CPU environment; no optimization.
+- Encoder86088 +transition4896 =90984parameters including biased bypasses.
+  Float32weights363936bytes(~0.36MB); saved state-dict size369523bytes.
+- CPUfloat32,batch1,2intraop/1interop threads,200warmups,3x10000fixed-input
+  step calls: medians0.0650/0.0661/0.0658ms; p99s0.17951/0.286611/0.179105ms;
+  maximum4.1636ms;0/30000>=50ms. Encoder medians0.0434-0.0458ms.
+  Python3.12.10/PyTorch2.11.0+cpu. After-run RSS~202MiB, not a peak sample.
+- This is structure-only timing: not trained boiler accuracy, autonomous
+  stability, ONNX parity, load/startup or full-stack/protocol performance.
+  No proportional speedup over Llama's different text task is established.
+- Raw timings/provenance: private ignored docs/thesis/
+  modelica_subnet_structure_benchmark_20261030T184521Z.json, SHA256
+  6bcbf5fa32e87cadc603dd4889819ce329b6b3eee892e844f4d78c4be5705d29.
+  Added measured topic to canonical thesis findings Page; all134prior blocks
+  preserved by hash. No training, existing checkpoint inference, Modelica
+  simulation, app/service changes, commits, pushes or deployment occurred.
+
+### 2026-10-30 - Detailed Modelica/SUBNET offline laptop qualification plan
+- User selected Modelica+SUBNET and requested planning before integration.
+  Created private child Page and linked it from canonical thesis findings:
+  https://chatgpt.com/space/page_3d8c440ed0e08191846846b81160d56e
+  Readback verifies56blocks; all130 existing parent blocks preserved by hash.
+- Proposed first contract: warm operation at fuel320/360/400MW and valve
+  0.8/0.9/1; predict pressure/volume; qualify2s cadence, observed history and
+  feedwater PI memory. No implied support for continuous arbitrary commands.
+- Plan specifies fresh24fit/8dev/8final mixed episodes,2scored hours each,
+  paired intervention and hold references, source/refinement/timing checks,
+  fitting-only normalization, persistence/linear baselines and generated rollouts.
+- Proposed compact incremental SUBNET,4states/2x64Tanh, CPU2threads/one worker,
+  measured resource pilot,60/300/900s curriculum and4000update confirmation.
+  Confirm3seeds; require2dev passes; checkpoint eligible after1000long-stage
+  updates. New workload duration is unmeasured;2h/seed is a proposed cap, not ETA.
+- Acceptance values are proposed project criteria to freeze before final tests,
+  not solver tolerances or passed results: NRMSE<=0.30 per output/family,
+  rawRMSE<=2bar/0.5m3, forecast benefit, paired transient/direction/timing gates,
+  no repairs/reset feedback, export parity and p99<50ms/max<200ms CPU step.
+  Some development calibration rules remain to freeze before execution.
+- Includes initialization/reload, multi-hour reference comparisons, numerical
+  endurance and export. Passing permits a separate isolated integration plan;
+  synthetic fidelity does not establish real-boiler fidelity or engagement.
+- Planning/documentation only: no new simulations, training, inference,
+  installations, application/service edits, commits, pushes or integration.
+
+### 2026-10-30 - Clarified which published branch contains the migration
+- Read-only GitHub verification: PR #12 remains open, draft and unmerged.
+  Migrated code is on codex/conpot-1-api-release at46c7953; conpot-1.0 is
+  still the target base at5eaf659. CONPOT-0.6-AI remains the separate older line.
+- Advice: keep all three while review is pending. Only after an explicitly
+  approved merge into conpot-1.0 may the codex working branch be removed.
+  No merge, deletion, service change, commit or push was requested/performed.
+
+### 2026-10-30 - User selected Modelica; SUBNET recommended as first learner
+- User dropped InTaSet from the active route and selected Modelica, asking
+  whether to fine-tune Chronos or train SUBNET. Recommendation: small SUBNET
+  from scratch first; optional pretrained Chronos2Small comparison before any
+  fine-tuning. This is task-fit/CPU feasibility judgment, not a measured winner.
+- Proposed initial controls: fuel and steam valve; targets: pressure and water
+  volume. Account for feedwater PI memory and explicit steam-flow timing before
+  extending outputs. Freeze a new contract/fresh episode splits rather than
+  reuse the failed InTaSet recipe. Keep all prior evidence preserved.
+- Saved decision/recommendation to canonical private thesis findings Page and
+  verified all124 prior blocks unchanged. No training/model calls, simulator
+  execution, prior SUBNET queue resumption or runtime/service changes occurred.
+
+### 2026-10-30 - Clarified Modelica/InTaSet preference over HAI
+- Re-read generator, InTaSet accuracy and narrowed HAI audit evidence. Explained
+  selection by controllable intervention evidence (Modelica) and a compact
+  real-recording task (InTaSet), not measured dataset/model superiority.
+- Narrowed HAI has held-target windows and token fit; remaining concerns are
+  calibration, autonomous driver/controller state and limited operating coverage.
+  Modelica is an offline generator, compatible with no runtime physics solver.
+  InTaSet retains unresolved units, failed recipes and exposed-test limitations.
+- Clarification of findings already saved to the canonical thesis Page; no
+  duplicate topic added. No experiments, training, inference or runtime changes.
+
+### 2026-10-30 - Dataset/model mapping and laptop training feasibility
+- User prioritizes eliminating runtime plant physics; boiler persona is optional,
+  and local Llama training is excluded by the stated laptop constraint.
+- Recommended pairings, not measured winners: Modelica DrumBoiler + small
+  SUBNET for a boiler; InTaSet-ID2T + Chronos2Small pretrained screen/revised
+  SUBNET comparison for tanks; DaISy CSTR + Chronos screen for a small reactor
+  feasibility task; qualified SMPL generator + SUBNET for fresh reactor episodes.
+  Autonomous narrowed HAI training remains deferred; Causal Chambers is a reserve.
+- Small SUBNET training already completed on CPU (original206-244s/seed,
+  representative later24-27min/fold), though accuracy did not qualify.
+  Rechecked current official Chronos2Pipeline.fit: explicit CPU path plus full
+  and LoRA modes. Chronos2Small has~28M parameters/~112MB F32 weights; total
+  memory, CPU adaptation duration and local inference timing remain unmeasured.
+- Offline simulator generation is compatible with a deployed learned transition
+  model using no physics solver. Preserve generated state/history, accepted
+  controls, timing and validation; no future recorded sensors/feedback commands.
+- Appended mapping and primary sources to the canonical private thesis findings
+  Page and verified all116 preceding blocks retained identical hashes.
+  No inference, fitting, training, simulator runs, runtime/service changes,
+  commit, push or deployment; stopped SUBNET work was not resumed.
+
+### 2026-10-30 - Consolidated dataset and model selection verdict
+- Reconciled current project evidence: Modelica passed a 24-run data-generation
+  pilot, not learned-model qualification; InTaSet initial SUBNET accuracy failed,
+  later development remained incomplete; narrowed HAI retains calibration,
+  operating-coverage and autonomous-input questions. No matched model winner.
+- Recommendation, not implementation: use controllable simulator episodes for a
+  compact numerical dynamics candidate; Modelica is the leading boiler-data
+  source following its pilot. InTaSet remains a real-recording benchmark; defer
+  autonomous HAI training until its unresolved boundary issues are addressed.
+- Chronos 2 Small is a concrete pretrained screen, not a verified plant model.
+  Llama numerical generation remains an optional research comparison; earlier
+  advice implying Llama preference from SUBNET failure was too strong. No ready
+  boiler checkpoint or Llama/InTaSet/HAI fine-tuning success was established.
+- Appended and read back the dated verdict in the canonical private thesis
+  findings Page; all 107 prior blocks preserved with identical hashes.
+  https://chatgpt.com/space/page_d5104d87c2cc8191b353ead3b95d029a
+- Advice/documentation only: no training, inference, simulation, app/service
+  changes, commits, pushes or deployment. Stopped SUBNET work remains stopped.
+
+### 2026-10-30 - OpenAI provider selected using existing gpt-4o-mini
+- User selected OpenAI API using the existing configured model. Read configuration
+  without exposing keys: primary .env selects gpt-4o-mini and contains a placeholder
+  key; process environment supplies no key. The migration worktree had no .env.
+- Set migration/api.env.example to gpt-4o-mini and created ignored .env.api with
+  that model, empty AI_BASE_URL and placeholder credential. Primary .env unchanged.
+  Updated API_MODEL.md and saved private nonsecret provider-selection JSON under
+  data/migration-api/results. Do not overwrite future valid private credentials.
+- Docker Linux engine is unavailable. Live API/container smoke remains pending
+  a real private key and Docker readiness; no API calls or startup attempted.
+  Existing stock Original acceptance hold, physics architecture and local training
+  remain unchanged. No source-runtime edits, commit, push or deployment.
+
+### 2026-10-30 - API migration branch prepared independently of local training
+- User requested continuing the newer migration branch using hosted API calls
+  while local-model training proceeds separately. Created codex/conpot-1-api
+  in the existing migration worktree; all unfinished implementation/evidence
+  remains in place and uncommitted. No training or normal service changes.
+- Rechecked migration/README.md: the October25 Conpot1 port is implemented;
+  535 tests/46 subtests, final matched12000+300 pass. Hour acceptance failed
+  with three stock Original resets versus zero Ai failures. The later framework
+  migration supersedes the early harness's model-quality prerequisite. Stock
+  Original stays unmodified and deployment remains held.
+- Engine already supports OPENAI_API_KEY/AI_MODEL/AI_BASE_URL and JSON-object
+  Chat Completions. Local startup override forces Ollama values; API mode must
+  omit it. Existing physics plus bounded AI adjustments remains the architecture.
+- Added migration/compose.api.yml, api.env.example and API_MODEL.md for a
+  separate localhost-only smoke stack with outbound API network and private
+  data/migration-api/runtime, no training/model/normal-data mounts. Added
+  .env.api to Git exclusions; Docker already excludes .env.*. Provider/model
+  selection remains pending; no real credentials written or printed.
+- No build, API calls, inference tests, service startup, deployment, commit or
+  push. Offline configuration validation recorded by the follow-up check.
 
 ### 2026-10-30 - Continue directly on conpot-1.0-test
 - User requested renaming the complete local implementation branch to
@@ -1108,6 +2232,226 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 - Research and source inspection only; no dataset/model download, inference,
   training, application/configuration/service changes, migration, commit or push.
 
+### 2026-10-29 - User switched from SUBNET to Llama dataset research
+- User explicitly said to forget SUBNET and explore HAI/InTaSet for the existing
+  Llama model. Stopped owned SUBNET training, CV queues and continuation processes;
+  a subsequent psutil scan found no matching processes. Preserve all interrupted
+  checkpoints, logs and completed evidence; do not restart the former goal.
+- Scope is research only: no Llama training, dataset conversion, runtime changes
+  or migration. Existing lock identifies AckerHHHH/siemens-s7-honeypot-llama3B-v2
+  revision0ba41ff8b024d4ac475694e8955f99b212acd4a7, Q4_K_M GGUF. Prior inspection
+  also found a LoRA adapter/base identity; use trainable base+adapter for a future
+  tuning workflow, retaining current GGUF as baseline.
+- Dataset assessment: HAI P1 is a closer domain fit for boiler temperature,
+  pressure and level but needs valve/setpoint/controller context, not an assumed
+  mapping from two pump bits. InTaSet-ID-2T is a smaller, simpler one-command/two-
+  level identification task with no temperature/pressure. Neither raw dataset is
+  already Llama instruction data or proves reliable free-running AI simulation.
+  Future examples should pair genuine past controls/readings and observed future
+  controls with recorded future readings; split episodes before windowing,
+  preserve normal/attack distinctions and test closed-loop rollout plus summaries.
+
+### 2026-10-29 - SUBNET v2 autonomous qualification (in progress)
+- Read-only primary-source research for a possible later candidate (NOT
+  implemented): CT-SUBNET derivative normalization1/tau differs from dt and
+  v3's velocity-coordinate scaling. Pinned deepSI includes SUBNET_CT/RK4 and
+  f_CT dividing NN derivatives bytau(defaultdt*50). A positive learnedtau must
+  be a real checkpoint Parameter/buffer in our adapter. Sources:
+  https://arxiv.org/html/2204.09405v2 and https://arxiv.org/html/2401.02902v2.
+  A second option is fit-only Best Linear Approximation initialization of both
+  dynamics and reconstructability encoder, nonlinear residual outputs initially
+  zero; benefits are not universal for strong nonlinearities:
+  https://arxiv.org/html/2304.02119v2. Use horizon-error curves before another
+  recipe change (https://arxiv.org/html/2210.14816v2 sections3.4/5.4). None of
+  these papers establishes a guaranteed fix for InTaSet or identifies missing
+  empty-region dynamics. Keep all six gates; do not waive the startup fold.
+- Live continuation checkpoint: v2 queue session2237 remains live and has
+  finished all3seed1 trials. Independent source/archive/checkpoint/log/raw-array
+  integrity passes for all3. Fold0fullNRMSE .80355/.98669fails; fold1 .22485/.10566
+  passes all6; fold2 .30983/.09742 fails onlyTank1full. All30/60s ratios pass.
+  Canonical corrected audit: runs/v2-dev-03-recovery-seed1-independent-summary-v2.json
+  SHA3f6f40d1aca5e2963d1585069358a10689d0e65f35c9f786fb07342a49282c01.
+  Preserve the first summary: its tuple/list comparison defect is explicitly
+  superseded; it was an ad-hoc auditor issue, not a model metadata mismatch.
+- Final seed2 jobs are active under that queue. A separately tested continuation
+  now runs in unified exec session24918, watching verified v2 parentPID30556
+  creation1793256171.7945309. Evidence:data/subnet-two-tank/development-continuation-01.
+  It waits for actual process termination, requires terminal successful process
+  records, audits all9 v2 runs, and stops for full fitting if any seed qualifies.
+  Only audited v2 refusal permits frozen v3 training; then audits all9 v3 runs.
+  No hidden retries, final-test access, exports, runtime integration or migration.
+ 12 metadata-only synthetic continuation tests pass (continuation-guard-tests.xml).
+- v3 queue hardening is complete: REQUIRED --prior-selection verifies current
+  selector/source hashes, all8artifacts for exactly9 completed runs and3failed
+  candidates before creating output. Rechecks v2 before every launch; late v2
+  activity pauses starts while activechildren remain monitored.17 synthetic
+  queue tests pass(v3-queue-prior-guard-tests.xml), superseding earlier5testcount.
+  Frozen19 v1/v2/v3 core hashes remain exact; v3 is still not trained at this point.
+- Separate v3 preparation is now complete, NOT trained:29,574parameter pinned
+  SUBNET carries normalized levels and ten-second-scaled causal OLS rates,
+  learns acceleration, and uses a disclosed fixed kinematic integration prior.
+  Initial.1/s damping coefficients are trainable. Command affects velocity then
+  level, giving a structural.2s delay, not a claimed measured actuator delay.
+  Removed an unused configurable timescale to avoid misleading provenance.
+- v3 checks passed:26 model/runner,16 helper bindings,1 actual untrained ONNX
+  encoder/step graph check (batches1/3,12 carried steps),5 queue guards. These
+  are synthetic software checks only, not plant accuracy. Separate top-level
+  v3 select/finalize/export helpers retain all v2 gates and independent auditors;
+  exact allowlisted source comparisons pass. No official test was reopened.
+  Configuration frozen at data/subnet-two-tank/v3-dev-01-configuration.json;
+  launcher refuses overlap with a live v2 phase. Do not launch v3 before checking
+  all nine current v2 outcomes. Candidate guide:qualification/subnet_two_tank_v3/README.md.
+- Recovery numerical logs match interrupted seed1 logs exactly on their shared
+  events excluding timestamps/elapsedtime (v2-recovery-determinism-check.json).
+  v3-preparation-preservation.json confirms all previous tracked patch sections
+  exceptAGENTS and all frozen v1/v2 package sources remain unchanged. Training
+  still runs in queue session2237; no completed full qualification yet.
+- Recovery checkpoint at06:42UTC: prior queue session25017 is missing and a
+  fresh psutil scan confirms no matching queue/training processes. Three seed1
+  trials stopped without result.json (updates3078/2022/2008); termination cause
+  is unverified. Preserve them as incomplete, never qualification evidence.
+  Explicit interruption record: v2-external-interruption-20261029T0642Z.json.
+  Frozen recipe restarted into NEW v2-dev-03-recovery directories for seed1/2;
+  current queue unified exec session2237 is live. It retains max3/two threads
+  each and2GiB free-start guard. Do not restart old or recovery folders.
+- Independent review confirms all five completed v2 runs pass source/checkpoint
+  and training-log integrity checks;23 selection/finalizer synthetic tests pass.
+  Only trial03 seed0 fold1 passes accuracy. No official test was opened again.
+- Saved-data diagnosis: nearly identical levels+pump0 at1725/1842s have opposite
+  measured10s Tank1 trends (+.047/-.131 units/s), so nx2 is only an ablation,
+  not a proven sufficient state. Failed startup invents-.217units/s Tank1 drift
+  from an almost flat genuine history. Prepare a separate level/rate v3 model
+  with causal trend initialization and learned acceleration; it is an unproven
+  candidate, not qualified or integrated. Keep all v1/v2 package sources frozen
+  while their jobs run. Runtime/protocol/Compose/model-lock ten-file hashes match.
+- Latest user explicitly set active goal: "finish the task until it passed. try
+  different approaches until u reach the goal". This authorizes SUBNET training
+  and validation iteration; Conpot migration remains paused. Shared Modbus/S7
+  engine and Llama summary role remain unchanged. No deployment/commit/push/PR.
+- New separate qualification/subnet_two_tank_v2 preserves v1 sources/evidence.
+  Model is measured-state residual SUBNET: two normalized measured levels plus
+  two hidden coordinates, learned increments at 0.1s, no tank equations, output
+  clipping, repairs or automatic fallback. 29,716 parameters, 2x64 Tanh.
+- Three development folds hold out complementary contiguous 7000-row blocks with
+  100-row exclusions. Fit normalization and all histories/targets stay within
+  genuine fitting segments. 77 model/data/auditor/runner synthetic tests passed.
+- Root runner freezes source ZIP/hashes including v1 dependencies; records exact
+  configuration, losses/gradient norms, raw validation arrays, weights and failures.
+  Same .30 per-tank full NRMSE and .80 persistence-ratio gates at30/60s remain.
+  Selection ranks the worst normalized gate violation, not a mean hiding one tank.
+- Trial v2-dev-01-fold1-seed0 completed3500updates/547.234s; best750 full NRMSE
+  .32941/.26663, all rolling gates passed but full Tank1 failed. No official test
+  was opened. Smaller lr and longer rollout are controlled subsequent comparisons.
+- At checkpoint, v2-dev-02-fold1-seed0 (lr.0003) live unified exec session23064;
+  v2-dev-03-fold1-seed0 (1200-step final stage) live session78960. Poll these exact
+  handles before assuming they stopped. Both use two CPU threads concurrently;
+  their timing is not an inference performance comparison. Trial01 session99571
+  is terminal. Evidence under ignored data/subnet-two-tank/runs and orchestration.
+- Later checkpoint: combined v2/selection/finalizer/export suite passed127 tests
+  with zero failures/errors (data/subnet-two-tank/v2-harness-tests.xml). Trial02
+  completed3500updates/736.531s, best3250 score2.94693: failed. Trial03 longer
+  1200-step horizon passed all six middle-fold gates at2250 (full NRMSE
+  .17435/.05213), but is still live; this is preliminary development success only.
+- Same trial03 recipe now runs seed0 fold0 session66579 and fold2 session45330.
+  The remaining six seed1/seed2 fold jobs are queued in unified exec session25017
+  via qualification/run_subnet_two_tank_v2_cv.py, queue directory
+  data/subnet-two-tank/runs/v2-dev-03-cv-queue. It checks actual live processes,
+  permits at most three training jobs and >=2GiB free before another start,
+  never overwrites/retries an existing trial, and records actual child PIDs/events.
+  At latest verified poll all four handles78960/66579/45330/25017 remain live.
+- Latest terminal checkpoint: trial03 seed0 fold1 completed3500updates in
+  1446.422s; independent_validation_audit.json confirms all6 accuracy gates pass
+  (full NRMSE .17435/.05213; 30s ratios .23590/.10268;60s .15918/.08072).
+  Seed0 fold0 completed3500/1647.079s but failed(best750 score1.56984);
+  seed0 fold2 completed3500/1646.578s but failed narrowly(best3250 score1.01128,
+  full Tank1 .30338). Their exec handles78960/66579/45330 are terminal/closed.
+  ONLY queue handle25017 remains live; it owns the six seed1/seed2 jobs. Poll
+  it and inspect actual child PID events before starting or restarting anything.
+- Three additional queue-guard tests passed (v2-queue-tests.xml), separately from
+  the127-test suite. v2-scope-checkpoint.json verifies all pre-existing tracked
+  patch sections exceptAGENTS are unchanged, key runtime/model-lock file hashes
+  match, and the entire frozen first SUBNET source/input verification still passes.
+- Startup holdout is a genuine extrapolation stress: fold0 fitTank2min4.48482,
+  versus near-empty validation. Atbest750, startup10-100s NRMSE .827/.691;
+  later100-700s .390/.236. In-domain Tank1 rate errors also persist. Do not waive
+  this fold or clamp legitimate negative native sensor observations to manufacture
+  a pass. Other seeds and, if needed, new explicitly frozen approaches remain.
+- Official InTaSet GitHub2acbd9f/Zenodo archive contains only12XLSX+desktop.ini,
+  no released NeuralODE baseline code/settings/weights or calibration manual.
+  Published abstract mentions NeuralODE, but exact2T plumbing/units/valves/order
+  remain unverified. Do not invent these from generic quad-tank diagrams.
+- Final promotion requires all9 seed/fold development trials for one frozen recipe,
+  selected seed passing all3 folds, validation-only seed selection and fixed full-
+  training budget equal to median selected-fold best update. Final helper verifies
+  data/sources/weights and reproduces CV predictions before opening the reused
+  official test. Require actual-fit and original16800-reference normalization
+  gates, six full ten-minute stability trials, then gated ONNX parity/export.
+- Top-level select/finalize/export helpers live outside frozen packages. Official
+  test was already inspected in v1; disclose reuse and do not claim independent
+  generalization. Strong generalization still needs a new physical recording.
+  v2-runtime-preservation.json records engine/protocol/Compose/model-lock hashes.
+  Docker was not started; original stock-listener/reset migration hold also remains.
+
+### 2026-10-29 - SUBNET failure diagnosis (no retraining or migration)
+- User requested investigation only. No retraining, optimizer updates, model replacement,
+  runtime/protocol changes, Docker start or migration work was performed.
+- Read-only saved-checkpoint checks found no concrete import, time-index, normalization
+  or evaluator bug: fit statistics and local/upstream windows match exactly; custom
+  rollout matches upstream forward_simple exactly, forward/simulate within 1.5e-6
+  float32 rounding; saved full-validation predictions reproduce exactly.
+- The selected model already has poor fitting-data forecasts: on 128 evenly spaced
+  fit origins, 200-step pooled NRMSE is 0.662/0.692. This diagnostic is not a new
+  qualification result or a model-selection run. Test shift alone cannot explain it.
+- Saved test pump=100 predictions settle at approximately 3.018/5.657 by t=15s
+  and remain unchanged through t=80s, while observed levels keep rising. This
+  supports inadequate learned slow dynamics; it does not isolate one causal bug.
+- Dataset files have continuous 0.1s timing and finite values. Fit/validation/test
+  contain 58/14/15 pump changes. Validation Tank2 never falls below 5.255, whereas
+  95.57% of the test does; fit includes low-level fills. Coverage is a secondary
+  weakness, not proof that InTaSet is unsuitable.
+- Leading hypothesis is this model/training recipe: 10s history, 20s training
+  rollouts, generic transition initialization and early stopping at 1200-2400
+  updates did not learn observed changes spanning 60-80s. More training alone,
+  a GPU or simply extending windows is not a demonstrated fix.
+- Proposed only: choose cadence/windows from measured dynamics; compare a transition
+  learning gradual increments or CT SUBNET, tune optimization on development data,
+  validate low/high levels and pump-change episodes, and require validation success
+  before another final evaluation. Preserve prior test-use history and failed run.
+  Shared Modbus/S7 architecture and Llama summary role need no redesign for this.
+
+### 2026-10-29 - SUBNET two-tank implementation: qualification failed, migration held
+- User approved the two-tank SUBNET plan with Llama retained for summaries and
+  pump-command-only writes; runtime integration/migration was conditional on passing.
+- Reused attached branch codex/conpot-1-migration. Preserved the pre-existing
+  tracked patch and untracked inventory in ignored data/subnet-two-tank before work.
+  Only new standalone qualification code/tests/docs were added; no engine, protocol,
+  normal deployment, container, existing model or prior experiment changes.
+- qualification/subnet_two_tank uses pinned deepSI 3851ebda19144c658e0efc9beed25d3c916ed8d5,
+  strict InTaSet workbook hashes, 0.1s cadence, 16800 fit/4200 validation rows,
+  100-sample history, 4 latent states, 2x64 Tanh layers, 200-step training sequences,
+  batch 64, Adam 0.001, CPU/two threads, seeds 0/1/2. Official 3000-row test was opened
+  once after validation-only checkpoint/seed selection. Units remain unverified.
+- All 49 synthetic harness/auditor tests passed. Training seeds completed by the
+  declared early-stop rule after 2000/1200/2400 updates (~240/206/244s), not timeouts.
+  Selected seed 0 by mean full-validation NRMSE 0.79584 vs 0.83312/0.86810.
+- Reserved test FAILED all six gates: full NRMSE 0.83033/1.16601 (limit 0.30);
+ 30s error/persistence 1.36462/2.74066; 60s 1.00133/1.75700 (limits 0.80).
+  Independent audit integrity_passed=true,issues=[],passed=false. Raw 2900-step
+  full predictions/latent trace are finite; no clipping, output repair or full-run resets.
+- Observed failure: model settles too rapidly at pump-dependent levels and loses
+  gradual tank/history behavior; Tank 2 has high bias. This is a failure of this
+  frozen recipe, not proof that SUBNET/InTaSet cannot work or that CPU caused it.
+- Accuracy failure correctly skipped stability trials. Actual export negative test
+  was refused; no ONNX runtime bundle exists. Proposed addresses/profile and shared
+  engine changes were NOT implemented. No protocol/latency/soak checks were run.
+- Docker Desktop was already off and was not started. Runtime/migration remains
+  held; earlier stock Original listener/reset failures remain a separate blocker.
+- Evidence: data/subnet-two-tank/runs/run-20261029-01 (ignored); tracked concise
+  report qualification/results/subnet-two-tank-01-summary.json and
+  qualification/SUBNET_TWO_TANK_RESULTS.md. Preserve source archive, checkpoints,
+  original prompt-study/migration evidence and the official test-use history.
+  No commit, push, PR, source promotion or cutover.
+
 ### 2026-10-29 - HAI Llama goal objective read
 - Read the attached goal-objective.md in attachment
   30abc095-42be-4c3f-8efe-8dd09b813267 and repository session memory.
@@ -1641,6 +2985,76 @@ hour outcome supersedes earlier pending benchmark/soak statements.
   automatically have unrestricted redistribution rights.
   https://www.sutd.edu.sg/itrust/request-for-datasets/
   https://www.sutd.edu.sg/itrust/itrust-labs/datasets/terms-of-usage/
+
+### 2026-10-24 - architecture preserving Conpot 1.0 qualification gate
+- User approved implementing the combined Conpot 1.0/AI trajectory plan, with
+  a mandatory model gate before wider migration. Keep ai_honeypot.py and the
+  existing Modbus/S7/HMI/logger/Compose interfaces; no extension package or
+  separate PlantService. Planned upstream pin for both builds is
+  c9245e6cb0fe7166298068dc983f273ad282f0de; it is NOT implemented yet.
+- Managed review worktree created from c860b98cb9072639f5aae19a234acf5424a406b3:
+  C:\Users\minns\.codex\worktrees\conpot-1-migration\Ai Honeypot,
+  branch codex/conpot-1-migration. Earlier uncommitted project notes copied
+  into that worktree. Normal application/configuration source is unchanged.
+- Added standalone qualification contract, sequential runner, 30 frozen cases
+  x seeds13/17/23, separate development examples, private Compose stack,
+  real synthetic ELK/Kibana monitoring workload and reproducibility notes.
+  The harness is not imported into the application. Complete model responses,
+  request configuration, raw bytes, tokens, timings, rejection reasons,
+  validated plans and playback evidence are retained in a private results volume.
+- User chose laptop qualification now, with a later capable CPU/GPU server as
+  a separate deployment. Approved Docker memory increase: created
+  C:\Users\minns\.wslconfig with memory=12GB and restarted WSL/Docker.
+  Host Intel Core Ultra7 155H:16 physical/22 logical CPUs, about16GB RAM.
+  Qualification uses cpuset0-21 with no additional CPU quota and16 model threads.
+  Normal containers retained their identities/volumes and restarted normally.
+- Initial four-CPU development call timed out at300s and monitoring failed;
+  preserved evidence and confirmed review Ollama stopped (exited,Pid0) before
+  reset. Laptop plain-JSON development calls completed but failed exact-anchor
+  and row-schema checks. Added schema-constrained decoding, independent strict
+  validation retained, no output repairs. Ollama0.40.8 rejects boolean items:false;
+  prefixItems plus exact min/maxItems7 works. Development cooling passed;
+  replenishment remained structurally valid but predicted falling water level.
+- Contract/runner/schema tests:73 pass on host Python3.12 and container Python3.14.
+  Includes uncertain-timeout abort, no subsequent requests, monitoring continuity,
+  strict anchors/ranges, playback, failure-inclusive p95 and coverage accounting.
+- Completed the unchanged held-out evaluation in conpot1-qualification-evaluation-01
+  using /results/frozen-schema.json and /results/evaluation-01: 90 unique calls,
+  88 structural passes, 27 usable (required 81), only 13/30 mandatory scenarios
+  with any usable result. Seventeen scenarios failed all three seeds. No retry,
+  repair, timeout or transport abort. Combined migration is PAUSED per user plan.
+- Timed interval 3513.3727s, accepted coverage 4860s, ratio 1.3832862, nearest-rank
+  request-to-validation p95 75.5912s, maximum 100.2041s. Latency, coverage,
+  structure and monitoring gates passed; usability and mandatory coverage failed.
+  Tokens: 62499 input / 21233 output. Evaluation ran 2026-10-24 11:29:33-12:28:06 UTC.
+- Exclusive failures: 39 numeric trend/envelope only, 15 history references only,
+  seven both, two structural out-of-range proposals. Ignoring history IDs as a
+  diagnostic would still yield only 42/90 usable; official result remains 27/90.
+  This is conditional behavior qualification, not measured physical accuracy.
+- Independent post-run raw-output audit: complete, issues=[], qualification failed.
+  All 95 harness/runner/auditor tests pass on host Python 3.12.10 and container
+  Python 3.14. All 25 frozen files were verified before final formatting and match
+  archived exact bytes. Black26.10.1 formatting applied only after the full run;
+  executable ASTs unchanged, one docstring indentation change, trailing Compose
+  whitespace removed. All159 Python files pass Black; all95 tests passed again on
+  both runtimes. Formatting hashes/proof in qualification/results. The historical
+  manifest deliberately targets the archived evaluated source, not formatted bytes.
+- Complete raw evidence/export, development failures, source snapshots, monitor
+  history and resource/image/identity records retained in qualification/evidence
+  (gitignored) and Docker volume conpot1-qualification_results. Concise audit,
+  summary and manifest are tracked under qualification/results; RESULTS.md and
+  README.md explain findings, limitations and reproduction. Preserve the evidence
+  archive if moving or later archiving this worktree; ignored files are not Git.
+- Review stack stopped after export, volumes retained. Six normal containers
+  retain their IDs, images and mounts and are running with passing configured
+  health checks (Logstash has none). Normal runtime writes continued; no synthetic
+  qualification records or protocol traffic were directed into normal data.
+- No Conpot/application/protocol/HMI/logger/normal Compose/template/dashboard
+  migration was applied. Existing shared architecture remains intact. Wider wire,
+  concurrency, 1-hour soak, paired benchmark and 1.0 ingestion checks are pending.
+  No automatic fallback/model swap. Future tuning using these outputs requires a
+  disclosed new iteration and fresh held-out cases; GPU hardware requires separate
+  qualification and does not establish behavior correctness by itself.
 
 ### 2026-10-24 - professor presentation with network device symbols
 - User requested a clearer Cisco-style topology presentation with multiple

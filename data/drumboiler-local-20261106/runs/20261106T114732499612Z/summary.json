@@ -1,0 +1,105 @@
+{
+  "qualified": false,
+  "scope": "local setup smoke / selected validation only",
+  "settings": {
+    "count": 1,
+    "start": 0,
+    "max_new_tokens": 384,
+    "max_seconds": 300.0,
+    "threads": 8,
+    "base_dtype": "float32",
+    "base_only": false,
+    "prompt_file": null
+  },
+  "base_revision": "406ad803b95ec6ea3e4242fab0e6b08147b025c8",
+  "training_base_revision_confirmed": false,
+  "runner_sha256": "bd9e102b177bde6b2def543e3ac5c8cf199c88de766d97e1c25774c58624634b",
+  "results": [
+    {
+      "episode_id": "episode-116",
+      "step": 0,
+      "response": "{\"actual\":{\"pressure_bar\":94.86340198150626,\"steam_flow_kg_s\":160.896000842946,\"temperature_C\":307.1463184045542,\"water_volume_m3\":64.9491191339466},\"commands\":{\"feedwater_kg_s\":160.0390000000001,\"heat_MW\":361.3740000000001,\"steam_valve_fraction\":0.8520100000000001},\"controller_memory\":{\"integral\":{\"feedwater_kg_s\":160.286973373509,\"heat_MW\":358.2437878609466,\"steam_valve_fraction\":0.8573600000000001},\"last_decision_seconds\":0.0,\"previous_auto\":{\"feedwater_kg_s\":true,\"heat_MW\":true,\"steam_valve_fraction\":true},\"previous_error\":{\"feedwater_kg_s\":-0.007000000000000001,\"heat_MW\":1.669000000000001,\"steam_valve_fraction\":-3.651000000000001}}}",
+      "prompt_tokens": 607,
+      "generated_tokens": 213,
+      "generation_seconds": 245.19846150001104,
+      "tokens_per_second": 0.8686840802220548,
+      "ended_with_eos": true,
+      "budget_stop_reason": null,
+      "schema_and_manual_valid": true,
+      "absolute_errors": {
+        "actual": {
+          "temperature_C": 0.37437162139434577,
+          "pressure_bar": 0.48798955109329256,
+          "water_volume_m3": 0.049049146285867096,
+          "steam_flow_kg_s": 0.9731327279662025
+        },
+        "commands": {
+          "feedwater_kg_s": 0.029976061796901377,
+          "heat_MW": 13.834791097374762,
+          "steam_valve_fraction": 0.00022749393897047998
+        }
+      },
+      "memory_absolute_errors": {
+        "integral": {
+          "feedwater_kg_s": 0.0011237471123877185,
+          "heat_MW": 0.004224966915899131,
+          "steam_valve_fraction": 6.899003177962548e-06
+        },
+        "previous_error": {
+          "feedwater_kg_s": 0.020682568819344056,
+          "heat_MW": 7.023401962618596,
+          "steam_valve_fraction": 0.06272995719505481
+        }
+      }
+    }
+  ],
+  "versions": {
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "peft": "0.21.2",
+    "bitsandbytes": "0.50.2",
+    "accelerate": "1.15.0",
+    "tokenizers": "0.22.2",
+    "safetensors": "0.7.0"
+  },
+  "cpu_capability": "AVX2",
+  "base_manifest_sha256": "f079f38782f3f658ef4d60880132116d4021125987024f144d6dc622dbfe66d1",
+  "adapter_sha256": "3d9cbf7b9daaa6c2072b05abbab4153347cf7190143e7b656526f1526b0ce253",
+  "contract_sha256": "f097b977d34a862be96fa990409994466ab2e043e6dbda6358af7b0b12ac0db8",
+  "validation_csv_sha256": "fef904821eefcc2f0ce89d83784b394dd9b02abe73f64b0a59d121b0aa33b370",
+  "base_load_seconds": 0.5784753999905661,
+  "verified_adapter_tensors": 392,
+  "adapter_load_seconds": 0.7449340000021039,
+  "model_memory_footprint_bytes": 3347493120,
+  "parameter_dtypes": [
+    "torch.float32",
+    "torch.uint8"
+  ],
+  "nf4_compute_dtypes": [
+    "torch.float32"
+  ],
+  "runtime_quantization_config": {
+    "_load_in_4bit": true,
+    "_load_in_8bit": false,
+    "bnb_4bit_compute_dtype": "float32",
+    "bnb_4bit_quant_storage": "uint8",
+    "bnb_4bit_quant_type": "nf4",
+    "bnb_4bit_use_double_quant": true,
+    "llm_int8_enable_fp32_cpu_offload": false,
+    "llm_int8_has_fp16_weight": false,
+    "llm_int8_skip_modules": [
+      "lm_head",
+      "multi_modal_projector",
+      "merger",
+      "modality_projection",
+      "model.layers.1.mlp"
+    ],
+    "llm_int8_threshold": 6.0,
+    "load_in_4bit": true,
+    "load_in_8bit": false,
+    "quant_method": "bitsandbytes"
+  },
+  "completed": true,
+  "minimum_available_ram_bytes": 574902272,
+  "peak_process_rss_bytes": 5264449536
+}

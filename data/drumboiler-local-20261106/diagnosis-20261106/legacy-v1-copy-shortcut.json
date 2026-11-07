@@ -1,0 +1,15 @@
+{
+  "withdrawn_v1_training_only": true,
+  "rows": 8384,
+  "copy_input_previous_error_within_0_001": {
+    "feedwater_kg_s": 8384,
+    "heat_MW": 8384,
+    "steam_valve_fraction": 8384
+  },
+  "maximum_difference": {
+    "feedwater_kg_s": 0.0,
+    "heat_MW": 0.0,
+    "steam_valve_fraction": 0.0
+  },
+  "interpretation": "The old corpus rewarded copying this field; current v2 does not. This is not evidence that this adapter actually trained on v1."
+}

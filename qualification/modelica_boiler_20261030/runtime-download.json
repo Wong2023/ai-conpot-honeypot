@@ -1,0 +1,11 @@
+{
+  "url": "https://build.openmodelica.org/omc/builds/windows/releases/1.27/1/64bit/OpenModelica-v1.27.1-64bit.exe",
+  "version": "1.27.1",
+  "bytes": 1641607496,
+  "published_md5": "d3852e01a89a49845e6be63a64462639",
+  "actual_md5": "d3852e01a89a49845e6be63a64462639",
+  "sha256": "b7479c752e11648e7859341f986aa981a400ef3071e8e718101a8375037eaa8d",
+  "verified_utc": "2026-10-30T15:04:14.024362+00:00",
+  "seconds": 97.09400000001187,
+  "method": "Official HTTPS download; published MD5 checks integrity, local SHA256 pins the inspected bytes. Installer not run."
+}

@@ -1,0 +1,25 @@
+{"time": 1793979438.6232266, "stage": "launching GGUF CPU runtime", "available_bytes": 5314650112, "process_rss_bytes": 68980736, "low_memory": false}
+{"time": 1793979439.6371562, "stage": "launching GGUF CPU runtime", "available_bytes": 2115371008, "process_rss_bytes": 3275755520, "low_memory": false}
+{"time": 1793979440.638987, "stage": "launching GGUF CPU runtime", "available_bytes": 2121867264, "process_rss_bytes": 3292590080, "low_memory": false}
+{"time": 1793979441.6396868, "stage": "1 manual_test episode-116:0", "available_bytes": 2110795776, "process_rss_bytes": 3293437952, "low_memory": false}
+{"time": 1793979442.6539817, "stage": "1 manual_test episode-116:0", "available_bytes": 1999626240, "process_rss_bytes": 3293454336, "low_memory": false}
+{"time": 1793979443.6633377, "stage": "1 manual_test episode-116:0", "available_bytes": 2022412288, "process_rss_bytes": 3293454336, "low_memory": false}
+{"time": 1793979444.6690242, "stage": "1 manual_test episode-116:0", "available_bytes": 2063216640, "process_rss_bytes": 3293487104, "low_memory": false}
+{"time": 1793979445.6700187, "stage": "1 manual_test episode-116:0", "available_bytes": 2007277568, "process_rss_bytes": 3293487104, "low_memory": false}
+{"time": 1793979446.6713035, "stage": "1 manual_test episode-116:0", "available_bytes": 1989136384, "process_rss_bytes": 3293532160, "low_memory": false}
+{"time": 1793979447.672973, "stage": "1 manual_test episode-116:0", "available_bytes": 2081796096, "process_rss_bytes": 3293450240, "low_memory": false}
+{"time": 1793979448.688849, "stage": "1 manual_test episode-116:0", "available_bytes": 2193002496, "process_rss_bytes": 3293532160, "low_memory": false}
+{"time": 1793979449.7046971, "stage": "1 manual_test episode-116:0", "available_bytes": 2182610944, "process_rss_bytes": 3293507584, "low_memory": false}
+{"time": 1793979450.705348, "stage": "1 manual_test episode-116:0", "available_bytes": 2270867456, "process_rss_bytes": 3293470720, "low_memory": false}
+{"time": 1793979451.720927, "stage": "1 manual_test episode-116:0", "available_bytes": 2268180480, "process_rss_bytes": 3293487104, "low_memory": false}
+{"time": 1793979452.7361434, "stage": "1 manual_test episode-116:0", "available_bytes": 2272911360, "process_rss_bytes": 3293519872, "low_memory": false}
+{"time": 1793979453.7390268, "stage": "1 manual_test episode-116:0", "available_bytes": 2274869248, "process_rss_bytes": 3293454336, "low_memory": false}
+{"time": 1793979454.7402036, "stage": "1 manual_test episode-116:0", "available_bytes": 2268971008, "process_rss_bytes": 3293466624, "low_memory": false}
+{"time": 1793979455.7540524, "stage": "1 manual_test episode-116:0", "available_bytes": 2258743296, "process_rss_bytes": 3293495296, "low_memory": false}
+{"time": 1793979456.755175, "stage": "1 manual_test episode-116:0", "available_bytes": 2218659840, "process_rss_bytes": 3293515776, "low_memory": false}
+{"time": 1793979457.7557678, "stage": "1 manual_test episode-116:0", "available_bytes": 2159960064, "process_rss_bytes": 3293454336, "low_memory": false}
+{"time": 1793979458.7568457, "stage": "1 manual_test episode-116:0", "available_bytes": 2158006272, "process_rss_bytes": 3293462528, "low_memory": false}
+{"time": 1793979459.7722309, "stage": "1 manual_test episode-116:0", "available_bytes": 2144387072, "process_rss_bytes": 3293478912, "low_memory": false}
+{"time": 1793979460.787199, "stage": "1 manual_test episode-116:0", "available_bytes": 2127781888, "process_rss_bytes": 3293503488, "low_memory": false}
+{"time": 1793979461.7885852, "stage": "1 manual_test episode-116:0", "available_bytes": 2119368704, "process_rss_bytes": 3293503488, "low_memory": false}
+{"time": 1793979462.8041573, "stage": "1 manual_test episode-116:0", "available_bytes": 2135941120, "process_rss_bytes": 3279024128, "low_memory": false}

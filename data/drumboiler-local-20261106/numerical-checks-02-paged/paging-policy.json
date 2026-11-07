@@ -1,0 +1,25 @@
+{
+  "initial_memory": {
+    "ram_available_bytes": 3336097792,
+    "commit_available_bytes": 14199136256,
+    "commit_limit_bytes": 33146257408
+  },
+  "applied": {
+    "pid": 19556,
+    "minimum_bytes": 16777216,
+    "maximum_bytes": 1073741824,
+    "flags": 6,
+    "hard_maximum": true,
+    "scope": "Current model process only"
+  },
+  "settings": {
+    "scope": "Current model process only; no global paging configuration changes",
+    "maximum_resident_bytes": 1073741824,
+    "minimum_resident_cap_bytes": 536870912,
+    "startup_available_reserve_bytes": 1073741824,
+    "minimum_commit_available_bytes": 6442450944,
+    "enforcement": "Windows SetProcessWorkingSetSizeEx hard maximum, flag 0x4; hard minimum disabled",
+    "governor": "If available RAM is below 1 GiB, reduce cap by 128 MiB; below 768 MiB reduce to 512 MiB. Never increase. Existing 512-MiB generation guard retained.",
+    "numerical_effect": "None: unchanged weights, precision, model code, prompts and decoding; only resident pages and disk paging change"
+  }
+}

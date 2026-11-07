@@ -1,0 +1,16 @@
+{
+  "evaluation_resource_samples": 77,
+  "sampled_minimum_available_host_ram_bytes": 256757760,
+  "samples_below_1_GiB": {
+    "samples": 46,
+    "denominator_samples": 77,
+    "sample_percent": 59.74025974025974
+  },
+  "qualification_stack_stopped": true,
+  "normal_six_containers_running_unchanged": true,
+  "normal_hmi_http_status": 200,
+  "normal_three_journals_test_marker_matches": 0,
+  "isolation_evidence": "qualification/evidence/prompt-study-02/normal-data-isolation-check.json",
+  "resources_evidence": "qualification/evidence/prompt-study-02/resource-summary-final.json",
+  "limitations": "Resource snapshots do not establish continuous peaks, absence of every historical OOM event, or causation of behavior/latency. Normal journals continued ordinary runtime writes."
+}

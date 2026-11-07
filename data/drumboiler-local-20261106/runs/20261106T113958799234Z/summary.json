@@ -1,0 +1,44 @@
+{
+  "qualified": false,
+  "scope": "local setup smoke / selected validation only",
+  "settings": {
+    "count": 1,
+    "start": 0,
+    "max_new_tokens": 384,
+    "max_seconds": 300.0,
+    "threads": 8,
+    "base_only": false,
+    "prompt_file": null
+  },
+  "base_revision": "406ad803b95ec6ea3e4242fab0e6b08147b025c8",
+  "training_base_revision_confirmed": false,
+  "results": [],
+  "versions": {
+    "torch": "2.11.0",
+    "transformers": "4.57.6",
+    "peft": "0.21.2",
+    "bitsandbytes": "0.50.2",
+    "accelerate": "1.15.0",
+    "tokenizers": "0.22.2",
+    "safetensors": "0.7.0"
+  },
+  "cpu_capability": "AVX2",
+  "base_manifest_sha256": "f079f38782f3f658ef4d60880132116d4021125987024f144d6dc622dbfe66d1",
+  "adapter_sha256": "3d9cbf7b9daaa6c2072b05abbab4153347cf7190143e7b656526f1526b0ce253",
+  "contract_sha256": "f097b977d34a862be96fa990409994466ab2e043e6dbda6358af7b0b12ac0db8",
+  "validation_csv_sha256": "fef904821eefcc2f0ce89d83784b394dd9b02abe73f64b0a59d121b0aa33b370",
+  "base_load_seconds": 0.3501358999928925,
+  "verified_adapter_tensors": 392,
+  "adapter_load_seconds": 0.8686211000022013,
+  "model_memory_footprint_bytes": 2408143104,
+  "parameter_dtypes": [
+    "torch.bfloat16",
+    "torch.float32",
+    "torch.uint8"
+  ],
+  "nf4_compute_dtype": "float32",
+  "completed": false,
+  "error": "ValueError: The following `model_kwargs` are not used by the model: ['token_type_ids'] (note: typos in the generate arguments will also show up in this list)",
+  "minimum_available_ram_bytes": 4126347264,
+  "peak_process_rss_bytes": 637337600
+}

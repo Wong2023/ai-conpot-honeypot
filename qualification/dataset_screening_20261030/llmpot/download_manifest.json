@@ -1,0 +1,56 @@
+[
+  {
+    "path": "src/dataset_generation/icspatch/icspatch_processes.py",
+    "url": "https://raw.githubusercontent.com/momalab/LLMPot/9568b5ffe6f3626c70078e53eacaac4a9fcf1b9e/src/dataset_generation/icspatch/icspatch_processes.py",
+    "bytes": 3182,
+    "sha256": "08132008e90a3408d862042b14529bbabec8036f21f6b1044a611516523f66a8"
+  },
+  {
+    "path": "src/dataset_generation/icspatch/client.py",
+    "url": "https://raw.githubusercontent.com/momalab/LLMPot/9568b5ffe6f3626c70078e53eacaac4a9fcf1b9e/src/dataset_generation/icspatch/client.py",
+    "bytes": 762,
+    "sha256": "0c52c656cbfbbb585327a1019d9155d050c8a666733413fe9be9c6c2bfd0b84e"
+  },
+  {
+    "path": "src/dataset_generation/test_bed/client.py",
+    "url": "https://raw.githubusercontent.com/momalab/LLMPot/9568b5ffe6f3626c70078e53eacaac4a9fcf1b9e/src/dataset_generation/test_bed/client.py",
+    "bytes": 872,
+    "sha256": "4cf7772ef3f8eb3f7230f5b992dfbe184161c340868e0ade29409cc1a6fd8827"
+  },
+  {
+    "path": "src/dataset_generation/parse.py",
+    "url": "https://raw.githubusercontent.com/momalab/LLMPot/9568b5ffe6f3626c70078e53eacaac4a9fcf1b9e/src/dataset_generation/parse.py",
+    "bytes": 4933,
+    "sha256": "00f122c054e9c3bbf20afd6b38a6e2366781f6b7be3d6dcb4fbf7df6148b7c11"
+  },
+  {
+    "path": "experiments/byt5-small/mbtcp-icspatch-processes.json",
+    "url": "https://raw.githubusercontent.com/momalab/LLMPot/9568b5ffe6f3626c70078e53eacaac4a9fcf1b9e/experiments/byt5-small/mbtcp-icspatch-processes.json",
+    "bytes": 1043,
+    "sha256": "e115e4cb487f8ec64256f71d89ac43bbabd9097293379781d0a85db87ce6245e"
+  },
+  {
+    "path": "experiments/byt5-small/mbtcp-testbed.json",
+    "url": "https://raw.githubusercontent.com/momalab/LLMPot/9568b5ffe6f3626c70078e53eacaac4a9fcf1b9e/experiments/byt5-small/mbtcp-testbed.json",
+    "bytes": 2581,
+    "sha256": "ce4fabf73d2c6e856f6e935a19a01beb86ad0f2f72a4cf950a84bb681cc1d48e"
+  },
+  {
+    "path": "outputs/datasets/parsed/mbtcp-anaerobic-c1-s4096.csv",
+    "url": "https://raw.githubusercontent.com/momalab/LLMPot/9568b5ffe6f3626c70078e53eacaac4a9fcf1b9e/outputs/datasets/parsed/mbtcp-anaerobic-c1-s4096.csv",
+    "bytes": 495640,
+    "sha256": "b960d00c5847eeb10d36a3c30869636c9d1c2821e3c3994669d7fab87d8d20d7"
+  },
+  {
+    "path": "outputs/datasets/parsed/mbtcp-chemical-c1-s4096.csv",
+    "url": "https://raw.githubusercontent.com/momalab/LLMPot/9568b5ffe6f3626c70078e53eacaac4a9fcf1b9e/outputs/datasets/parsed/mbtcp-chemical-c1-s4096.csv",
+    "bytes": 528287,
+    "sha256": "37e3fbfb967156f48c5a7c6b65320beb0f141f619fa1917dd673291cab3ae09e"
+  },
+  {
+    "path": "outputs/datasets/parsed/mbtcp-testbed.json/mbtcp-testbed-sp70-c1-s1600.csv",
+    "url": "https://raw.githubusercontent.com/momalab/LLMPot/9568b5ffe6f3626c70078e53eacaac4a9fcf1b9e/outputs/datasets/parsed/mbtcp-testbed.json/mbtcp-testbed-sp70-c1-s1600.csv",
+    "bytes": 87829,
+    "sha256": "cef1e45844144e524677cf98defbd9ea82ce3ae2ace0a83ffb3a2ac9f2dc4a24"
+  }
+]

@@ -38,6 +38,7 @@ SETTINGS = {
 SEEDS = [13, 17, 23]
 TIMEOUT = 300
 FROZEN_FILES = [
+    "qualification/__init__.py",
     "qualification/contract.py",
     "qualification/run.py",
     "qualification/prompt.txt",
@@ -90,19 +91,67 @@ def load(path):
     return strict_json(Path(path).read_text(encoding="utf-8-sig"))
 
 
-def fingerprint():
-    return {name: digest(ROOT / name) for name in FROZEN_FILES}
+def selected_input_paths(dataset_path=None, prompt_path=None):
+    """Resolve experiment inputs inside the read-only mounted worktree.
+
+    Relative CLI paths are relative to the project root. Canonical repo paths
+    distinguish identical content deliberately selected from different files.
+    """
+    paths = {}
+    for kind, value, default in (
+        ("dataset", dataset_path, HERE / "scenarios.json"),
+        ("prompt", prompt_path, HERE / "prompt.txt"),
+    ):
+        candidate = Path(value) if value is not None else default
+        if not candidate.is_absolute():
+            candidate = ROOT / candidate
+        candidate = candidate.resolve(strict=True)
+        if not candidate.is_relative_to(ROOT.resolve()) or not candidate.is_file():
+            raise ValueError("Selected " + kind + " must be a file inside the worktree")
+        paths[kind] = candidate
+    return paths
 
 
-def freeze(path):
+def input_selection(paths, contents=None):
+    """Record exact input bytes and their real paths, without canonical aliases."""
+    return {
+        kind: {
+            "path": str(path.relative_to(ROOT.resolve())).replace("\\", "/"),
+            "sha256": (
+                hashlib.sha256(contents[kind]).hexdigest()
+                if contents is not None
+                else digest(path)
+            ),
+        }
+        for kind, path in paths.items()
+    }
+
+
+def fingerprint(dataset_path=None, prompt_path=None):
+    paths = selected_input_paths(dataset_path, prompt_path)
+    names = [
+        name
+        for name in FROZEN_FILES
+        if name not in ("qualification/scenarios.json", "qualification/prompt.txt")
+    ]
+    names.extend(
+        str(path.relative_to(ROOT.resolve())).replace("\\", "/")
+        for path in paths.values()
+    )
+    return {name: digest(ROOT / name) for name in names}
+
+
+def freeze(path, dataset_path=None, prompt_path=None):
     if Path(path).exists():
         raise ValueError("A freeze cannot be overwritten; use a new explicit file")
-    validate_cases(load(HERE / "scenarios.json"))
+    paths = selected_input_paths(dataset_path, prompt_path)
+    validate_cases(load(paths["dataset"]), require_frozen=True)
     save(
         path,
         {
             "created_at": utc(),
-            "files": fingerprint(),
+            "files": fingerprint(paths["dataset"], paths["prompt"]),
+            "selected_inputs": input_selection(paths),
             "settings": SETTINGS,
             "seeds": SEEDS,
             "hard_timeout_s": TIMEOUT,
@@ -113,7 +162,9 @@ def freeze(path):
     )
 
 
-def validate_cases(dataset):
+def validate_cases(dataset, require_frozen=False):
+    if require_frozen and dataset.get("freeze", {}).get("status") != "frozen":
+        raise ValueError("Evaluation and freeze require dataset freeze.status = frozen")
     cases = dataset["scenarios"]
     if len(cases) != 30 or dataset["evaluation_seeds"] != SEEDS:
         raise ValueError(
@@ -430,14 +481,39 @@ def summarize(records, elapsed, cases, phase, abort_reason=None, workload_valid=
 
 
 def run(args):
-    dataset = load(HERE / "scenarios.json")
-    validate_cases(dataset)
+    paths = selected_input_paths(
+        getattr(args, "dataset", None), getattr(args, "prompt", None)
+    )
+    contents = {kind: path.read_bytes() for kind, path in paths.items()}
+    selected = input_selection(paths, contents)
+    dataset = strict_json(contents["dataset"].decode("utf-8-sig"))
+    validate_cases(dataset, require_frozen=args.phase == "evaluate")
+    # Match text-mode universal newline behavior while archiving original bytes.
+    prompt = (
+        contents["prompt"].decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+    )
+    development_seeds = getattr(args, "development_seeds", "single")
+    if development_seeds not in ("single", "all"):
+        raise ValueError("Development seed mode must be single or all")
+    attempt_seeds = (
+        SEEDS if args.phase == "evaluate" or development_seeds == "all" else SEEDS[:1]
+    )
+    current_files = fingerprint(paths["dataset"], paths["prompt"])
     if args.phase == "evaluate":
         if not args.manifest:
             raise ValueError("Evaluation requires a previously frozen manifest")
         manifest = load(args.manifest)
+        if "selected_inputs" in manifest:
+            if manifest["selected_inputs"] != selected:
+                raise ValueError(
+                    "Selected dataset/prompt paths or bytes differ from the frozen selection"
+                )
+        elif paths != selected_input_paths():
+            raise ValueError(
+                "A legacy manifest only supports the original dataset and prompt"
+            )
         if (
-            manifest["files"] != fingerprint()
+            manifest["files"] != current_files
             or manifest["settings"] != SETTINGS
             or manifest["seeds"] != SEEDS
             or manifest["hard_timeout_s"] != TIMEOUT
@@ -448,12 +524,20 @@ def run(args):
         if not args.monitor_status:
             raise ValueError("Evaluation requires the intended monitoring workload")
     else:
-        manifest = {"files": fingerprint(), "settings": SETTINGS, "seeds": SEEDS}
+        manifest = {
+            "files": current_files,
+            "selected_inputs": selected,
+            "settings": SETTINGS,
+            "seeds": SEEDS,
+            "attempt_seeds": attempt_seeds,
+            "development_seed_mode": development_seeds,
+        }
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=False)
     save(output / "manifest.json", manifest)
     lock = load(ROOT / "local-model/model.lock.json")
     verified = provenance(args.url, args.model_dir, lock)
+    verified["selected_inputs"] = selected
     before_monitor = (
         monitor_status(args.monitor_status) if args.monitor_status else None
     )
@@ -465,13 +549,13 @@ def run(args):
         else dataset["development_examples"]
     )
     save(output / "scenarios.json", cases)
-    prompt = (HERE / "prompt.txt").read_text(encoding="utf-8-sig")
-    (output / "prompt.txt").write_text(prompt, encoding="utf-8")
+    (output / "dataset.json").write_bytes(contents["dataset"])
+    (output / "prompt.txt").write_bytes(contents["prompt"])
     records, abort_reason, workload_valid = [], None, True
     # Setup/hash verification/warmup is excluded explicitly. No inference warmup here.
     evaluation_start = time.monotonic()
     for case in cases:
-        for seed in SEEDS if args.phase == "evaluate" else SEEDS[:1]:
+        for seed in attempt_seeds:
             run_id = f"{case['id']}-seed-{seed}"
             body = {
                 "model": lock["model_name"],
@@ -674,6 +758,20 @@ def main():
     )
     parser.add_argument("--phase", choices=["develop", "evaluate"])
     parser.add_argument("--manifest")
+    parser.add_argument(
+        "--dataset",
+        help="Dataset file inside the worktree; relative paths use the project root",
+    )
+    parser.add_argument(
+        "--prompt",
+        help="System prompt file inside the worktree; relative paths use the project root",
+    )
+    parser.add_argument(
+        "--development-seeds",
+        choices=("single", "all"),
+        default="single",
+        help="Develop with seed 13 only (default), or all frozen seeds 13/17/23",
+    )
     parser.add_argument("--output")
     parser.add_argument(
         "--url", default=os.environ.get("OLLAMA_URL", "http://ollama:11434")
@@ -683,7 +781,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.freeze:
-            freeze(args.freeze)
+            freeze(args.freeze, args.dataset, args.prompt)
             return 0
         if not args.phase or not args.output:
             parser.error("--phase and --output are required")

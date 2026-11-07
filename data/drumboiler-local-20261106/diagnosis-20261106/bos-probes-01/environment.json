@@ -1,0 +1,22 @@
+{
+  "backend": "llama.cpp Windows CPU",
+  "model": {
+    "repository": "AckerHHHH/honeypot-llama3B-drumboiler-GGUF",
+    "revision": "3e9fb98effd8ef2f450b614350dc1e93650a7a0a",
+    "file": "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\gguf\\3e9fb98effd8ef2f450b614350dc1e93650a7a0a\\Llama-3.2-3B.Q4_K_M.gguf",
+    "bytes": 2019373600,
+    "sha256": "5e9b06eb6db28fde47ec95e2c5d77e09e05754733ed4192accba1092450d522a",
+    "published_hash_matched": true
+  },
+  "version": "version: 0.9.0-dev (build 12110, commit cd959bae9)\nbuilt with Clang 20.1.8 for Windows x86_64\n",
+  "cache_types": {
+    "K": "f16",
+    "V": "f16"
+  },
+  "precision": "publisher GGUF Q4_K_M; native CPU kernels",
+  "gpu_layers": 0,
+  "threads": 8,
+  "server_pid": 22596,
+  "server_url": "http://127.0.0.1:48975",
+  "notes": "Separate model artifact and backend; output equality with NF4 is not assumed"
+}

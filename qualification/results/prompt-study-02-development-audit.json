@@ -1,0 +1,718 @@
+{
+  "auditor": "prompt-study-02-development-comparison-2.0",
+  "comparison_complete": true,
+  "timing_interpretation": "Only finite nonnegative per-attempt UTC-versus-monotonic discrepancies become explicit diagnostics. Malformed, nonfinite, negative, deadline, ordering, component and aggregate timing failures remain blocking. No model metrics, outputs, scoring or predeclared ranking rule changes.",
+  "previous_auditor_sha256": "b645b236733335771f171f8a61156ae0cbaf8110e76ff5987ae70b39eadd42f7",
+  "ranking": [
+    "examples",
+    "revised",
+    "baseline"
+  ],
+  "selected_prompt": {
+    "path": "qualification/prompt-v2-examples.txt",
+    "sha256": "7fe4f242fe746e8c04541d9b010aad44945b64fb565652a75d9fcde314fd75b8"
+  },
+  "comparison_issues": [],
+  "candidates": [
+    {
+      "candidate": "baseline",
+      "run_directory": "C:\\Users\\minns\\.codex\\worktrees\\conpot-1-migration\\Ai Honeypot\\qualification\\evidence\\prompt-study-02\\baseline",
+      "issues": [],
+      "timing_diagnostics": [],
+      "comparison_eligible": true,
+      "comparison_invariant_sha256": "1acbd7741f8a7e6facc984f1e5a9c6b1139b34301b7a1a1c7f5dda0fa626a13f",
+      "attempts": 36,
+      "structurally_valid": 34,
+      "usable": 2,
+      "usable_by_scenario": {
+        "v2-d01": 0,
+        "v2-d02": 0,
+        "v2-d03": 0,
+        "v2-d04": 0,
+        "v2-d05": 1,
+        "v2-d06": 0,
+        "v2-d07": 0,
+        "v2-d08": 0,
+        "v2-d09": 1,
+        "v2-d10": 0,
+        "v2-d11": 0,
+        "v2-d12": 0
+      },
+      "accepted_generated_coverage_s": 360,
+      "coverage_ratio": 0.34130830864519707,
+      "request_to_validation_p95_s": 42.7114437909986,
+      "p95_method": "nearest_rank",
+      "development_scenarios_supported": 2,
+      "sequential_time_s": 1054.7648295729996,
+      "rejection_taxonomy": {
+        "behavior_only": 30,
+        "usable": 2,
+        "structural_reject": 2,
+        "history_and_behavior": 2
+      },
+      "rejection_reasons": {
+        "rule:0:temperature:range": 24,
+        "rule:2:water_level:range": 12,
+        "rule:1:water_level:range": 8,
+        "rule:2:pressure:range": 1,
+        "rule:3:pressure:delta": 1,
+        "rule:0:pressure:range": 3,
+        "rule:2:temperature:range": 8,
+        "rule:3:temperature:delta": 11,
+        "rule:4:water_level:delta": 8,
+        "rule:4:temperature:delta": 2,
+        "rule:1:pressure:range": 1,
+        "rule:3:water_level:range": 4,
+        "rule:3:temperature:range": 3,
+        "range": 2,
+        "history_ids": 2
+      },
+      "per_case": {
+        "v2-d01": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d02": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d03": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d04": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d05": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 1,
+          "usable_seeds": [
+            17
+          ]
+        },
+        "v2-d06": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d07": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d08": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d09": {
+          "attempts": 3,
+          "structural": 1,
+          "usable": 1,
+          "usable_seeds": [
+            23
+          ]
+        },
+        "v2-d10": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d11": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d12": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        }
+      },
+      "categories": {
+        "steady": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 0
+        },
+        "pumpchanges": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 0
+        },
+        "shortpulses": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 1
+        },
+        "sensoroverrides": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 0
+        },
+        "boundaries": {
+          "attempts": 6,
+          "structural": 4,
+          "usable": 1
+        },
+        "conflicting_histories": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 0
+        }
+      },
+      "latency_seconds": {
+        "count": 36,
+        "total": 1054.5786980610046,
+        "min": 17.02068313900054,
+        "p50": 24.457687725998767,
+        "p95": 42.7114437909986,
+        "max": 106.96938771900022
+      },
+      "alternate_wall_latency_seconds": {
+        "count": 36,
+        "total": 1054.4712510108948,
+        "min": 17.02070689201355,
+        "p50": 24.45771312713623,
+        "p95": 42.70915198326111,
+        "max": 106.96136522293091
+      },
+      "tokens": {
+        "input": 28320,
+        "output": 8328,
+        "calls_with_counts": 36,
+        "calls_without_counts": 0
+      },
+      "production_load_seconds": {
+        "count": 36,
+        "total": 57.16124987,
+        "min": 0.00127577,
+        "p50": 0.001941933,
+        "p95": 0.019460759,
+        "max": 57.061224487
+      },
+      "first_production_load_seconds": 57.061224487,
+      "startup_warmup": "Excluded; not independently timed by these per-call artifacts.",
+      "selected_inputs": {
+        "dataset": {
+          "path": "qualification/scenarios-v2.json",
+          "sha256": "f62ee42da6ed633f3fb60a7703024281390b76c4d0cdf4fa0555faee4af7a0f4"
+        },
+        "prompt": {
+          "path": "qualification/prompt.txt",
+          "sha256": "adac86733b3a131ff744bed19492a657a520a0a23644009329fef4092b6f9cf0"
+        }
+      },
+      "abort_reason": null,
+      "monitor_run_id": "qualification-8028639d-86eb-43c7-944d-7ff2fec7eba9",
+      "monitor_unhealthy_samples_at_start": 1,
+      "read_artifacts": 256,
+      "artifact_inventory_sha256": "f44a718bbcb706c22d994158534d71c0de47941cf31b0f5bde98790e323657f8",
+      "key_artifact_hashes": {
+        "manifest.json": "ebe737d8fadca787822ffe80dd2f8797b5170d12dbfdba78015d4c5d7e632aea",
+        "provenance.json": "264ad7503e129d791c4326f78481a1ce5e2bc1b9defd9394f6bac6e1fb9482c3",
+        "dataset.json": "f62ee42da6ed633f3fb60a7703024281390b76c4d0cdf4fa0555faee4af7a0f4",
+        "prompt.txt": "adac86733b3a131ff744bed19492a657a520a0a23644009329fef4092b6f9cf0",
+        "scenarios.json": "343edda76c4ced37111c697d42fb82ee34837632d898c3c964ae262be3bb206a",
+        "results.ndjson": "67bdb71839178991063db790993f6b24b1e1648c72743097caceeb0af6d5bbda",
+        "summary.json": "9d5e8062d4bf76dcd86204757ebb52e57a2107267c8398df9dbc6030eba4b014"
+      }
+    },
+    {
+      "candidate": "revised",
+      "run_directory": "C:\\Users\\minns\\.codex\\worktrees\\conpot-1-migration\\Ai Honeypot\\qualification\\evidence\\prompt-study-02\\revised",
+      "issues": [],
+      "timing_diagnostics": [
+        {
+          "run_id": "v2-d03-seed-23",
+          "diagnostic": "wall_monotonic_disagreement",
+          "wall_seconds": 36.353020906448364,
+          "monotonic_seconds": 36.96392816000116,
+          "wall_minus_monotonic_seconds": -0.6109072535527957,
+          "interpretation": "Cross-clock discrepancy; cause unproven. Prescribed monotonic metrics remain unchanged."
+        },
+        {
+          "run_id": "v2-d04-seed-13",
+          "diagnostic": "wall_monotonic_disagreement",
+          "wall_seconds": 77.47141003608704,
+          "monotonic_seconds": 76.88129387100162,
+          "wall_minus_monotonic_seconds": 0.5901161650854192,
+          "interpretation": "Cross-clock discrepancy; cause unproven. Prescribed monotonic metrics remain unchanged."
+        }
+      ],
+      "comparison_eligible": true,
+      "comparison_invariant_sha256": "1acbd7741f8a7e6facc984f1e5a9c6b1139b34301b7a1a1c7f5dda0fa626a13f",
+      "attempts": 36,
+      "structurally_valid": 35,
+      "usable": 6,
+      "usable_by_scenario": {
+        "v2-d01": 0,
+        "v2-d02": 0,
+        "v2-d03": 3,
+        "v2-d04": 0,
+        "v2-d05": 0,
+        "v2-d06": 0,
+        "v2-d07": 0,
+        "v2-d08": 0,
+        "v2-d09": 2,
+        "v2-d10": 0,
+        "v2-d11": 1,
+        "v2-d12": 0
+      },
+      "accepted_generated_coverage_s": 1080,
+      "coverage_ratio": 0.9380962754540733,
+      "request_to_validation_p95_s": 51.555042312000296,
+      "p95_method": "nearest_rank",
+      "development_scenarios_supported": 3,
+      "sequential_time_s": 1151.2677624450007,
+      "rejection_taxonomy": {
+        "history_and_behavior": 6,
+        "behavior_only": 23,
+        "usable": 6,
+        "structural_reject": 1
+      },
+      "rejection_reasons": {
+        "history_ids": 6,
+        "rule:0:temperature:range": 24,
+        "rule:1:pressure:range": 6,
+        "rule:2:water_level:range": 14,
+        "rule:1:water_level:range": 7,
+        "rule:3:temperature:delta": 5,
+        "rule:4:water_level:delta": 8,
+        "rule:0:pressure:range": 1,
+        "rule:2:temperature:range": 2,
+        "rule:4:temperature:delta": 1,
+        "rule:3:water_level:range": 2,
+        "rule:3:temperature:range": 3,
+        "range": 1
+      },
+      "per_case": {
+        "v2-d01": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d02": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d03": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 3,
+          "usable_seeds": [
+            13,
+            17,
+            23
+          ]
+        },
+        "v2-d04": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d05": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d06": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d07": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d08": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d09": {
+          "attempts": 3,
+          "structural": 2,
+          "usable": 2,
+          "usable_seeds": [
+            13,
+            23
+          ]
+        },
+        "v2-d10": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d11": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 1,
+          "usable_seeds": [
+            17
+          ]
+        },
+        "v2-d12": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        }
+      },
+      "categories": {
+        "steady": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 0
+        },
+        "pumpchanges": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 3
+        },
+        "shortpulses": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 0
+        },
+        "sensoroverrides": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 0
+        },
+        "boundaries": {
+          "attempts": 6,
+          "structural": 5,
+          "usable": 2
+        },
+        "conflicting_histories": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 1
+        }
+      },
+      "latency_seconds": {
+        "count": 36,
+        "total": 1151.1390893090029,
+        "min": 20.088293770000746,
+        "p50": 29.043440076999104,
+        "p95": 51.555042312000296,
+        "max": 76.88129387100162
+      },
+      "alternate_wall_latency_seconds": {
+        "count": 36,
+        "total": 1150.9638140201569,
+        "min": 20.088325023651123,
+        "p50": 29.04121494293213,
+        "p95": 51.542927980422974,
+        "max": 77.47141003608704
+      },
+      "tokens": {
+        "input": 38904,
+        "output": 8900,
+        "calls_with_counts": 36,
+        "calls_without_counts": 0
+      },
+      "production_load_seconds": {
+        "count": 36,
+        "total": 0.279873212,
+        "min": 0.001244243,
+        "p50": 0.00200427,
+        "p95": 0.027757329,
+        "max": 0.156344825
+      },
+      "first_production_load_seconds": 0.156344825,
+      "startup_warmup": "Excluded; not independently timed by these per-call artifacts.",
+      "selected_inputs": {
+        "dataset": {
+          "path": "qualification/scenarios-v2.json",
+          "sha256": "f62ee42da6ed633f3fb60a7703024281390b76c4d0cdf4fa0555faee4af7a0f4"
+        },
+        "prompt": {
+          "path": "qualification/prompt-v2.txt",
+          "sha256": "ceec42bf78506560ba0ea81c1af9b24fa7960347ce46aa28a625531ec5ef5621"
+        }
+      },
+      "abort_reason": null,
+      "monitor_run_id": "qualification-8028639d-86eb-43c7-944d-7ff2fec7eba9",
+      "monitor_unhealthy_samples_at_start": 1,
+      "read_artifacts": 258,
+      "artifact_inventory_sha256": "b1608870b3cfd7e68b6effa1be3cdcc18f29ceece0437cea42d8a4133d73f2ff",
+      "key_artifact_hashes": {
+        "manifest.json": "4faa563e9a0db5ff17f963abd2231d0977b20e375bf0e44b0fa4abf8b8e36531",
+        "provenance.json": "c71bac1a2ad04fa6a84023d3ca5e53e208d166cf601c3721fde5cdecc1e3c0a5",
+        "dataset.json": "f62ee42da6ed633f3fb60a7703024281390b76c4d0cdf4fa0555faee4af7a0f4",
+        "prompt.txt": "ceec42bf78506560ba0ea81c1af9b24fa7960347ce46aa28a625531ec5ef5621",
+        "scenarios.json": "343edda76c4ced37111c697d42fb82ee34837632d898c3c964ae262be3bb206a",
+        "results.ndjson": "e2690b788d27de455a2f285fa6bd9d6cf3e00c863886b4fa457a066c15dad8cf",
+        "summary.json": "6f0b09dfbfd0ceefe3563a7d4cf04c627a164aed684533f78847e3e2ee139eef"
+      }
+    },
+    {
+      "candidate": "examples",
+      "run_directory": "C:\\Users\\minns\\.codex\\worktrees\\conpot-1-migration\\Ai Honeypot\\qualification\\evidence\\prompt-study-02\\examples",
+      "issues": [],
+      "timing_diagnostics": [],
+      "comparison_eligible": true,
+      "comparison_invariant_sha256": "1acbd7741f8a7e6facc984f1e5a9c6b1139b34301b7a1a1c7f5dda0fa626a13f",
+      "attempts": 36,
+      "structurally_valid": 34,
+      "usable": 15,
+      "usable_by_scenario": {
+        "v2-d01": 3,
+        "v2-d02": 0,
+        "v2-d03": 0,
+        "v2-d04": 1,
+        "v2-d05": 0,
+        "v2-d06": 0,
+        "v2-d07": 3,
+        "v2-d08": 0,
+        "v2-d09": 3,
+        "v2-d10": 1,
+        "v2-d11": 1,
+        "v2-d12": 3
+      },
+      "accepted_generated_coverage_s": 2700,
+      "coverage_ratio": 2.062966372853965,
+      "request_to_validation_p95_s": 73.06184086299982,
+      "p95_method": "nearest_rank",
+      "development_scenarios_supported": 7,
+      "sequential_time_s": 1308.7949641490013,
+      "rejection_taxonomy": {
+        "usable": 15,
+        "behavior_only": 19,
+        "structural_reject": 2
+      },
+      "rejection_reasons": {
+        "rule:3:pressure:delta": 3,
+        "rule:1:water_level:range": 3,
+        "rule:2:temperature:range": 3,
+        "rule:3:temperature:delta": 7,
+        "rule:0:temperature:range": 2,
+        "rule:4:temperature:delta": 3,
+        "rule:4:water_level:delta": 6,
+        "range": 2
+      },
+      "per_case": {
+        "v2-d01": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 3,
+          "usable_seeds": [
+            13,
+            17,
+            23
+          ]
+        },
+        "v2-d02": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d03": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d04": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 1,
+          "usable_seeds": [
+            13
+          ]
+        },
+        "v2-d05": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d06": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d07": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 3,
+          "usable_seeds": [
+            13,
+            17,
+            23
+          ]
+        },
+        "v2-d08": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 0,
+          "usable_seeds": []
+        },
+        "v2-d09": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 3,
+          "usable_seeds": [
+            13,
+            17,
+            23
+          ]
+        },
+        "v2-d10": {
+          "attempts": 3,
+          "structural": 1,
+          "usable": 1,
+          "usable_seeds": [
+            13
+          ]
+        },
+        "v2-d11": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 1,
+          "usable_seeds": [
+            17
+          ]
+        },
+        "v2-d12": {
+          "attempts": 3,
+          "structural": 3,
+          "usable": 3,
+          "usable_seeds": [
+            13,
+            17,
+            23
+          ]
+        }
+      },
+      "categories": {
+        "steady": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 3
+        },
+        "pumpchanges": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 1
+        },
+        "shortpulses": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 0
+        },
+        "sensoroverrides": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 3
+        },
+        "boundaries": {
+          "attempts": 6,
+          "structural": 4,
+          "usable": 4
+        },
+        "conflicting_histories": {
+          "attempts": 6,
+          "structural": 6,
+          "usable": 4
+        }
+      },
+      "latency_seconds": {
+        "count": 36,
+        "total": 1308.6094303800037,
+        "min": 20.725353314999666,
+        "p50": 31.830401606999658,
+        "p95": 73.06184086299982,
+        "max": 76.77097881999907
+      },
+      "alternate_wall_latency_seconds": {
+        "count": 36,
+        "total": 1308.443942785263,
+        "min": 20.721773862838745,
+        "p50": 31.820230960845947,
+        "p95": 73.04845690727234,
+        "max": 76.75896501541138
+      },
+      "tokens": {
+        "input": 77784,
+        "output": 7421,
+        "calls_with_counts": 36,
+        "calls_without_counts": 0
+      },
+      "production_load_seconds": {
+        "count": 36,
+        "total": 0.48512122,
+        "min": 0.001524562,
+        "p50": 0.003083261,
+        "p95": 0.027788651,
+        "max": 0.259710841
+      },
+      "first_production_load_seconds": 0.007517297,
+      "startup_warmup": "Excluded; not independently timed by these per-call artifacts.",
+      "selected_inputs": {
+        "dataset": {
+          "path": "qualification/scenarios-v2.json",
+          "sha256": "f62ee42da6ed633f3fb60a7703024281390b76c4d0cdf4fa0555faee4af7a0f4"
+        },
+        "prompt": {
+          "path": "qualification/prompt-v2-examples.txt",
+          "sha256": "7fe4f242fe746e8c04541d9b010aad44945b64fb565652a75d9fcde314fd75b8"
+        }
+      },
+      "abort_reason": null,
+      "monitor_run_id": "qualification-8028639d-86eb-43c7-944d-7ff2fec7eba9",
+      "monitor_unhealthy_samples_at_start": 1,
+      "read_artifacts": 256,
+      "artifact_inventory_sha256": "9807c7643103b98c40add599bbba4c792cea7cc3183998f710964a017d4e5893",
+      "key_artifact_hashes": {
+        "manifest.json": "c621be89b29ee4e8c07c4e6f3fe3900b4f5459b1ad0308f13452f3cc861fa223",
+        "provenance.json": "b2314e35bc1abbb7a65b627ba65527f7270805917e3399a1e86c6331cd9bfc2d",
+        "dataset.json": "f62ee42da6ed633f3fb60a7703024281390b76c4d0cdf4fa0555faee4af7a0f4",
+        "prompt.txt": "7fe4f242fe746e8c04541d9b010aad44945b64fb565652a75d9fcde314fd75b8",
+        "scenarios.json": "343edda76c4ced37111c697d42fb82ee34837632d898c3c964ae262be3bb206a",
+        "results.ndjson": "21b4ab4b094a9564280e7677b36bfa08665b91e30dede89ced9244c01545d5b9",
+        "summary.json": "1cb807094d097ccf6549848f04008dec0ce2b7d06dd0b58f476e6c27b226d4a5"
+      }
+    }
+  ],
+  "selection_rule": "Usable count DESC; supported development cases DESC; request-to-validation nearest-rank p95 ASC; total sequential time ASC; original/revised/examples order ASC.",
+  "qualification_claim": false,
+  "scope": "Development comparison only; conditional envelope adherence, not physical accuracy. Fixed candidate order and one laptop run do not establish general latency superiority.",
+  "auditor_sha256": "0a32458f4989a441d40b5df81ee8822ee65092d365412daa1231f6450e78f19e",
+  "preparation_sha256": "f6baa781e0f01db872fd1a747be3d121cfb3ad44a1f3399a6453f9358a13b654",
+  "context_budget_sha256": "abeb8f4f761c5410c4df49ff838014f5ea0edc8681d075a71d5cd7a4856eec8e",
+  "predevelopment_source_archive_verified": true,
+  "predevelopment_source_archive_sha256": "00244635e90564af3c1157383df477a240637cb8b8fbaa53f6d8444087882f13",
+  "predevelopment_source_hashes_sha256": "5efb3f7a31879d807a5954bdb35486953b423b78f969c9adae9fef27d1f61cba",
+  "predeclared_study_design_sha256": "bba258b16b59d029d9b2ae2ac6164a1b11ba587dfe78783616a2de72f1965d5f"
+}

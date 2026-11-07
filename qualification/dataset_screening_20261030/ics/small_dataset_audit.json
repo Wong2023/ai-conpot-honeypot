@@ -1,0 +1,2617 @@
+{
+  "WDSEventDB/Leakage/LeakEvent3.xlsx": {
+    "sha256": "2d7b3ba14a5da931f9d13259aa044533d4db5acc076c19c284d4145288c6cac1",
+    "sheets": {
+      "10-21-2025 3-08-38 PM": {
+        "rows": 1355,
+        "columns": [
+          {
+            "label": "Pressure 1 Out",
+            "missing": 0,
+            "unique": 555,
+            "changes": 1342,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 4.229,
+            "maximum": 5.662
+          },
+          {
+            "label": "Pressure 2 Out",
+            "missing": 0,
+            "unique": 489,
+            "changes": 1285,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 1.258,
+            "maximum": 2.0
+          },
+          {
+            "label": "Pressure 3 In",
+            "missing": 0,
+            "unique": 651,
+            "changes": 1284,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 0.632,
+            "maximum": 2.255
+          },
+          {
+            "label": "Pressure 4 In",
+            "missing": 0,
+            "unique": 789,
+            "changes": 1306,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": -2.565,
+            "maximum": 2.448
+          },
+          {
+            "label": "Water Flow 1",
+            "missing": 0,
+            "unique": 97,
+            "changes": 601,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 0.26,
+            "maximum": 0.413
+          },
+          {
+            "label": "Water Flow 2",
+            "missing": 0,
+            "unique": 45,
+            "changes": 452,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 0.275,
+            "maximum": 0.424
+          },
+          {
+            "label": "Water Flow 3",
+            "missing": 0,
+            "unique": 16,
+            "changes": 228,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 0.19,
+            "maximum": 0.206
+          },
+          {
+            "label": "Water Flow 4",
+            "missing": 0,
+            "unique": 45,
+            "changes": 587,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 0.251,
+            "maximum": 0.581
+          },
+          {
+            "label": "VFD 1",
+            "missing": 0,
+            "unique": 61,
+            "changes": 1211,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 30.333,
+            "maximum": 41.833
+          },
+          {
+            "label": "VFD 2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1355
+            }
+          },
+          {
+            "label": "VFD 3",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 40.0,
+            "maximum": 40.0,
+            "counts": {
+              "40": 1355
+            }
+          },
+          {
+            "label": "VFD 4-1",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1355
+            }
+          },
+          {
+            "label": "VFD 4-2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 60.0,
+            "maximum": 60.0,
+            "counts": {
+              "60": 1355
+            }
+          },
+          {
+            "label": "Analog Valve 1",
+            "missing": 0,
+            "unique": 267,
+            "changes": 1263,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 27.845,
+            "maximum": 85.376
+          },
+          {
+            "label": "Analog Valve 2",
+            "missing": 0,
+            "unique": 259,
+            "changes": 1264,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 25.801,
+            "maximum": 88.168
+          },
+          {
+            "label": "Labels",
+            "missing": 0,
+            "unique": 2,
+            "changes": 1,
+            "numeric": 1355,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "counts": {
+              "0": 659,
+              "1": 696
+            }
+          }
+        ],
+        "first": [
+          5.087,
+          1.633,
+          2.089,
+          2.251,
+          0.34,
+          0.344,
+          0.206,
+          0.565,
+          35.333,
+          0,
+          40,
+          0,
+          60,
+          74.259,
+          72.514,
+          0
+        ],
+        "last": [
+          4.974,
+          1.541,
+          1.961,
+          2.058,
+          0.373,
+          0.391,
+          0.203,
+          0.557,
+          38.333,
+          0,
+          40,
+          0,
+          60,
+          84.977,
+          68.974,
+          1
+        ]
+      }
+    }
+  },
+  "WDSEventDB/Leakage/LeakEvent2.xlsx": {
+    "sha256": "37e3fecebc6a6f9b616dc5b8a2398f361bfc4ea877fd552681624519670f89ad",
+    "sheets": {
+      "9-28-2025 12-43-22 PM": {
+        "rows": 1385,
+        "columns": [
+          {
+            "label": "Pressure 1 Out",
+            "missing": 0,
+            "unique": 603,
+            "changes": 1361,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 4.196,
+            "maximum": 5.952
+          },
+          {
+            "label": "Pressure 2 Out",
+            "missing": 0,
+            "unique": 468,
+            "changes": 1340,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 1.461,
+            "maximum": 2.411
+          },
+          {
+            "label": "Pressure 3 In",
+            "missing": 0,
+            "unique": 660,
+            "changes": 1329,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 0.452,
+            "maximum": 2.326
+          },
+          {
+            "label": "Pressure 4 In",
+            "missing": 0,
+            "unique": 795,
+            "changes": 1325,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": -0.198,
+            "maximum": 2.787
+          },
+          {
+            "label": "Water Flow 1",
+            "missing": 0,
+            "unique": 81,
+            "changes": 638,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 0.191,
+            "maximum": 0.422
+          },
+          {
+            "label": "Water Flow 2",
+            "missing": 0,
+            "unique": 56,
+            "changes": 471,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 0.175,
+            "maximum": 0.413
+          },
+          {
+            "label": "Water Flow 3",
+            "missing": 0,
+            "unique": 27,
+            "changes": 387,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 0.178,
+            "maximum": 0.304
+          },
+          {
+            "label": "Water Flow 4",
+            "missing": 0,
+            "unique": 71,
+            "changes": 444,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 0.145,
+            "maximum": 40.099
+          },
+          {
+            "label": "VFD 1",
+            "missing": 0,
+            "unique": 75,
+            "changes": 1214,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 27.167,
+            "maximum": 41.833
+          },
+          {
+            "label": "VFD 2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1385
+            }
+          },
+          {
+            "label": "VFD 3",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 61.0,
+            "maximum": 61.0,
+            "counts": {
+              "61": 1385
+            }
+          },
+          {
+            "label": "VFD 4-1",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1385
+            }
+          },
+          {
+            "label": "VFD 4-2",
+            "missing": 0,
+            "unique": 2,
+            "changes": 14,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 40.0,
+            "maximum": 40.167,
+            "counts": {
+              "40": 1378,
+              "40.167": 7
+            }
+          },
+          {
+            "label": "Analog Valve 1",
+            "missing": 0,
+            "unique": 275,
+            "changes": 1267,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 30.986,
+            "maximum": 85.326
+          },
+          {
+            "label": "Analog Valve 2",
+            "missing": 0,
+            "unique": 275,
+            "changes": 1272,
+            "numeric": 1385,
+            "nonfinite": 0,
+            "minimum": 25.801,
+            "maximum": 88.218
+          },
+          {
+            "label": "Labels",
+            "missing": 0,
+            "unique": 3,
+            "changes": 2,
+            "numeric": 850,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "counts": {
+              "=0": 535,
+              "1": 614,
+              "0": 236
+            }
+          }
+        ],
+        "first": [
+          5.19,
+          1.87,
+          2.28,
+          2.726,
+          0.353,
+          0.363,
+          0.304,
+          0.375,
+          36.167,
+          0,
+          61,
+          0,
+          40,
+          74.558,
+          73.062,
+          "=0"
+        ],
+        "last": [
+          4.924,
+          1.69,
+          2.144,
+          2.531,
+          0.366,
+          0.365,
+          0.301,
+          0.378,
+          36.667,
+          0,
+          61,
+          0,
+          40,
+          85.077,
+          69.273,
+          0
+        ]
+      }
+    }
+  },
+  "WDSEventDB/Leakage/LeakEvent1.xlsx": {
+    "sha256": "98f67224850fb7ea9cf55e14a2965e7eb7e7e76852d81cb5ae72380e769c61bf",
+    "sheets": {
+      "9-6-2024 7-54-01 PM": {
+        "rows": 1368,
+        "columns": [
+          {
+            "label": "Pressure 1 Out",
+            "missing": 0,
+            "unique": 737,
+            "changes": 1353,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 4.422,
+            "maximum": 10.21
+          },
+          {
+            "label": "Pressure 2 Out",
+            "missing": 0,
+            "unique": 499,
+            "changes": 1310,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 0.687,
+            "maximum": 2.461
+          },
+          {
+            "label": "Pressure 3 In",
+            "missing": 0,
+            "unique": 689,
+            "changes": 1360,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 0.383,
+            "maximum": 2.531
+          },
+          {
+            "label": "Pressure 4 In",
+            "missing": 0,
+            "unique": 725,
+            "changes": 1323,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 0.773,
+            "maximum": 2.936
+          },
+          {
+            "label": "Water Flow 1",
+            "missing": 0,
+            "unique": 95,
+            "changes": 775,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 0.2,
+            "maximum": 1.383
+          },
+          {
+            "label": "Water Flow 2",
+            "missing": 0,
+            "unique": 53,
+            "changes": 638,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 0.132,
+            "maximum": 0.608
+          },
+          {
+            "label": "Water Flow 3",
+            "missing": 0,
+            "unique": 49,
+            "changes": 589,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 0.078,
+            "maximum": 0.612
+          },
+          {
+            "label": "Water Flow 4",
+            "missing": 0,
+            "unique": 64,
+            "changes": 464,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 0.175,
+            "maximum": 0.403
+          },
+          {
+            "label": "VFD 1",
+            "missing": 0,
+            "unique": 106,
+            "changes": 1183,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 27.833,
+            "maximum": 100.0
+          },
+          {
+            "label": "VFD 2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1368
+            }
+          },
+          {
+            "label": "VFD 3",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 41.0,
+            "maximum": 41.0,
+            "counts": {
+              "41": 1368
+            }
+          },
+          {
+            "label": "VFD 4-1",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1368
+            }
+          },
+          {
+            "label": "VFD 4-2",
+            "missing": 0,
+            "unique": 2,
+            "changes": 4,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 43.0,
+            "maximum": 43.167,
+            "counts": {
+              "43": 1366,
+              "43.167": 2
+            }
+          },
+          {
+            "label": "Analog Valve 1",
+            "missing": 0,
+            "unique": 265,
+            "changes": 1253,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 27.845,
+            "maximum": 85.426
+          },
+          {
+            "label": "Analog Valve 2",
+            "missing": 0,
+            "unique": 263,
+            "changes": 1275,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 25.851,
+            "maximum": 88.267
+          },
+          {
+            "label": "Labels",
+            "missing": 0,
+            "unique": 2,
+            "changes": 1,
+            "numeric": 1368,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "counts": {
+              "0": 540,
+              "1": 828
+            }
+          }
+        ],
+        "first": [
+          9.987,
+          2.34,
+          2.116,
+          2.422,
+          1.383,
+          0.132,
+          0.184,
+          0.306,
+          100,
+          0,
+          41,
+          0,
+          43,
+          85.027,
+          69.223,
+          0
+        ],
+        "last": [
+          5.671,
+          0.809,
+          0.726,
+          1.149,
+          0.59,
+          0.598,
+          0.608,
+          0.391,
+          50.667,
+          0,
+          41,
+          0,
+          43,
+          85.276,
+          68.775,
+          1
+        ]
+      }
+    }
+  },
+  "WDSEventDB/Sensor Failure/SensorEvent45.xlsx": {
+    "sha256": "d8a825097ceb657574ac0e9ba9a1b802a5d4f5fe71faa9f7ffc888bece6ec955",
+    "sheets": {
+      "10-21-2025 11-27-13 AM": {
+        "rows": 1361,
+        "columns": [
+          {
+            "label": "Pressure 1 Out",
+            "missing": 0,
+            "unique": 506,
+            "changes": 1348,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 4.398,
+            "maximum": 5.555
+          },
+          {
+            "label": "Pressure 2 Out",
+            "missing": 0,
+            "unique": 326,
+            "changes": 1309,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 1.615,
+            "maximum": 2.065
+          },
+          {
+            "label": "Pressure 3 In",
+            "missing": 0,
+            "unique": 639,
+            "changes": 1331,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": -10.181,
+            "maximum": 2.662
+          },
+          {
+            "label": "Pressure 4 In",
+            "missing": 0,
+            "unique": 758,
+            "changes": 1322,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": -2.54,
+            "maximum": 2.628
+          },
+          {
+            "label": "Water Flow 1",
+            "missing": 0,
+            "unique": 82,
+            "changes": 566,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 0.248,
+            "maximum": 0.384
+          },
+          {
+            "label": "Water Flow 2",
+            "missing": 0,
+            "unique": 24,
+            "changes": 414,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 0.277,
+            "maximum": 0.344
+          },
+          {
+            "label": "Water Flow 3",
+            "missing": 0,
+            "unique": 34,
+            "changes": 216,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 0.199,
+            "maximum": 0.242
+          },
+          {
+            "label": "Water Flow 4",
+            "missing": 0,
+            "unique": 45,
+            "changes": 618,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 0.253,
+            "maximum": 0.585
+          },
+          {
+            "label": "VFD 1",
+            "missing": 0,
+            "unique": 52,
+            "changes": 1244,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 30.5,
+            "maximum": 40.0
+          },
+          {
+            "label": "VFD 2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1361
+            }
+          },
+          {
+            "label": "VFD 3",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 40.0,
+            "maximum": 40.0,
+            "counts": {
+              "40": 1361
+            }
+          },
+          {
+            "label": "VFD 4-1",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1361
+            }
+          },
+          {
+            "label": "VFD 4-2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 60.0,
+            "maximum": 60.0,
+            "counts": {
+              "60": 1361
+            }
+          },
+          {
+            "label": "Analog Valve 1",
+            "missing": 0,
+            "unique": 278,
+            "changes": 1231,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 27.845,
+            "maximum": 85.376
+          },
+          {
+            "label": "Analog Valve 2",
+            "missing": 0,
+            "unique": 265,
+            "changes": 1240,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 25.851,
+            "maximum": 88.118
+          },
+          {
+            "label": "Labels",
+            "missing": 0,
+            "unique": 2,
+            "changes": 4,
+            "numeric": 1361,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "counts": {
+              "0": 1202,
+              "1": 159
+            }
+          }
+        ],
+        "first": [
+          4.968,
+          1.741,
+          2.178,
+          2.328,
+          0.341,
+          0.344,
+          0.242,
+          0.569,
+          35.167,
+          0,
+          40,
+          0,
+          60,
+          72.813,
+          72.464,
+          0
+        ],
+        "last": [
+          4.998,
+          1.743,
+          2.239,
+          2.376,
+          0.336,
+          0.343,
+          0.216,
+          0.565,
+          35.333,
+          0,
+          40,
+          0,
+          60,
+          85.127,
+          68.825,
+          0
+        ]
+      }
+    }
+  },
+  "WDSEventDB/Sensor Failure/SensorEvent23.xlsx": {
+    "sha256": "465eb4e3ad5dba47d1e91399dae21ebde6e53c82e947c5794998d84bf0233d7f",
+    "sheets": {
+      "10-21-2025 1-41-52 PM": {
+        "rows": 1362,
+        "columns": [
+          {
+            "label": "Pressure 1 Out",
+            "missing": 0,
+            "unique": 478,
+            "changes": 1357,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 4.138,
+            "maximum": 5.486
+          },
+          {
+            "label": "Pressure 2 Out",
+            "missing": 0,
+            "unique": 322,
+            "changes": 1190,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": -12.72,
+            "maximum": 2.189
+          },
+          {
+            "label": "Pressure 3 In",
+            "missing": 0,
+            "unique": 522,
+            "changes": 1310,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.605,
+            "maximum": 2.293
+          },
+          {
+            "label": "Pressure 4 In",
+            "missing": 0,
+            "unique": 753,
+            "changes": 1313,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": -2.605,
+            "maximum": 2.586
+          },
+          {
+            "label": "Water Flow 1",
+            "missing": 0,
+            "unique": 81,
+            "changes": 575,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.25,
+            "maximum": 0.391
+          },
+          {
+            "label": "Water Flow 2",
+            "missing": 0,
+            "unique": 30,
+            "changes": 419,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.277,
+            "maximum": 0.349
+          },
+          {
+            "label": "Water Flow 3",
+            "missing": 0,
+            "unique": 17,
+            "changes": 239,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.19,
+            "maximum": 0.207
+          },
+          {
+            "label": "Water Flow 4",
+            "missing": 0,
+            "unique": 45,
+            "changes": 600,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.253,
+            "maximum": 0.585
+          },
+          {
+            "label": "VFD 1",
+            "missing": 0,
+            "unique": 50,
+            "changes": 1224,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 30.5,
+            "maximum": 39.167
+          },
+          {
+            "label": "VFD 2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1362
+            }
+          },
+          {
+            "label": "VFD 3",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 40.0,
+            "maximum": 40.0,
+            "counts": {
+              "40": 1362
+            }
+          },
+          {
+            "label": "VFD 4-1",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1362
+            }
+          },
+          {
+            "label": "VFD 4-2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 60.0,
+            "maximum": 60.0,
+            "counts": {
+              "60": 1362
+            }
+          },
+          {
+            "label": "Analog Valve 1",
+            "missing": 0,
+            "unique": 270,
+            "changes": 1248,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 27.795,
+            "maximum": 85.376
+          },
+          {
+            "label": "Analog Valve 2",
+            "missing": 0,
+            "unique": 258,
+            "changes": 1240,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 25.801,
+            "maximum": 88.168
+          },
+          {
+            "label": "Labels",
+            "missing": 0,
+            "unique": 2,
+            "changes": 3,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "counts": {
+              "1": 152,
+              "0": 1210
+            }
+          }
+        ],
+        "first": [
+          5.008,
+          -12.72,
+          2.091,
+          2.227,
+          0.325,
+          0.34,
+          0.198,
+          0.561,
+          35.833,
+          0,
+          40,
+          0,
+          60,
+          85.077,
+          68.825,
+          1
+        ],
+        "last": [
+          5.084,
+          1.741,
+          2.223,
+          2.397,
+          0.327,
+          0.346,
+          0.206,
+          0.561,
+          35.5,
+          0,
+          40,
+          0,
+          60,
+          85.226,
+          69.074,
+          0
+        ]
+      }
+    }
+  },
+  "WDSEventDB/Sensor Failure/SensorEvent1.xlsx": {
+    "sha256": "7874e4d5990bd8101dc6bd86476bc8cbabd7a986b220fd54f8f6e7385e4c0826",
+    "sheets": {
+      "10-21-2025 2-09-59 PM": {
+        "rows": 1360,
+        "columns": [
+          {
+            "label": "Pressure 1 Out",
+            "missing": 0,
+            "unique": 519,
+            "changes": 1247,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": -13.277,
+            "maximum": 5.636
+          },
+          {
+            "label": "Pressure 2 Out",
+            "missing": 0,
+            "unique": 316,
+            "changes": 1299,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 1.565,
+            "maximum": 2.01
+          },
+          {
+            "label": "Pressure 3 In",
+            "missing": 0,
+            "unique": 534,
+            "changes": 1315,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 0.637,
+            "maximum": 2.276
+          },
+          {
+            "label": "Pressure 4 In",
+            "missing": 0,
+            "unique": 732,
+            "changes": 1311,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": -2.572,
+            "maximum": 2.58
+          },
+          {
+            "label": "Water Flow 1",
+            "missing": 0,
+            "unique": 80,
+            "changes": 580,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 0.255,
+            "maximum": 40.099
+          },
+          {
+            "label": "Water Flow 2",
+            "missing": 0,
+            "unique": 28,
+            "changes": 418,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 0.276,
+            "maximum": 0.349
+          },
+          {
+            "label": "Water Flow 3",
+            "missing": 0,
+            "unique": 16,
+            "changes": 216,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 0.19,
+            "maximum": 0.207
+          },
+          {
+            "label": "Water Flow 4",
+            "missing": 0,
+            "unique": 47,
+            "changes": 649,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 0.252,
+            "maximum": 0.585
+          },
+          {
+            "label": "VFD 1",
+            "missing": 0,
+            "unique": 53,
+            "changes": 1228,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 30.333,
+            "maximum": 40.167
+          },
+          {
+            "label": "VFD 2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1360
+            }
+          },
+          {
+            "label": "VFD 3",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 40.0,
+            "maximum": 40.0,
+            "counts": {
+              "40": 1360
+            }
+          },
+          {
+            "label": "VFD 4-1",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1360
+            }
+          },
+          {
+            "label": "VFD 4-2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 60.0,
+            "maximum": 60.0,
+            "counts": {
+              "60": 1360
+            }
+          },
+          {
+            "label": "Analog Valve 1",
+            "missing": 0,
+            "unique": 263,
+            "changes": 1270,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 27.845,
+            "maximum": 85.376
+          },
+          {
+            "label": "Analog Valve 2",
+            "missing": 0,
+            "unique": 256,
+            "changes": 1243,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 25.801,
+            "maximum": 88.218
+          },
+          {
+            "label": "Labels",
+            "missing": 0,
+            "unique": 2,
+            "changes": 1,
+            "numeric": 1360,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "counts": {
+              "0": 1183,
+              "1": 177
+            }
+          }
+        ],
+        "first": [
+          4.997,
+          1.693,
+          2.186,
+          2.323,
+          0.325,
+          0.346,
+          0.206,
+          0.561,
+          36,
+          0,
+          40,
+          0,
+          60,
+          78.895,
+          71.317,
+          0
+        ],
+        "last": [
+          -12.54,
+          1.639,
+          2.122,
+          2.255,
+          0.326,
+          0.347,
+          0.206,
+          0.561,
+          36,
+          0,
+          40,
+          0,
+          60,
+          85.127,
+          68.825,
+          1
+        ]
+      }
+    }
+  },
+  "WDSEventDB/Sensor Failure/SensorEvent67.xlsx": {
+    "sha256": "5b67ce752f54c0a0b4619ed0a30394dac942c621dff49ae098defd51f8c03c71",
+    "sheets": {
+      "10-21-2025 9-45-08 AM": {
+        "rows": 1362,
+        "columns": [
+          {
+            "label": "Pressure 1 Out",
+            "missing": 0,
+            "unique": 502,
+            "changes": 1348,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 4.224,
+            "maximum": 5.758
+          },
+          {
+            "label": "Pressure 2 Out",
+            "missing": 0,
+            "unique": 312,
+            "changes": 1287,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 1.624,
+            "maximum": 2.072
+          },
+          {
+            "label": "Pressure 3 In",
+            "missing": 0,
+            "unique": 515,
+            "changes": 1297,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.643,
+            "maximum": 2.368
+          },
+          {
+            "label": "Pressure 4 In",
+            "missing": 0,
+            "unique": 794,
+            "changes": 1288,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": -13.276,
+            "maximum": 3.039
+          },
+          {
+            "label": "Water Flow 1",
+            "missing": 0,
+            "unique": 85,
+            "changes": 575,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.259,
+            "maximum": 40.099
+          },
+          {
+            "label": "Water Flow 2",
+            "missing": 0,
+            "unique": 29,
+            "changes": 433,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.114,
+            "maximum": 0.344
+          },
+          {
+            "label": "Water Flow 3",
+            "missing": 0,
+            "unique": 14,
+            "changes": 222,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.189,
+            "maximum": 0.207
+          },
+          {
+            "label": "Water Flow 4",
+            "missing": 0,
+            "unique": 47,
+            "changes": 629,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.251,
+            "maximum": 0.585
+          },
+          {
+            "label": "VFD 1",
+            "missing": 0,
+            "unique": 48,
+            "changes": 1227,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 30.333,
+            "maximum": 41.167
+          },
+          {
+            "label": "VFD 2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1362
+            }
+          },
+          {
+            "label": "VFD 3",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 40.0,
+            "maximum": 40.0,
+            "counts": {
+              "40": 1362
+            }
+          },
+          {
+            "label": "VFD 4-1",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 1362
+            }
+          },
+          {
+            "label": "VFD 4-2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 60.0,
+            "maximum": 60.0,
+            "counts": {
+              "60": 1362
+            }
+          },
+          {
+            "label": "Analog Valve 1",
+            "missing": 0,
+            "unique": 274,
+            "changes": 1273,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 27.795,
+            "maximum": 85.426
+          },
+          {
+            "label": "Analog Valve 2",
+            "missing": 0,
+            "unique": 273,
+            "changes": 1251,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 25.801,
+            "maximum": 88.118
+          },
+          {
+            "label": "Labels",
+            "missing": 0,
+            "unique": 2,
+            "changes": 4,
+            "numeric": 1362,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "counts": {
+              "0": 1240,
+              "1": 122
+            }
+          }
+        ],
+        "first": [
+          5.107,
+          1.812,
+          1.97,
+          2.104,
+          0.321,
+          0.333,
+          0.202,
+          0.565,
+          34.333,
+          0,
+          40,
+          0,
+          60,
+          53.021,
+          71.666,
+          0
+        ],
+        "last": [
+          5.107,
+          1.751,
+          2.26,
+          2.424,
+          0.32,
+          0.341,
+          0.207,
+          0.565,
+          35,
+          0,
+          40,
+          0,
+          60,
+          85.326,
+          68.974,
+          0
+        ]
+      }
+    }
+  },
+  "WDSEventDB/Clean/CleanData.xlsx": {
+    "sha256": "b1bb33ece43ca87267c84adcbddf3b5a44b098485d0fc3496cc5fd0668245bc1",
+    "sheets": {
+      "NormalOperation": {
+        "rows": 9743,
+        "columns": [
+          {
+            "label": "Pressure 1 Out",
+            "missing": 0,
+            "unique": 851,
+            "changes": 9654,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 4.297,
+            "maximum": 5.97
+          },
+          {
+            "label": "Pressure 2 Out",
+            "missing": 0,
+            "unique": 515,
+            "changes": 9302,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 1.488,
+            "maximum": 2.064
+          },
+          {
+            "label": "Pressure 3 In",
+            "missing": 0,
+            "unique": 1837,
+            "changes": 9480,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": -2.558,
+            "maximum": 1.724
+          },
+          {
+            "label": "Pressure 4 In",
+            "missing": 0,
+            "unique": 2014,
+            "changes": 9443,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": -2.369,
+            "maximum": 2.127
+          },
+          {
+            "label": "Water Flow 1",
+            "missing": 0,
+            "unique": 81,
+            "changes": 4609,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 0.297,
+            "maximum": 0.424
+          },
+          {
+            "label": "Water Flow 2",
+            "missing": 0,
+            "unique": 64,
+            "changes": 3647,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 0.293,
+            "maximum": 0.407
+          },
+          {
+            "label": "Water Flow 3",
+            "missing": 0,
+            "unique": 65,
+            "changes": 2893,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 0.25,
+            "maximum": 0.346
+          },
+          {
+            "label": "Water Flow 4",
+            "missing": 0,
+            "unique": 113,
+            "changes": 3783,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 0.079,
+            "maximum": 0.542
+          },
+          {
+            "label": "VFD 1",
+            "missing": 0,
+            "unique": 59,
+            "changes": 8664,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 31.5,
+            "maximum": 43.833
+          },
+          {
+            "label": "VFD 2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 9743
+            }
+          },
+          {
+            "label": "VFD 3",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 40.0,
+            "maximum": 40.0,
+            "counts": {
+              "40": 9743
+            }
+          },
+          {
+            "label": "VFD 4-1",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 9743
+            }
+          },
+          {
+            "label": "VFD 4-2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 59.0,
+            "maximum": 59.0,
+            "counts": {
+              "59": 9743
+            }
+          },
+          {
+            "label": "Analog Valve 1",
+            "missing": 0,
+            "unique": 390,
+            "changes": 8911,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 27.795,
+            "maximum": 85.525
+          },
+          {
+            "label": "Analog Valve 2",
+            "missing": 0,
+            "unique": 386,
+            "changes": 8896,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 25.801,
+            "maximum": 88.317
+          },
+          {
+            "label": "Labels",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 9743,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 9743
+            }
+          }
+        ],
+        "first": [
+          5.17,
+          1.745,
+          1.274,
+          1.651,
+          0.371,
+          0.389,
+          0.334,
+          0.489,
+          38.667,
+          0,
+          40,
+          0,
+          59,
+          64.986,
+          74.957,
+          0
+        ],
+        "last": [
+          5.147,
+          1.505,
+          1.498,
+          1.802,
+          0.405,
+          0.399,
+          0.34,
+          0.528,
+          39.833,
+          0,
+          40,
+          0,
+          59,
+          85.326,
+          69.174,
+          0
+        ]
+      }
+    }
+  },
+  "WDSEventDB/Cyberattack/CyberEvent1-4.xlsx": {
+    "sha256": "4971d13475ab21d4805f78bcb9bbb8b18de6d8b552a54ed70d098099d94fc99e",
+    "sheets": {
+      "TestSet_4Resets": {
+        "rows": 5869,
+        "columns": [
+          {
+            "label": "Pressure 1 Out",
+            "missing": 0,
+            "unique": 1188,
+            "changes": 5802,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 1.992,
+            "maximum": 7.874
+          },
+          {
+            "label": "Pressure 2 Out",
+            "missing": 0,
+            "unique": 619,
+            "changes": 5587,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 1.336,
+            "maximum": 2.213
+          },
+          {
+            "label": "Pressure 3 In",
+            "missing": 0,
+            "unique": 1790,
+            "changes": 5703,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": -2.78,
+            "maximum": 2.49
+          },
+          {
+            "label": "Pressure 4 In",
+            "missing": 0,
+            "unique": 2016,
+            "changes": 5676,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": -2.285,
+            "maximum": 2.744
+          },
+          {
+            "label": "Water Flow 1",
+            "missing": 0,
+            "unique": 122,
+            "changes": 2607,
+            "numeric": 5868,
+            "nonfinite": 0,
+            "minimum": 0.031,
+            "maximum": 0.955
+          },
+          {
+            "label": "Water Flow 2",
+            "missing": 0,
+            "unique": 246,
+            "changes": 2416,
+            "numeric": 5699,
+            "nonfinite": 0,
+            "minimum": 0.01955465363187302,
+            "maximum": 0.409
+          },
+          {
+            "label": "Water Flow 3",
+            "missing": 0,
+            "unique": 86,
+            "changes": 1673,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 0.129,
+            "maximum": 0.352
+          },
+          {
+            "label": "Water Flow 4",
+            "missing": 0,
+            "unique": 151,
+            "changes": 2291,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 0.096,
+            "maximum": 0.594
+          },
+          {
+            "label": "VFD 1",
+            "missing": 0,
+            "unique": 81,
+            "changes": 4668,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 60.0
+          },
+          {
+            "label": "VFD 2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 5869
+            }
+          },
+          {
+            "label": "VFD 3",
+            "missing": 0,
+            "unique": 5,
+            "changes": 10,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 35.0,
+            "maximum": 40.167,
+            "counts": {
+              "40": 5509,
+              "40.167": 1,
+              "35": 357,
+              "35.167": 1,
+              "35.333": 1
+            }
+          },
+          {
+            "label": "VFD 4-1",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 0.0,
+            "counts": {
+              "0": 5869
+            }
+          },
+          {
+            "label": "VFD 4-2",
+            "missing": 0,
+            "unique": 1,
+            "changes": 0,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 60.0,
+            "maximum": 60.0,
+            "counts": {
+              "60": 5869
+            }
+          },
+          {
+            "label": "Analog Valve 1",
+            "missing": 0,
+            "unique": 359,
+            "changes": 5365,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 27.795,
+            "maximum": 85.525
+          },
+          {
+            "label": "Analog Valve 2",
+            "missing": 0,
+            "unique": 338,
+            "changes": 5208,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 25.801,
+            "maximum": 100.182
+          },
+          {
+            "label": "Labels",
+            "missing": 0,
+            "unique": 2,
+            "changes": 7,
+            "numeric": 5869,
+            "nonfinite": 0,
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "counts": {
+              "1": 715,
+              "0": 5154
+            }
+          }
+        ],
+        "first": [
+          7.652,
+          1.647,
+          1.547,
+          1.956,
+          0.872,
+          0.395,
+          0.323,
+          0.542,
+          60,
+          0,
+          40,
+          0,
+          60,
+          72.564,
+          99.784,
+          1
+        ],
+        "last": [
+          5.324,
+          1.741,
+          1.705,
+          2.015,
+          0.401,
+          0.407,
+          0.343,
+          0.542,
+          39.167,
+          0,
+          40,
+          0,
+          60,
+          85.376,
+          68.725,
+          0
+        ]
+      }
+    }
+  },
+  "BATADAL_dataset03.csv": {
+    "rows": 8761,
+    "columns": [
+      {
+        "label": "DATETIME",
+        "missing": 0,
+        "unique": 8761,
+        "changes": 8760
+      },
+      {
+        "label": "L_T1",
+        "missing": 0,
+        "unique": 8760,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.320111841,
+        "maximum": 4.871329308
+      },
+      {
+        "label": "L_T2",
+        "missing": 0,
+        "unique": 8756,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.293875813,
+        "maximum": 5.663802147
+      },
+      {
+        "label": "L_T3",
+        "missing": 0,
+        "unique": 8753,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 2.882846594,
+        "maximum": 5.433021545
+      },
+      {
+        "label": "L_T4",
+        "missing": 0,
+        "unique": 8758,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 2.002132893,
+        "maximum": 4.690665245
+      },
+      {
+        "label": "L_T5",
+        "missing": 0,
+        "unique": 8757,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 1.293241262,
+        "maximum": 4.162725925
+      },
+      {
+        "label": "L_T6",
+        "missing": 0,
+        "unique": 4179,
+        "changes": 5145,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 4.824605465,
+        "maximum": 5.5
+      },
+      {
+        "label": "L_T7",
+        "missing": 0,
+        "unique": 8752,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 1.054193854,
+        "maximum": 4.999618053
+      },
+      {
+        "label": "F_PU1",
+        "missing": 0,
+        "unique": 8743,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 85.49520111,
+        "maximum": 122.7056274
+      },
+      {
+        "label": "S_PU1",
+        "missing": 0,
+        "unique": 1,
+        "changes": 0,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "counts": {
+          "1": 8761
+        }
+      },
+      {
+        "label": "F_PU2",
+        "missing": 0,
+        "unique": 6386,
+        "changes": 6575,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 100.1406708
+      },
+      {
+        "label": "S_PU2",
+        "missing": 0,
+        "unique": 2,
+        "changes": 350,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "counts": {
+          "1": 6401,
+          "0": 2360
+        }
+      },
+      {
+        "label": "F_PU3",
+        "missing": 0,
+        "unique": 1,
+        "changes": 0,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "counts": {
+          "0": 8761
+        }
+      },
+      {
+        "label": "S_PU3",
+        "missing": 0,
+        "unique": 1,
+        "changes": 0,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "counts": {
+          "0": 8761
+        }
+      },
+      {
+        "label": "F_PU4",
+        "missing": 0,
+        "unique": 3695,
+        "changes": 4430,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 38.29616547
+      },
+      {
+        "label": "S_PU4",
+        "missing": 0,
+        "unique": 2,
+        "changes": 1460,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "counts": {
+          "1": 3701,
+          "0": 5060
+        }
+      },
+      {
+        "label": "F_PU5",
+        "missing": 0,
+        "unique": 1,
+        "changes": 0,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "counts": {
+          "0": 8761
+        }
+      },
+      {
+        "label": "S_PU5",
+        "missing": 0,
+        "unique": 1,
+        "changes": 0,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "counts": {
+          "0": 8761
+        }
+      },
+      {
+        "label": "F_PU6",
+        "missing": 0,
+        "unique": 17,
+        "changes": 23,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 37.8085289
+      },
+      {
+        "label": "S_PU6",
+        "missing": 0,
+        "unique": 2,
+        "changes": 14,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "counts": {
+          "0": 8745,
+          "1": 16
+        }
+      },
+      {
+        "label": "F_PU7",
+        "missing": 0,
+        "unique": 7377,
+        "changes": 8341,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 51.65851974
+      },
+      {
+        "label": "S_PU7",
+        "missing": 0,
+        "unique": 2,
+        "changes": 1860,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "counts": {
+          "1": 7412,
+          "0": 1349
+        }
+      },
+      {
+        "label": "F_PU8",
+        "missing": 0,
+        "unique": 5193,
+        "changes": 6060,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 39.13399506
+      },
+      {
+        "label": "S_PU8",
+        "missing": 0,
+        "unique": 2,
+        "changes": 1698,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "counts": {
+          "1": 5212,
+          "0": 3549
+        }
+      },
+      {
+        "label": "F_PU9",
+        "missing": 0,
+        "unique": 1,
+        "changes": 0,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "counts": {
+          "0": 8761
+        }
+      },
+      {
+        "label": "S_PU9",
+        "missing": 0,
+        "unique": 1,
+        "changes": 0,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "counts": {
+          "0": 8761
+        }
+      },
+      {
+        "label": "F_PU10",
+        "missing": 0,
+        "unique": 7113,
+        "changes": 8047,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 33.88804626
+      },
+      {
+        "label": "S_PU10",
+        "missing": 0,
+        "unique": 2,
+        "changes": 1850,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "counts": {
+          "1": 7123,
+          "0": 1638
+        }
+      },
+      {
+        "label": "F_PU11",
+        "missing": 0,
+        "unique": 5,
+        "changes": 6,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 24.02596664,
+        "counts": {
+          "0": 8757,
+          "23.87231445": 1,
+          "21.44097519": 1,
+          "24.02596664": 1,
+          "20.37336349": 1
+        }
+      },
+      {
+        "label": "S_PU11",
+        "missing": 0,
+        "unique": 2,
+        "changes": 4,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "counts": {
+          "0": 8757,
+          "1": 4
+        }
+      },
+      {
+        "label": "F_V2",
+        "missing": 0,
+        "unique": 6384,
+        "changes": 6690,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 115.4670792
+      },
+      {
+        "label": "S_V2",
+        "missing": 0,
+        "unique": 2,
+        "changes": 606,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 1.0,
+        "counts": {
+          "1": 6388,
+          "0": 2373
+        }
+      },
+      {
+        "label": "P_J280",
+        "missing": 0,
+        "unique": 7258,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 2.973505497,
+        "maximum": 2.991267681
+      },
+      {
+        "label": "P_J269",
+        "missing": 0,
+        "unique": 8746,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 20.17250824,
+        "maximum": 40.63428497
+      },
+      {
+        "label": "P_J300",
+        "missing": 0,
+        "unique": 8741,
+        "changes": 8754,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 20.62990952,
+        "maximum": 33.76383591
+      },
+      {
+        "label": "P_J256",
+        "missing": 0,
+        "unique": 8749,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 65.05962372,
+        "maximum": 94.96125793
+      },
+      {
+        "label": "P_J289",
+        "missing": 0,
+        "unique": 8741,
+        "changes": 8754,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 20.69019127,
+        "maximum": 33.76383591
+      },
+      {
+        "label": "P_J415",
+        "missing": 0,
+        "unique": 8726,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 54.75719833,
+        "maximum": 105.9518204
+      },
+      {
+        "label": "P_J302",
+        "missing": 0,
+        "unique": 8758,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 14.79716682,
+        "maximum": 36.32594681
+      },
+      {
+        "label": "P_J306",
+        "missing": 0,
+        "unique": 8738,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 58.32539749,
+        "maximum": 89.0539856
+      },
+      {
+        "label": "P_J307",
+        "missing": 0,
+        "unique": 8758,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 14.54195499,
+        "maximum": 36.32594681
+      },
+      {
+        "label": "P_J317",
+        "missing": 0,
+        "unique": 8735,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 51.69707108,
+        "maximum": 96.18045044
+      },
+      {
+        "label": "P_J14",
+        "missing": 0,
+        "unique": 8755,
+        "changes": 8760,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 27.64967728,
+        "maximum": 45.38814545
+      },
+      {
+        "label": "P_J422",
+        "missing": 0,
+        "unique": 8735,
+        "changes": 8750,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 22.37006569,
+        "maximum": 35.16172409
+      },
+      {
+        "label": "ATT_FLAG",
+        "missing": 0,
+        "unique": 1,
+        "changes": 0,
+        "numeric": 8761,
+        "nonfinite": 0,
+        "minimum": 0.0,
+        "maximum": 0.0,
+        "counts": {
+          "0": 8761
+        }
+      }
+    ],
+    "first": [
+      "06/01/14 00",
+      "0.509729922",
+      "2.049002886",
+      "3.191145182",
+      "2.792634249",
+      "2.656090975",
+      "5.316830635",
+      "1.562320828",
+      "98.9984436",
+      "1",
+      "99.01815033",
+      "1",
+      "0",
+      "0",
+      "35.53668594",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "49.80932999",
+      "1",
+      "34.350811",
+      "1",
+      "0",
+      "0",
+      "30.51271248",
+      "1",
+      "0",
+      "0",
+      "81.60540771",
+      "1",
+      "2.974052906",
+      "33.50603104",
+      "26.4264946",
+      "87.60577393",
+      "26.49560547",
+      "84.20661926",
+      "18.90167618",
+      "81.98373413",
+      "18.79177666",
+      "67.12560272",
+      "29.38747025",
+      "28.48747063",
+      "0"
+    ],
+    "last": [
+      "06/01/15 00",
+      "2.746997118",
+      "3.828491211",
+      "3.984312534",
+      "2.770050526",
+      "3.278351545",
+      "5.246044636",
+      "2.100542784",
+      "96.10972595",
+      "1",
+      "96.12857819",
+      "1",
+      "0",
+      "0",
+      "34.44837952",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "49.63237762",
+      "1",
+      "34.88957977",
+      "1",
+      "0",
+      "0",
+      "30.74607277",
+      "1",
+      "0",
+      "0",
+      "85.66926575",
+      "1",
+      "2.975437641",
+      "35.06207275",
+      "28.24333382",
+      "91.2796936",
+      "28.3066082",
+      "86.36003113",
+      "21.12066078",
+      "83.28469086",
+      "21.00919914",
+      "68.57024384",
+      "31.20939827",
+      "30.30939865",
+      "0"
+    ],
+    "cadence_seconds": {
+      "3600.0": 8760
+    }
+  }
+}

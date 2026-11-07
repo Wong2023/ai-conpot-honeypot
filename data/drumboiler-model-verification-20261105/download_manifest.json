@@ -1,0 +1,49 @@
+{
+  "repository": "AckerHHHH/honeypot-llama3B-drumboiler",
+  "revision": "17497bda50d9ed9acf7ad91d2f8156f6f5168b41",
+  "files": [
+    {
+      "file": ".gitattributes",
+      "bytes": 1570,
+      "sha256": "34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930",
+      "remote_hash_matched": true,
+      "verification": "Git blob SHA1"
+    },
+    {
+      "file": "README.md",
+      "bytes": 5181,
+      "sha256": "91b4f832601372c06b66362d62a4eb9cfafacdda551e418e2620fdab4d2c09bc",
+      "remote_hash_matched": true,
+      "verification": "Git blob SHA1"
+    },
+    {
+      "file": "adapter_config.json",
+      "bytes": 1202,
+      "sha256": "1d0fca64b435c7ed4e0a792bb7285ffbac1808deedb45f804384bf9215ef5c60",
+      "remote_hash_matched": true,
+      "verification": "Git blob SHA1"
+    },
+    {
+      "file": "adapter_model.safetensors",
+      "bytes": 97307544,
+      "sha256": "3d9cbf7b9daaa6c2072b05abbab4153347cf7190143e7b656526f1526b0ce253",
+      "remote_hash_matched": true,
+      "verification": "LFS SHA256"
+    },
+    {
+      "file": "tokenizer.json",
+      "bytes": 17209920,
+      "sha256": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b",
+      "remote_hash_matched": true,
+      "verification": "LFS SHA256"
+    },
+    {
+      "file": "tokenizer_config.json",
+      "bytes": 50674,
+      "sha256": "7362245836c73f774b0d8ee33efb36b4763488e18a954a5f057c5fb645f685d7",
+      "remote_hash_matched": true,
+      "verification": "Git blob SHA1"
+    }
+  ],
+  "total_bytes": 114576091
+}

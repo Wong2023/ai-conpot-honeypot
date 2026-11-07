@@ -1,0 +1,41 @@
+{
+  "state": "completed_under_predeclared_contract_stop_policy",
+  "GGUF_primary_attempts": 46,
+  "GGUF_planned_maximum": 62,
+  "joint_passes": 0,
+  "unattempted_after_contract_stops": 16,
+  "GGUF_auxiliary_completed_repeats": 3,
+  "NF4_separate_completed_attempts": 29,
+  "heldout_accessed": false,
+  "latency_is_acceptance_gate": false,
+  "primary_report": "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical-checks-gguf-01\\NUMERICAL-REPORT.txt",
+  "figures": [
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical-checks-gguf-01\\individual-errors.png",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical-checks-gguf-01\\trajectories.png"
+  ],
+  "reusable_launcher": "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\test-gguf.ps1",
+  "artifact_and_reporting_source_sha256": {
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical-checks-gguf-01\\NUMERICAL-REPORT.txt": "8011a1a84657bc9031c85272a2a7decb542636f54939d81c9d7fd55ddf19a2e0",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical-checks-gguf-01\\individual-errors.png": "e9412e41cf888b129db32c01b36b9e93dcc1a2b24f4e412868f0017107c06205",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical-checks-gguf-01\\trajectories.png": "78650b6cd2ac3c49a9f5470b2033c89fc1f36707df9b2d7056bc4af985a7bfee",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical-checks-gguf-01\\audit.json": "b9b0b3094e31467c8ab7d2d090a366dfb412d1e6d951c56b05620e1c04d343a8",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical-checks-gguf-01\\resource-policy-audit.json": "cfa2e37f5cd8e1c35f4cba51041e11a7a22bd393a2638e5a98f5957f89659489",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical-checks-gguf-01\\sources.json": "96aebc0f44c44106b39be34da68dbfeab0c2e50369e0b1c723708257908f1627",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\nf4-user-stopped-results\\NUMERICAL-REPORT.txt": "b5b13d60461eb598d09de738343b67c693f19fcd1ab864449798204a7047de50",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\nf4-user-stopped-results\\audit.json": "db5fad5a2b9f5a11d4160bbc7aa72127af8e3bd809a2f13e1bc943e0240616d7",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\gguf-manifest.json": "43e6171e9acfa2fabaf70474d4df94a742cb87b5f34f7d3184421fc17c283780",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\gguf-metadata.json": "c3340845f9e690c3a62949b200562083e9d9e27e133c6d5894520b05958031dc",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\gguf-launcher-verification.json": "c39646f0478cdaa00d745939db26caf960550ff3ef485a5faabb8f38ae539081",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\runtime-cleanup-verification.json": "7588b94015547986821008051d51f31226ddb70e80f4a50e91ef5171124aedcd",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\report_numerical_suite.py": "d95d8a2d918405bb1795b6da9e91ffcaef8a91594b34ab212bbf80c81dedacc6",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\plot_numerical_suite.py": "2a35e573ebe8d8d38e7467cc7147e82fa3fa3362c08b935bf1fbcc05cf7b29e4",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\diagnose_numerical_suite.py": "ed22b847df326d7705c67f14012df07cf3f73c04d69aeadcb0c7de69cde9447b",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\audit_gguf_resources.py": "596eaf1c5c8394b529d05b5aaf6a53bb62e6bf480cfdce6a606b440d8174ea17",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\limit_native_residency.py": "e43e56b6819a0406a9a4e0ab54ad47e2a895d9bc551cf91c5ed8e99418f7550e",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\gguf_test.py": "4f0fe4409c07a994c383ee826c4bb6faa32c1e7bb30c7ad0fe362369b9f3ff81",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\test-gguf.ps1": "cf2e583f91040558fd4fbc61f694a806ae7674452958b7e0c4379c108c47450b",
+    "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\GGUF-README.txt": "f8445aea7b65959c76244821b0c11afb45f87e33849b6ed5e85f425d62817eef"
+  },
+  "thesis_page_updated": true,
+  "model_processes_closed": true
+}

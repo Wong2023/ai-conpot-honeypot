@@ -1,0 +1,17 @@
+{
+  "amendment": "Resource policy v2 only, before first completed rollout reply",
+  "reason": "Size resident budget from actual process RSS and currently free RAM, preserving a 1 GiB reserve as RAM availability recovers",
+  "target_pid": 19556,
+  "target_creation_time": 1793971450.8929172,
+  "target_script": "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\continue_numerical_suite.py",
+  "maximum_cap_bytes": 5368709120,
+  "minimum_cap_bytes": 536870912,
+  "available_reserve_bytes": 1073741824,
+  "rule": "Every 2 seconds, reduce immediately when needed; increase by available surplus after 15 seconds of stability. Round cap down to 128 MiB.",
+  "supersedes": "Earlier resident-cap schedules only; numerical settings and frozen source/model/data files remain unchanged",
+  "weights_changed": false,
+  "precision_changed": false,
+  "pass_criteria_changed": false,
+  "global_settings_changed": false,
+  "source_sha256": "57f8caabeeee5d7fdd093bcec6c1b9b8f1aebbf333f1c21d0e8055515eb95cee"
+}

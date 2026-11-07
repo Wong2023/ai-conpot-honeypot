@@ -154,7 +154,10 @@ class TestEvidenceReport(unittest.TestCase):
                 "files": {
                     "qualification/scenarios.json": hashlib.sha256(
                         DATASET.read_bytes()
-                    ).hexdigest()
+                    ).hexdigest(),
+                    "qualification/prompt.txt": hashlib.sha256(
+                        b"Fixture instruction."
+                    ).hexdigest(),
                 },
             },
         )
@@ -432,6 +435,147 @@ class TestEvidenceReport(unittest.TestCase):
         result = self.audit(self.root / "tampered-dataset.json")
         self.assertFalse(result["frozen_scenario_snapshot_verified"])
         self.assertFalse(result["qualification_passed"])
+
+    def selected_fixture(self):
+        dataset = copy.deepcopy(self.dataset)
+        dataset["dataset_version"] = "2.0.0"
+        self.change("dataset.json", dataset)
+        manifest = json.loads((self.root / "manifest.json").read_text())
+        manifest["files"].pop("qualification/scenarios.json")
+        manifest["files"].pop("qualification/prompt.txt")
+        manifest["selected_inputs"] = {
+            "dataset": {
+                "path": "qualification/scenarios-v2.json",
+                "sha256": hashlib.sha256(
+                    (self.root / "dataset.json").read_bytes()
+                ).hexdigest(),
+            },
+            "prompt": {
+                "path": "qualification/prompt-v2.txt",
+                "sha256": hashlib.sha256(
+                    (self.root / "prompt.txt").read_bytes()
+                ).hexdigest(),
+            },
+        }
+        for identity in manifest["selected_inputs"].values():
+            manifest["files"][identity["path"]] = identity["sha256"]
+        self.change("manifest.json", manifest)
+        provenance = json.loads((self.root / "provenance.json").read_text())
+        provenance["selected_inputs"] = copy.deepcopy(manifest["selected_inputs"])
+        self.change("provenance.json", provenance)
+        return manifest
+
+    def test_selected_dataset_and_prompt_use_actual_paths_and_archives(self):
+        manifest = self.selected_fixture()
+        result = report.audit(self.root)
+        self.assertTrue(result["qualification_passed"], result["issues"])
+        self.assertTrue(result["frozen_scenario_snapshot_verified"])
+        self.assertTrue(result["frozen_prompt_snapshot_verified"])
+        self.assertEqual(
+            result["selected_input_identities"], manifest["selected_inputs"]
+        )
+        self.assertEqual(result["prompt_archive_mode"], "exact_bytes")
+
+    def test_explicit_null_selection_is_not_legacy_fallback(self):
+        manifest = json.loads((self.root / "manifest.json").read_text())
+        manifest["selected_inputs"] = None
+        self.change("manifest.json", manifest)
+        result = report.audit(self.root)
+        self.assertFalse(result["qualification_passed"])
+        self.assertIn("manifest.json: selected_inputs_schema", result["issues"])
+
+    def test_selected_provenance_must_repeat_manifest_identity(self):
+        self.selected_fixture()
+        provenance = json.loads((self.root / "provenance.json").read_text())
+        provenance["selected_inputs"]["prompt"]["sha256"] = "0" * 64
+        self.change("provenance.json", provenance)
+        result = report.audit(self.root)
+        self.assertFalse(result["qualification_passed"])
+        self.assertIn(
+            "provenance.json: selected_inputs_differ_from_manifest", result["issues"]
+        )
+
+    def test_selected_run_rejects_explicit_old_dataset(self):
+        self.selected_fixture()
+        result = report.audit(self.root, DATASET)
+        self.assertFalse(result["qualification_passed"])
+        self.assertIn("frozen_dataset_hash_mismatch", result["issues"])
+
+    def test_selected_identity_hash_must_match_files_actual_path(self):
+        manifest = self.selected_fixture()
+        manifest["files"]["qualification/scenarios-v2.json"] = "0" * 64
+        self.change("manifest.json", manifest)
+        result = report.audit(self.root)
+        self.assertFalse(result["qualification_passed"])
+        self.assertIn(
+            "manifest.json: selected_input_hash_disagrees_with_files:dataset",
+            result["issues"],
+        )
+
+    def test_selected_path_must_be_canonical_repo_relative(self):
+        manifest = self.selected_fixture()
+        identity = manifest["selected_inputs"]["dataset"]
+        manifest["files"]["../scenarios-v2.json"] = identity["sha256"]
+        identity["path"] = "../scenarios-v2.json"
+        self.change("manifest.json", manifest)
+        result = report.audit(self.root)
+        self.assertFalse(result["qualification_passed"])
+        self.assertIn("manifest.json: invalid_selected_input:dataset", result["issues"])
+
+    def test_selected_dataset_archive_tamper_is_detected(self):
+        self.selected_fixture()
+        dataset = json.loads((self.root / "dataset.json").read_text())
+        dataset["dataset_version"] = "tampered"
+        self.change("dataset.json", dataset)
+        result = report.audit(self.root)
+        self.assertFalse(result["qualification_passed"])
+        self.assertIn("archived_selected_dataset_hash_mismatch", result["issues"])
+
+    def test_selected_prompt_archive_tamper_is_detected(self):
+        self.selected_fixture()
+        self.change("prompt.txt", "Unselected prompt.", raw=True)
+        result = report.audit(self.root)
+        self.assertFalse(result["qualification_passed"])
+        self.assertIn("archived_selected_prompt_hash_mismatch", result["issues"])
+
+    def test_selected_system_message_must_match_archived_selected_prompt(self):
+        self.selected_fixture()
+        label = self.records[0]["run_id"]
+        request = json.loads((self.root / (label + ".request.json")).read_text())
+        request["body"]["messages"][0]["content"] = "Unselected prompt."
+        self.change(label + ".request.json", request)
+        result = report.audit(self.root)
+        self.assertFalse(result["qualification_passed"])
+        self.assertIn(
+            label + ": request_differs_from_frozen_input_or_settings", result["issues"]
+        )
+
+    def test_selected_external_prompt_must_match_bytes(self):
+        self.selected_fixture()
+        self.change("different-prompt.txt", "Unselected prompt.", raw=True)
+        result = report.audit(self.root, prompt_path=self.root / "different-prompt.txt")
+        self.assertFalse(result["qualification_passed"])
+        self.assertIn("selected_prompt_source_hash_mismatch", result["issues"])
+
+    def test_legacy_normalized_prompt_archive_verifies_original_raw_hash(self):
+        self.change("source-prompt.txt", "\ufeffFixture instruction.", raw=True)
+        manifest = json.loads((self.root / "manifest.json").read_text())
+        manifest["files"]["qualification/prompt.txt"] = hashlib.sha256(
+            (self.root / "source-prompt.txt").read_bytes()
+        ).hexdigest()
+        self.change("manifest.json", manifest)
+        result = report.audit(self.root, DATASET, self.root / "source-prompt.txt")
+        self.assertTrue(result["qualification_passed"], result["issues"])
+        self.assertEqual(result["prompt_archive_mode"], "legacy_normalized_archive")
+
+    def test_selected_cli_auto_uses_archived_dataset(self):
+        self.selected_fixture()
+        output = self.root / "selected-audit.json"
+        self.change(output.name, delete=True)
+        self.assertEqual(report.main([str(self.root), "--output", str(output)]), 0)
+        result = json.loads(output.read_text())
+        self.assertTrue(result["frozen_scenario_snapshot_verified"])
+        self.assertTrue(result["frozen_prompt_snapshot_verified"])
 
     def test_output_cli_refuses_overwrite(self):
         output = self.root / "audit.json"

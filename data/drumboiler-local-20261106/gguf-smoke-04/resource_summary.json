@@ -1,0 +1,5 @@
+{
+  "minimum_available_ram_bytes": 1144836096,
+  "peak_process_rss_bytes": 4011528192,
+  "memory_scope": "Python evaluator plus native server RSS"
+}

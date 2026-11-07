@@ -1,0 +1,14 @@
+{
+  "state": "user_stopped",
+  "completed_calls": 13,
+  "partial_attempt": 14,
+  "sequence_stops": {
+    "ordinary_rollout": {
+      "reason": "User requested switching from NF4 to a separate GGUF study; unfinished response excluded from numerical counts",
+      "at": "episode-116:13",
+      "attempted": 14,
+      "completed": 13,
+      "planned": 22
+    }
+  }
+}

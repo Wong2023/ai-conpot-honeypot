@@ -1,0 +1,7 @@
+{
+  "accepted_records_checked": 4,
+  "adjacent_generated_transitions_verified": 3,
+  "transitions_with_actuals_different_from_teacher": 3,
+  "teacher_resets_observed": false,
+  "scope": "Interim prefix audit; final complete audit still required"
+}

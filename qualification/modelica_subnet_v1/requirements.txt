@@ -1,0 +1,11 @@
+# Existing pinned CPU environment; install no packages into Conpot for this task.
+# Runtime admission separately verifies torch.__version__ == 2.11.0+cpu and no CUDA.
+torch==2.11.0
+numpy==2.4.4
+deepSI @ git+https://github.com/MaartenSchoukens/deepSI.git@3851ebda19144c658e0efc9beed25d3c916ed8d5
+onnx==1.20.1
+onnxruntime==1.24.3
+pandas==2.3.3
+matplotlib==3.10.8
+psutil==7.2.2
+pytest==9.1.1

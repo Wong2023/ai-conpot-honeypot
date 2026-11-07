@@ -20,6 +20,12 @@ from conpot.core.plant_simulation import (
     SENSORS,
     BOUNDS,
 )
+from conpot.core.drumboiler_runtime import (
+    enabled as drum_enabled,
+    DrumBoilerStore,
+    DrumBoilerBackend,
+)
+from conpot.core import drumboiler_io
 from conpot.core.plant_models import OpenAIBackend, OllamaBackend
 from conpot.core.unified_logger import (
     log_hacker_action,
@@ -56,7 +62,10 @@ def _ai_request_options():
     return options
 
 
-STATE_FILE = os.environ.get("STATE_FILE_PATH", "/data/factory_state.json")
+STATE_FILE = os.environ.get(
+    "STATE_FILE_PATH",
+    "/data/drumboiler_state.json" if drum_enabled() else "/data/factory_state.json",
+)
 AI_MODEL = os.environ.get("AI_MODEL") or "gpt-4o-mini"
 AI_BASE_URL = os.environ.get("AI_BASE_URL", "").strip()
 AI_COOLDOWN = float(os.environ.get("AI_SIM_INTERVAL_SECONDS", "15"))
@@ -73,7 +82,7 @@ client = None
 _client_key = os.environ.get("OPENAI_API_KEY", "") or (
     "local-model-no-auth" if AI_BASE_URL else ""
 )
-if _client_key and not _client_key.startswith("YOUR_"):
+if not drum_enabled() and _client_key and not _client_key.startswith("YOUR_"):
     try:
         client = OpenAI(
             api_key=_client_key,
@@ -119,6 +128,9 @@ def _store():
     global _STORE
     with STATE_LOCK:
         if _STORE is None or _STORE.path != Path(STATE_FILE):
+            if drum_enabled():
+                _STORE = DrumBoilerStore(STATE_FILE, lock=STATE_LOCK)
+                return _STORE
             _STORE = PlantStore(
                 STATE_FILE,
                 lock=STATE_LOCK,
@@ -155,7 +167,15 @@ def _on_update(status, view, metrics, latency):
     _publish(view)
     log_ai_telemetry(
         model=AI_MODEL,
-        base_url=AI_BASE_URL or "https://api.openai.com/v1",
+        base_url=(
+            (
+                os.environ.get("OLLAMA_URL")
+                or AI_BASE_URL.removesuffix("/v1")
+                or "http://ollama:11434"
+            )
+            if drum_enabled()
+            else (AI_BASE_URL or "https://api.openai.com/v1")
+        ),
         latency_ms=round(latency, 2),
         status=status,
         prompt_tokens=metrics.get("prompt_tokens", metrics.get("prompt_eval_count", 0)),
@@ -170,7 +190,9 @@ def _on_update(status, view, metrics, latency):
         extra={
             "ai_application": {
                 "applied": status == "success",
-                "applied_sensors": list(SENSORS) if status == "success" else [],
+                "applied_sensors": (
+                    list(view["analog_inputs"]) if status == "success" else []
+                ),
                 "stale_sensors": [],
             },
             "simulation": view["simulation"],
@@ -184,6 +206,14 @@ def _on_update(status, view, metrics, latency):
 
 
 def make_backend():
+    if drum_enabled():
+        return DrumBoilerBackend(
+            os.environ.get("OLLAMA_URL")
+            or AI_BASE_URL.removesuffix("/v1")
+            or "http://ollama:11434",
+            AI_MODEL,
+            float(os.environ.get("AI_REQUEST_TIMEOUT_SECONDS", "30")),
+        )
     from conpot.core.plant_prompts import SUPPORTED_VARIANTS
 
     variant = os.environ.get("AI_SIM_PROMPT_VARIANT", "A")
@@ -269,7 +299,7 @@ def _apply(commands, context=None):
             target = (
                 "Cooling Pump" if key == "1" else "Water Feed Pump"
             ) + f" (Coil {key})"
-        elif kind in {"override", "release"}:
+        elif kind in {"override", "release"} and not drum_enabled():
             target = f"Boiler Sensor {key} (DB1.DBD{SENSORS.index(key) * 4})"
         log_hacker_action(
             session_id=context.get("session_id"),
@@ -406,6 +436,13 @@ S7_SENSOR_CLAMP = BOUNDS
 
 
 def s7_apply_db_write(offset, raw_bytes, session_context=None, bit_mask=None):
+    if drum_enabled():
+        try:
+            commands = drumboiler_io.db_write(offset, raw_bytes, bit_mask)
+            _apply(commands, dict(session_context or {}, protocol="s7comm"))
+            return True
+        except (ValueError, PermissionError, struct.error):
+            return False
     if not raw_bytes or offset < 0 or offset + len(raw_bytes) > 24:
         return False
     commands = []
@@ -647,7 +684,11 @@ def trigger_session_summary(session_context, reason="session_closed", duration_s
     Safe to call from protocol servers; never raises, never blocks.
     """
     try:
-        if os.environ.get("AI_SESSION_SUMMARIES", "1").lower() in {"0", "false", "no"}:
+        if drum_enabled() or os.environ.get("AI_SESSION_SUMMARIES", "1").lower() in {
+            "0",
+            "false",
+            "no",
+        }:
             return
         session_id = session_context.get("session_id") if session_context else None
         if not session_id or _STOPPING.is_set():

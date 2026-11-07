@@ -1,0 +1,56 @@
+[
+  {
+    "file": "outputs/datasets/parsed/mbtcp-anaerobic-c1-s4096.csv",
+    "rows": 4096,
+    "fields": [
+      "source_text",
+      "target_text"
+    ],
+    "first_rows": [
+      {
+        "source_text": "00010000000b001000000002040000c1f0:000100000006001000000002|000200000006000400000004:",
+        "target_text": "00020000000b0004080000a0006738c12c"
+      },
+      {
+        "source_text": "00030000000b00100000000204e1fec1ef:000300000006001000000002|000400000006000400000004:",
+        "target_text": "00040000000b00040800002000665fc12c"
+      }
+    ]
+  },
+  {
+    "file": "outputs/datasets/parsed/mbtcp-chemical-c1-s4096.csv",
+    "rows": 4095,
+    "fields": [
+      "source_text",
+      "target_text"
+    ],
+    "first_rows": [
+      {
+        "source_text": "00010000000f00100000000408f800fffff803ffff:000100000006001000000004|000200000006000400000004:",
+        "target_text": "00020000000b00040800000000ff00ffff"
+      },
+      {
+        "source_text": "00030000000f00100000000408f801fffff804ffff:000300000006001000000004|000400000006000400000004:",
+        "target_text": "00040000000b00040800002000ff00ffff"
+      }
+    ]
+  },
+  {
+    "file": "outputs/datasets/parsed/mbtcp-testbed.json/mbtcp-testbed-sp70-c1-s1600.csv",
+    "rows": 1600,
+    "fields": [
+      "source_text",
+      "target_text"
+    ],
+    "first_rows": [
+      {
+        "source_text": "0.00|000100000006000300030001:",
+        "target_text": "0001000000050003027ecc"
+      },
+      {
+        "source_text": "0.05|000200000006000300030001:",
+        "target_text": "0002000000050003027e9f"
+      }
+    ]
+  }
+]

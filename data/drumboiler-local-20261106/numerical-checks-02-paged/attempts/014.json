@@ -1,0 +1,96 @@
+{
+  "number": 14,
+  "stage": "ordinary_rollout",
+  "stage_index": 13,
+  "id": "episode-116:13",
+  "category": "ordinary_rollout",
+  "input": {
+    "actual_start": {
+      "pressure_bar": 95.68400000000001,
+      "steam_flow_kg_s": 160.3880000000001,
+      "temperature_C": 307.7950000000001,
+      "water_volume_m3": 64.819
+    },
+    "controller_memory": {
+      "integral": {
+        "feedwater_kg_s": 160.1290000000001,
+        "heat_MW": 358.7850000000001,
+        "steam_valve_fraction": 0.8589800000000001
+      },
+      "last_decision_seconds": 160.00000009766154,
+      "previous_auto": {
+        "feedwater_kg_s": true,
+        "heat_MW": true,
+        "steam_valve_fraction": true
+      },
+      "previous_error": {
+        "feedwater_kg_s": 0.07,
+        "heat_MW": 0.4010000000000001,
+        "steam_valve_fraction": -3.629000000000001
+      }
+    },
+    "elapsed_seconds": 15.0,
+    "manual_commands": {
+      "feedwater_kg_s": 160.5,
+      "heat_MW": 360.0,
+      "steam_valve_fraction": 0.8556700684149062
+    },
+    "modes": {
+      "feedwater_kg_s": "AUTO",
+      "heat_MW": "AUTO",
+      "steam_valve_fraction": "AUTO"
+    },
+    "overrides": {},
+    "prior_commands": {
+      "feedwater_kg_s": 160.8310000000001,
+      "heat_MW": 356.8520000000001,
+      "steam_valve_fraction": 0.8556700684149062
+    },
+    "profile": "drumboiler-joint-v1",
+    "reported_start": {
+      "temperature_C": 307.7950000000001,
+      "pressure_bar": 95.68400000000001,
+      "water_volume_m3": 64.819,
+      "steam_flow_kg_s": 160.3880000000001
+    },
+    "setpoints": {
+      "pressure_bar": 89.50900001888766,
+      "steam_flow_kg_s": 157.2508316346882,
+      "water_volume_m3": 64.94449120047335
+    },
+    "start_seconds": 165.0
+  },
+  "reference_target": {
+    "actual": {
+      "pressure_bar": 91.90970118430606,
+      "steam_flow_kg_s": 156.4554674149173,
+      "temperature_C": 304.8571747740591,
+      "water_volume_m3": 65.17664567698576
+    },
+    "commands": {
+      "feedwater_kg_s": 157.8937364812327,
+      "heat_MW": 350.354901878003,
+      "steam_valve_fraction": 0.8557924672538958
+    },
+    "controller_memory": {
+      "integral": {
+        "feedwater_kg_s": 159.9684654579249,
+        "heat_MW": 355.2666847013402,
+        "steam_valve_fraction": 0.8547075295257016
+      },
+      "last_decision_seconds": 165.0,
+      "previous_auto": {
+        "feedwater_kg_s": true,
+        "heat_MW": true,
+        "steam_valve_fraction": true
+      },
+      "previous_error": {
+        "feedwater_kg_s": -0.2074728976692199,
+        "heat_MW": -2.455891411668603,
+        "steam_valve_fraction": 0.7232918187961275
+      }
+    }
+  },
+  "prompt": "You control and simulate the specified synthetic drum boiler.\nReturn only one JSON object with exactly commands, actual, and controller_memory.\nUse the reported feedback for AUTO decisions: water volume controls feedwater,\npressure controls heat, and steam flow controls valve opening. Temperature is\nreporting-only. MANUAL uses the corresponding manual_commands value exactly.\nChoose the effective commands at start_seconds, hold them for elapsed_seconds,\nand predict actual readings at the interval end BEFORE any later command.\nEvolve from actual_start, never replace actual values with sensor overrides.\nThe interval contains no internal control event. Report controller memory just\nafter this interval's starting decision, with last_decision_seconds=start_seconds.\nDo not invent extra keys, explanations, resets, future events or missing values.\nNumeric keys and units are those in the input. Use the learned sampled controller\nand physical behavior; actuator limits are feedwater 0..400 kg/s, heat 200..440 MW,\nvalve 0.5..1. The next interval starts from your predicted state and memory.\n\nINPUT_JSON\n{\"actual_start\":{\"pressure_bar\":95.68400000000001,\"steam_flow_kg_s\":160.3880000000001,\"temperature_C\":307.7950000000001,\"water_volume_m3\":64.819},\"controller_memory\":{\"integral\":{\"feedwater_kg_s\":160.1290000000001,\"heat_MW\":358.7850000000001,\"steam_valve_fraction\":0.8589800000000001},\"last_decision_seconds\":160.00000009766154,\"previous_auto\":{\"feedwater_kg_s\":true,\"heat_MW\":true,\"steam_valve_fraction\":true},\"previous_error\":{\"feedwater_kg_s\":0.07,\"heat_MW\":0.4010000000000001,\"steam_valve_fraction\":-3.629000000000001}},\"elapsed_seconds\":15.0,\"manual_commands\":{\"feedwater_kg_s\":160.5,\"heat_MW\":360.0,\"steam_valve_fraction\":0.8556700684149062},\"modes\":{\"feedwater_kg_s\":\"AUTO\",\"heat_MW\":\"AUTO\",\"steam_valve_fraction\":\"AUTO\"},\"overrides\":{},\"prior_commands\":{\"feedwater_kg_s\":160.8310000000001,\"heat_MW\":356.8520000000001,\"steam_valve_fraction\":0.8556700684149062},\"profile\":\"drumboiler-joint-v1\",\"reported_start\":{\"pressure_bar\":95.68400000000001,\"steam_flow_kg_s\":160.3880000000001,\"temperature_C\":307.7950000000001,\"water_volume_m3\":64.819},\"setpoints\":{\"pressure_bar\":89.50900001888766,\"steam_flow_kg_s\":157.2508316346882,\"water_volume_m3\":64.94449120047335},\"start_seconds\":165.0}\n\nOUTPUT_JSON\n",
+  "state": "started"
+}

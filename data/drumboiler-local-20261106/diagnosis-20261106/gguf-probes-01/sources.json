@@ -1,0 +1,16 @@
+{
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\diagnosis-20261106\\run_probes.py": "65456052b9cd18394544ae4ddcca39bd9cfa63a0f50e2fed09590e9234f2eda7",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\diagnosis-20261106\\audit_dataset.py": "90d78c60ff89bcf9287653ee5a854238aa4deaa35be0bb992a95a9fbcb97d2f9",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\diagnosis-20261106\\training-probe-cases.json": "fb8a9a7237b6cc9f402654ee05e25b85f86d2009771bbe3204206002f54eaa12",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\gguf_numerical_backend.py": "3e226e45275baad73f9a911ddf302e587abdc9b528d66728d33e8e1da648546a",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\gguf_test.py": "4f0fe4409c07a994c383ee826c4bb6faa32c1e7bb30c7ad0fe362369b9f3ff81",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical_suite.py": "c55b905603fddf713105de78cf8bcfbd590a24e8fbc47ee5c8d8e87167a58e59",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\artifacts\\drumboiler-dataset-20261104-v2\\handoff\\drumboiler_contract.py": "f097b977d34a862be96fa990409994466ab2e043e6dbda6358af7b0b12ac0db8",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\artifacts\\drumboiler-dataset-20261104-v2\\handoff\\controller_audit.py": "a887849dc22e3d9175f31200e0697202e8f925850afa5a5953d6f5157ed635df",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\artifacts\\drumboiler-dataset-20261104-v2\\handoff\\train.csv": "b0966704243eda21e9349b76602f25fd7210fe5fa4ff3221406e25a3e99235b6",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\artifacts\\drumboiler-dataset-20261104-v2\\handoff\\train.jsonl": "120d2580ae36cc22e35c239b78f2d369f907d720d533ae67789afaa728d7a4f1",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-zip-inspection-20261106\\oneypot-llama3B-drumboiler\\tokenizer.json": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\gguf\\3e9fb98effd8ef2f450b614350dc1e93650a7a0a\\Llama-3.2-3B.Q4_K_M.gguf": "5e9b06eb6db28fde47ec95e2c5d77e09e05754733ed4192accba1092450d522a",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\diagnosis-20261106\\gguf-probes-01\\cases.json": "c5648ec861e00ec5e317b672d216e6c42a85345c1241e2fbeb479c7dd82e9731",
+  "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\diagnosis-20261106\\gguf-probes-01\\settings.json": "c74854c8c4afe8878986f4a4517c86f14b2cab6ef09528c72447ae9f417df039"
+}

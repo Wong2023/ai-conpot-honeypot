@@ -1,0 +1,151 @@
+{
+  "_id": "6791cff99611a2e97f294061",
+  "id": "unsloth/Llama-3.2-3B-unsloth-bnb-4bit",
+  "private": false,
+  "pipeline_tag": "text-generation",
+  "library_name": "transformers",
+  "tags": [
+    "transformers",
+    "safetensors",
+    "llama",
+    "text-generation",
+    "llama-3",
+    "meta",
+    "facebook",
+    "unsloth",
+    "en",
+    "base_model:meta-llama/Llama-3.2-3B-Instruct",
+    "base_model:quantized:meta-llama/Llama-3.2-3B-Instruct",
+    "license:llama3.2",
+    "text-generation-inference",
+    "endpoints_compatible",
+    "4-bit",
+    "bitsandbytes",
+    "deploy:azure",
+    "region:us"
+  ],
+  "downloads": 3542,
+  "likes": 4,
+  "modelId": "unsloth/Llama-3.2-3B-unsloth-bnb-4bit",
+  "author": "unsloth",
+  "sha": "406ad803b95ec6ea3e4242fab0e6b08147b025c8",
+  "lastModified": "2025-06-02T21:12:21.000Z",
+  "gated": false,
+  "disabled": false,
+  "widgetData": [
+    {
+      "text": "Hi, what can you help me with?"
+    },
+    {
+      "text": "What is 84 * 3 / 2?"
+    },
+    {
+      "text": "Tell me an interesting fact about the universe!"
+    },
+    {
+      "text": "Explain quantum computing in simple terms."
+    }
+  ],
+  "model-index": null,
+  "config": {
+    "architectures": [
+      "LlamaForCausalLM"
+    ],
+    "model_type": "llama",
+    "quantization_config": {
+      "load_in_4bit": true,
+      "load_in_8bit": false,
+      "quant_method": "bitsandbytes"
+    },
+    "tokenizer_config": {
+      "bos_token": "<|begin_of_text|>",
+      "eos_token": "<|end_of_text|>",
+      "unk_token": null,
+      "pad_token": "<|finetune_right_pad_id|>"
+    }
+  },
+  "cardData": {
+    "base_model": "meta-llama/Llama-3.2-3B-Instruct",
+    "language": [
+      "en"
+    ],
+    "library_name": "transformers",
+    "license": "llama3.2",
+    "tags": [
+      "llama-3",
+      "llama",
+      "meta",
+      "facebook",
+      "unsloth",
+      "transformers"
+    ]
+  },
+  "transformersInfo": {
+    "auto_model": "AutoModelForCausalLM",
+    "pipeline_tag": "text-generation",
+    "processor": "AutoTokenizer"
+  },
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "blobId": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+      "size": 1570
+    },
+    {
+      "rfilename": "README.md",
+      "blobId": "77f706744c0262735ab21cfeae9c81e73d6ca7f0",
+      "size": 6660
+    },
+    {
+      "rfilename": "config.json",
+      "blobId": "6e2d39677dbc138a225d54d2d989537e9f7b0e03",
+      "size": 1494
+    },
+    {
+      "rfilename": "generation_config.json",
+      "blobId": "e9d7febb8a39c5a6f5fb8a2353806fba6cfff1fb",
+      "size": 230
+    },
+    {
+      "rfilename": "model.safetensors",
+      "blobId": "41e0bbd0398596492da8ac7e480f83cc9d49a7e0",
+      "size": 2354805477,
+      "lfs": {
+        "sha256": "9960b1fd4208d8b5862cb7c29de0683b273f2b4866a3ed49b596b59b80de47cf",
+        "size": 2354805477,
+        "pointerSize": 135
+      }
+    },
+    {
+      "rfilename": "special_tokens_map.json",
+      "blobId": "68b10c7f0a479eae0c358eac6a14959b3f9acdf1",
+      "size": 459
+    },
+    {
+      "rfilename": "tokenizer.json",
+      "blobId": "1c1d8d5c9024994f1d3b00f9662b8dd89ca13cf2",
+      "size": 17209920,
+      "lfs": {
+        "sha256": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b",
+        "size": 17209920,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "tokenizer_config.json",
+      "blobId": "8a071772876bc826e78c6649464bf838205fe5d1",
+      "size": 50641
+    }
+  ],
+  "spaces": [],
+  "createdAt": "2025-01-23T05:13:29.000Z",
+  "safetensors": {
+    "parameters": {
+      "F32": 219920,
+      "BF16": 469675008,
+      "U8": 2828862346
+    },
+    "total": 3298757274
+  },
+  "usedStorage": 2372015397
+}

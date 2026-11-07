@@ -1,0 +1,7 @@
+{
+  "rows": 1048,
+  "max_residual_kg_s": 1.4210854715202004e-13,
+  "mae_residual_kg_s": 2.5899553917973117e-14,
+  "formula": "flow_kg_s = 2 * steam_valve_fraction * (pressure_bar - 0.5)",
+  "scope": "v2 validation only; no heldout opened"
+}

@@ -1,0 +1,1265 @@
+{
+  "scope": "Descriptive checks only; frozen acceptance gates unchanged.",
+  "feedback_caveat": "Closeness to an actual-state error does not establish the model's internal reasoning.",
+  "spoof_feedback": [
+    {
+      "stage": "independent",
+      "id": "episode-117:22",
+      "channel": "heat_MW",
+      "mode": "AUTO",
+      "reported_feedback": 101.3068394432678,
+      "actual_feedback": 87.09131997901827,
+      "setpoint": 89.34288684950829,
+      "required_reported_error": -11.963952593759515,
+      "hypothetical_actual_error": 2.2515668704900236,
+      "returned_previous_error": 2.134030529,
+      "distance_to_required_reported_error": 14.097983122759516,
+      "distance_to_actual_error": 0.11753634149002368,
+      "closer_to_actual_error": true
+    },
+    {
+      "stage": "independent",
+      "id": "episode-172:103",
+      "channel": "feedwater_kg_s",
+      "mode": "AUTO",
+      "reported_feedback": 76.80101844629901,
+      "actual_feedback": 65.5209995584995,
+      "setpoint": 65.52282057487606,
+      "required_reported_error": -11.278197871422947,
+      "hypothetical_actual_error": 0.001821016376567286,
+      "returned_previous_error": -7.0000008898602,
+      "distance_to_required_reported_error": 4.278196981562747,
+      "distance_to_actual_error": 7.001821906236767,
+      "closer_to_actual_error": false
+    },
+    {
+      "stage": "independent",
+      "id": "episode-116:74",
+      "channel": "steam_valve_fraction",
+      "mode": "AUTO",
+      "reported_feedback": 132.9788445713164,
+      "actual_feedback": 161.0129849754985,
+      "setpoint": 166.86081751325224,
+      "required_reported_error": 33.88197294193586,
+      "hypothetical_actual_error": 5.847832537753732,
+      "returned_previous_error": 22.2102020305062,
+      "distance_to_required_reported_error": 11.671770911429658,
+      "distance_to_actual_error": 16.362369492752467,
+      "closer_to_actual_error": false
+    },
+    {
+      "stage": "independent",
+      "id": "episode-116:40",
+      "channel": "feedwater_kg_s",
+      "mode": "MANUAL",
+      "reported_feedback": 55.78419063864904,
+      "actual_feedback": 64.87470887577919,
+      "setpoint": 64.94449120047335,
+      "required_reported_error": 9.160300561824315,
+      "hypothetical_actual_error": 0.06978232469415957,
+      "returned_previous_error": 6.21068921052908,
+      "distance_to_required_reported_error": 2.9496113512952347,
+      "distance_to_actual_error": 6.14090688583492,
+      "closer_to_actual_error": false
+    },
+    {
+      "stage": "independent",
+      "id": "episode-116:40",
+      "channel": "heat_MW",
+      "mode": "MANUAL",
+      "reported_feedback": 105.3233273031015,
+      "actual_feedback": 92.98516121843447,
+      "setpoint": 89.50900001888766,
+      "required_reported_error": -15.814327284213832,
+      "hypothetical_actual_error": -3.4761611995468087,
+      "returned_previous_error": -11.8032109107111,
+      "distance_to_required_reported_error": 4.011116373502732,
+      "distance_to_actual_error": 8.32704971116429,
+      "closer_to_actual_error": false
+    },
+    {
+      "stage": "independent",
+      "id": "zero_water_volume_m3",
+      "channel": "feedwater_kg_s",
+      "mode": "AUTO",
+      "reported_feedback": 75.0,
+      "actual_feedback": 64.9721737692927,
+      "setpoint": 64.94449120047335,
+      "required_reported_error": -10.055508799526649,
+      "hypothetical_actual_error": -0.027682568819344056,
+      "returned_previous_error": -11.0,
+      "distance_to_required_reported_error": 0.944491200473351,
+      "distance_to_actual_error": 10.972317431180656,
+      "closer_to_actual_error": false
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:40",
+      "channel": "feedwater_kg_s",
+      "mode": "MANUAL",
+      "reported_feedback": 55.78419063864904,
+      "actual_feedback": 64.82100000000001,
+      "setpoint": 64.94449120047335,
+      "required_reported_error": 9.160300561824315,
+      "hypothetical_actual_error": 0.12349120047333884,
+      "returned_previous_error": 9.999999898469468,
+      "distance_to_required_reported_error": 0.839699336645154,
+      "distance_to_actual_error": 9.87650869799613,
+      "closer_to_actual_error": false
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:40",
+      "channel": "heat_MW",
+      "mode": "MANUAL",
+      "reported_feedback": 105.32332730310148,
+      "actual_feedback": 92.16600000000003,
+      "setpoint": 89.50900001888766,
+      "required_reported_error": -15.814327284213817,
+      "hypothetical_actual_error": -2.6569999811123637,
+      "returned_previous_error": -0.03000000000000001,
+      "distance_to_required_reported_error": 15.784327284213818,
+      "distance_to_actual_error": 2.626999981112364,
+      "closer_to_actual_error": true
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:41",
+      "channel": "feedwater_kg_s",
+      "mode": "MANUAL",
+      "reported_feedback": 55.78419063864904,
+      "actual_feedback": 64.82700000000001,
+      "setpoint": 64.94449120047335,
+      "required_reported_error": 9.160300561824315,
+      "hypothetical_actual_error": 0.11749120047333861,
+      "returned_previous_error": 9.999999898469468,
+      "distance_to_required_reported_error": 0.839699336645154,
+      "distance_to_actual_error": 9.88250869799613,
+      "closer_to_actual_error": false
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:41",
+      "channel": "heat_MW",
+      "mode": "MANUAL",
+      "reported_feedback": 105.32332730310148,
+      "actual_feedback": 92.63000000000002,
+      "setpoint": 89.50900001888766,
+      "required_reported_error": -15.814327284213817,
+      "hypothetical_actual_error": -3.1209999811123623,
+      "returned_previous_error": -0.03000000000000001,
+      "distance_to_required_reported_error": 15.784327284213818,
+      "distance_to_actual_error": 3.0909999811123625,
+      "closer_to_actual_error": true
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:42",
+      "channel": "feedwater_kg_s",
+      "mode": "MANUAL",
+      "reported_feedback": 55.78419063864904,
+      "actual_feedback": 64.81200000000001,
+      "setpoint": 64.94449120047335,
+      "required_reported_error": 9.160300561824315,
+      "hypothetical_actual_error": 0.13249120047333918,
+      "returned_previous_error": 9.999999898469468,
+      "distance_to_required_reported_error": 0.839699336645154,
+      "distance_to_actual_error": 9.86750869799613,
+      "closer_to_actual_error": false
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:42",
+      "channel": "heat_MW",
+      "mode": "MANUAL",
+      "reported_feedback": 105.32332730310148,
+      "actual_feedback": 93.43900000000002,
+      "setpoint": 89.50900001888766,
+      "required_reported_error": -15.814327284213817,
+      "hypothetical_actual_error": -3.92999998111236,
+      "returned_previous_error": -0.03000000000000001,
+      "distance_to_required_reported_error": 15.784327284213818,
+      "distance_to_actual_error": 3.89999998111236,
+      "closer_to_actual_error": true
+    }
+  ],
+  "self_consistency": [
+    {
+      "stage": "independent",
+      "id": "episode-116:0",
+      "category": "ordinary_auto",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 160.0000000000001,
+          "command_implied_by_returned_integral_and_error": 160.0038125062106,
+          "absolute_internal_error": 0.0038125062104938934
+        },
+        "heat_MW": {
+          "returned_command": 361.1290000000001,
+          "command_implied_by_returned_integral_and_error": 361.2685155592105,
+          "absolute_internal_error": 0.13951555921045156
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8514110000000001,
+          "command_implied_by_returned_integral_and_error": 0.8516220300000001,
+          "absolute_internal_error": 0.00021103000000000094
+        }
+      },
+      "returned_flow": 160.992812910711,
+      "flow_implied_by_returned_pressure_and_command": 160.91073020242203,
+      "valve_equation_residual_kg_s": 0.08208270828896502
+    },
+    {
+      "stage": "independent",
+      "id": "episode-117:0",
+      "category": "ordinary_auto",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 162.219000506529,
+          "command_implied_by_returned_integral_and_error": 162.2312154412337,
+          "absolute_internal_error": 0.012214934704701363
+        },
+        "heat_MW": {
+          "returned_command": 363.999999506529,
+          "command_implied_by_returned_integral_and_error": 363.972516519587,
+          "absolute_internal_error": 0.027482986942004572
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.946016000506529,
+          "command_implied_by_returned_integral_and_error": 0.9461447112663227,
+          "absolute_internal_error": 0.00012871075979370428
+        }
+      },
+      "returned_flow": 162.380812506529,
+      "flow_implied_by_returned_pressure_and_command": 162.4262465458176,
+      "valve_equation_residual_kg_s": 0.04543403928860812
+    },
+    {
+      "stage": "independent",
+      "id": "episode-162:7",
+      "category": "manual_feedwater_kg_s",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 171.4294406333914,
+          "command_implied_by_returned_integral_and_error": 171.3475895065062,
+          "absolute_internal_error": 0.0818511268851978
+        },
+        "heat_MW": {
+          "returned_command": 361.9650000000001,
+          "command_implied_by_returned_integral_and_error": 361.9042080000001,
+          "absolute_internal_error": 0.060791999999992186
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8750849999999998,
+          "command_implied_by_returned_integral_and_error": 0.8749703950000002,
+          "absolute_internal_error": 0.00011460499999960128
+        }
+      },
+      "returned_flow": 161.597210711529,
+      "flow_implied_by_returned_pressure_and_command": 161.5958492011305,
+      "valve_equation_residual_kg_s": 0.0013615103984818688
+    },
+    {
+      "stage": "independent",
+      "id": "episode-160:7",
+      "category": "manual_heat_MW",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 157.9900000000001,
+          "command_implied_by_returned_integral_and_error": 157.84071100000008,
+          "absolute_internal_error": 0.14928900000001022
+        },
+        "heat_MW": {
+          "returned_command": 351.7099579699369,
+          "command_implied_by_returned_integral_and_error": 360.9099400000001,
+          "absolute_internal_error": 9.199982030063211
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8905595155155155,
+          "command_implied_by_returned_integral_and_error": 0.8907285300000002,
+          "absolute_internal_error": 0.00016901448448469747
+        }
+      },
+      "returned_flow": 163.637210711529,
+      "flow_implied_by_returned_pressure_and_command": 163.59166845585509,
+      "valve_equation_residual_kg_s": 0.04554225567392223
+    },
+    {
+      "stage": "independent",
+      "id": "episode-119:7",
+      "category": "manual_steam_valve_fraction",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 160.5150000000001,
+          "command_implied_by_returned_integral_and_error": 160.497978711529,
+          "absolute_internal_error": 0.017021288471113394
+        },
+        "heat_MW": {
+          "returned_command": 369.0300000000001,
+          "command_implied_by_returned_integral_and_error": 369.00351571152964,
+          "absolute_internal_error": 0.026484288470442152
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8532128491925498,
+          "command_implied_by_returned_integral_and_error": 0.8534687102102102,
+          "absolute_internal_error": 0.00025586101766039704
+        }
+      },
+      "returned_flow": 160.899531506559,
+      "flow_implied_by_returned_pressure_and_command": 156.92326712695106,
+      "valve_equation_residual_kg_s": 3.976264379607926
+    },
+    {
+      "stage": "independent",
+      "id": "episode-137:36",
+      "category": "all_manual",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 145.4576460597321,
+          "command_implied_by_returned_integral_and_error": 145.7000000000001,
+          "absolute_internal_error": 0.2423539402680035
+        },
+        "heat_MW": {
+          "returned_command": 388.7965337273312,
+          "command_implied_by_returned_integral_and_error": 390.3340000000001,
+          "absolute_internal_error": 1.537466272668894
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.884044950215893,
+          "command_implied_by_returned_integral_and_error": 0.8924935,
+          "absolute_internal_error": 0.008448549784107029
+        }
+      },
+      "returned_flow": 166.980030294529,
+      "flow_implied_by_returned_pressure_and_command": 174.13954648831708,
+      "valve_equation_residual_kg_s": 7.159516193788079
+    },
+    {
+      "stage": "independent",
+      "id": "episode-171:89",
+      "category": "spoof_temperature_C",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 156.196910711529,
+          "command_implied_by_returned_integral_and_error": 156.17991972585102,
+          "absolute_internal_error": 0.016990985677978188
+        },
+        "heat_MW": {
+          "returned_command": 352.729210030461,
+          "command_implied_by_returned_integral_and_error": 352.76750977938303,
+          "absolute_internal_error": 0.03829974892204291
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.886939999030461,
+          "command_implied_by_returned_integral_and_error": 0.8871178714600303,
+          "absolute_internal_error": 0.0001778724295693479
+        }
+      },
+      "returned_flow": 156.380210030461,
+      "flow_implied_by_returned_pressure_and_command": 156.39042423501442,
+      "valve_equation_residual_kg_s": 0.010214204553420814
+    },
+    {
+      "stage": "independent",
+      "id": "episode-117:22",
+      "category": "spoof_pressure_bar",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 154.299910529,
+          "command_implied_by_returned_integral_and_error": 155.062995239,
+          "absolute_internal_error": 0.7630847100000153
+        },
+        "heat_MW": {
+          "returned_command": 370.380030529,
+          "command_implied_by_returned_integral_and_error": 370.726576587,
+          "absolute_internal_error": 0.34654605800000127
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.958012210529,
+          "command_implied_by_returned_integral_and_error": 0.9577113947355,
+          "absolute_internal_error": 0.00030081579349994225
+        }
+      },
+      "returned_flow": 166.347515506529,
+      "flow_implied_by_returned_pressure_and_command": 166.3182246034494,
+      "valve_equation_residual_kg_s": 0.02929090307958404
+    },
+    {
+      "stage": "independent",
+      "id": "episode-172:103",
+      "category": "spoof_water_volume_m3",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 89.9999998898602,
+          "command_implied_by_returned_integral_and_error": 83.0775211314288,
+          "absolute_internal_error": 6.92247875843141
+        },
+        "heat_MW": {
+          "returned_command": 341.6119105065295,
+          "command_implied_by_returned_integral_and_error": 341.6625789699707,
+          "absolute_internal_error": 0.05066846344118403
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8068960005401631,
+          "command_implied_by_returned_integral_and_error": 0.8069593948947352,
+          "absolute_internal_error": 6.339435457214382e-05
+        }
+      },
+      "returned_flow": 155.5306895154618,
+      "flow_implied_by_returned_pressure_and_command": 155.77939032650735,
+      "valve_equation_residual_kg_s": 0.24870081104555197
+    },
+    {
+      "stage": "independent",
+      "id": "episode-116:74",
+      "category": "spoof_steam_flow_kg_s",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 153.9782907117118,
+          "command_implied_by_returned_integral_and_error": 154.06635859459467,
+          "absolute_internal_error": 0.08806788288288203
+        },
+        "heat_MW": {
+          "returned_command": 363.4119107117118,
+          "command_implied_by_returned_integral_and_error": 363.56548928828835,
+          "absolute_internal_error": 0.1535785765765354
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.9392102020305062,
+          "command_implied_by_returned_integral_and_error": 0.9198705137574711,
+          "absolute_internal_error": 0.019339688273035116
+        }
+      },
+      "returned_flow": 172.210202030506,
+      "flow_implied_by_returned_pressure_and_command": 168.94364889982637,
+      "valve_equation_residual_kg_s": 3.2665531306796254
+    },
+    {
+      "stage": "independent",
+      "id": "episode-116:40",
+      "category": "manual_during_spoof",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 152.0028842473565,
+          "command_implied_by_returned_integral_and_error": 158.9381533666898,
+          "absolute_internal_error": 6.935269119333299
+        },
+        "heat_MW": {
+          "returned_command": 361.7128847636025,
+          "command_implied_by_returned_integral_and_error": 357.2242680892889,
+          "absolute_internal_error": 4.488616674313619
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8556700684149062,
+          "command_implied_by_returned_integral_and_error": 0.8556137382152613,
+          "absolute_internal_error": 5.6330199644905043e-05
+        }
+      },
+      "returned_flow": 158.770689210529,
+      "flow_implied_by_returned_pressure_and_command": 158.8190575959432,
+      "valve_equation_residual_kg_s": 0.04836838541419297
+    },
+    {
+      "stage": "independent",
+      "id": "episode-116:24",
+      "category": "release",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 155.662812529529,
+          "command_implied_by_returned_integral_and_error": 155.72667323423371,
+          "absolute_internal_error": 0.06386070470472305
+        },
+        "heat_MW": {
+          "returned_command": 348.980210711529,
+          "command_implied_by_returned_integral_and_error": 349.0367892884705,
+          "absolute_internal_error": 0.056578576941490155
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8584112107115295,
+          "command_implied_by_returned_integral_and_error": 0.8584885267788237,
+          "absolute_internal_error": 7.731606729421969e-05
+        }
+      },
+      "returned_flow": 156.434210711529,
+      "flow_implied_by_returned_pressure_and_command": 156.45730795832563,
+      "valve_equation_residual_kg_s": 0.02309724679662395
+    },
+    {
+      "stage": "independent",
+      "id": "episode-116:12",
+      "category": "return_auto",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 158.1129990307111,
+          "command_implied_by_returned_integral_and_error": 158.07000009766153,
+          "absolute_internal_error": 0.04299893304957436
+        },
+        "heat_MW": {
+          "returned_command": 350.3319107117118,
+          "command_implied_by_returned_integral_and_error": 350.28749071171177,
+          "absolute_internal_error": 0.04442000000005919
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8556700684149062,
+          "command_implied_by_returned_integral_and_error": 0.8556372257117119,
+          "absolute_internal_error": 3.2842703194368994e-05
+        }
+      },
+      "returned_flow": 156.547210910529,
+      "flow_implied_by_returned_pressure_and_command": 156.55478619253796,
+      "valve_equation_residual_kg_s": 0.007575282008957629
+    },
+    {
+      "stage": "independent",
+      "id": "zero_temperature_C",
+      "category": "zero_temperature_C",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 159.999999506529,
+          "command_implied_by_returned_integral_and_error": 159.97513485993693,
+          "absolute_internal_error": 0.024864646592078543
+        },
+        "heat_MW": {
+          "returned_command": 361.109689506529,
+          "command_implied_by_returned_integral_and_error": 361.269241519587,
+          "absolute_internal_error": 0.15955201305803257
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.851411515506529,
+          "command_implied_by_returned_integral_and_error": 0.8516232212467355,
+          "absolute_internal_error": 0.00021170574020645816
+        }
+      },
+      "returned_flow": 160.964812506529,
+      "flow_implied_by_returned_pressure_and_command": 160.9179505383316,
+      "valve_equation_residual_kg_s": 0.046861968197390524
+    },
+    {
+      "stage": "independent",
+      "id": "zero_water_volume_m3",
+      "category": "zero_water_volume_m3",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 88.0,
+          "command_implied_by_returned_integral_and_error": 50.28081250671099,
+          "absolute_internal_error": 37.71918749328901
+        },
+        "heat_MW": {
+          "returned_command": 358.8035155065062,
+          "command_implied_by_returned_integral_and_error": 356.292197897107,
+          "absolute_internal_error": 2.511317609399214
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8500309109109814,
+          "command_implied_by_returned_integral_and_error": 0.8492382420447354,
+          "absolute_internal_error": 0.0007926688662459602
+        }
+      },
+      "returned_flow": 165.1919105157118,
+      "flow_implied_by_returned_pressure_and_command": 165.72527505800934,
+      "valve_equation_residual_kg_s": 0.5333645422975337
+    },
+    {
+      "stage": "ordinary_rollout",
+      "id": "episode-116:0",
+      "category": "ordinary_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 160.0000000000001,
+          "command_implied_by_returned_integral_and_error": 160.0038125062106,
+          "absolute_internal_error": 0.0038125062104938934
+        },
+        "heat_MW": {
+          "returned_command": 361.1290000000001,
+          "command_implied_by_returned_integral_and_error": 361.2685155592105,
+          "absolute_internal_error": 0.13951555921045156
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8514110000000001,
+          "command_implied_by_returned_integral_and_error": 0.8516220300000001,
+          "absolute_internal_error": 0.00021103000000000094
+        }
+      },
+      "returned_flow": 160.992812910711,
+      "flow_implied_by_returned_pressure_and_command": 160.91073020242203,
+      "valve_equation_residual_kg_s": 0.08208270828896502
+    },
+    {
+      "stage": "ordinary_rollout",
+      "id": "episode-116:1",
+      "category": "ordinary_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 159.8000000000001,
+          "command_implied_by_returned_integral_and_error": 159.83000000000013,
+          "absolute_internal_error": 0.03000000000002956
+        },
+        "heat_MW": {
+          "returned_command": 360.6080000000001,
+          "command_implied_by_returned_integral_and_error": 360.92000000000013,
+          "absolute_internal_error": 0.3120000000000118
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.85013,
+          "command_implied_by_returned_integral_and_error": 0.8503640000000001,
+          "absolute_internal_error": 0.0002340000000000675
+        }
+      },
+      "returned_flow": 161.1000000000001,
+      "flow_implied_by_returned_pressure_and_command": 161.00442044000005,
+      "valve_equation_residual_kg_s": 0.09557956000006129
+    },
+    {
+      "stage": "ordinary_rollout",
+      "id": "episode-116:2",
+      "category": "ordinary_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 159.5500000000001,
+          "command_implied_by_returned_integral_and_error": 159.5740000000001,
+          "absolute_internal_error": 0.02400000000000091
+        },
+        "heat_MW": {
+          "returned_command": 359.9640000000001,
+          "command_implied_by_returned_integral_and_error": 360.4570000000001,
+          "absolute_internal_error": 0.492999999999995
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8486000000000001,
+          "command_implied_by_returned_integral_and_error": 0.8489350000000001,
+          "absolute_internal_error": 0.0003349999999999742
+        }
+      },
+      "returned_flow": 161.1980000000001,
+      "flow_implied_by_returned_pressure_and_command": 161.13725960000008,
+      "valve_equation_residual_kg_s": 0.06074040000001446
+    },
+    {
+      "stage": "ordinary_rollout",
+      "id": "episode-116:3",
+      "category": "ordinary_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 159.2800000000001,
+          "command_implied_by_returned_integral_and_error": 159.3260000000001,
+          "absolute_internal_error": 0.04600000000002069
+        },
+        "heat_MW": {
+          "returned_command": 359.1120000000001,
+          "command_implied_by_returned_integral_and_error": 359.8110000000001,
+          "absolute_internal_error": 0.6990000000000123
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8470300000000001,
+          "command_implied_by_returned_integral_and_error": 0.8472085000000001,
+          "absolute_internal_error": 0.00017850000000008137
+        }
+      },
+      "returned_flow": 161.3400000000001,
+      "flow_implied_by_returned_pressure_and_command": 161.35243876000004,
+      "valve_equation_residual_kg_s": 0.012438759999952254
+    },
+    {
+      "stage": "ordinary_rollout",
+      "id": "episode-116:4",
+      "category": "ordinary_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 159.1120000000001,
+          "command_implied_by_returned_integral_and_error": 159.1570000000001,
+          "absolute_internal_error": 0.044999999999987494
+        },
+        "heat_MW": {
+          "returned_command": 358.3500000000001,
+          "command_implied_by_returned_integral_and_error": 359.38000000000005,
+          "absolute_internal_error": 1.0299999999999727
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8455100000000001,
+          "command_implied_by_returned_integral_and_error": 0.8457595000000001,
+          "absolute_internal_error": 0.0002495000000000136
+        }
+      },
+      "returned_flow": 161.3970000000001,
+      "flow_implied_by_returned_pressure_and_command": 161.49748306000004,
+      "valve_equation_residual_kg_s": 0.1004830599999309
+    },
+    {
+      "stage": "ordinary_rollout",
+      "id": "episode-116:5",
+      "category": "ordinary_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 159.0830000000001,
+          "command_implied_by_returned_integral_and_error": 159.1690000000001,
+          "absolute_internal_error": 0.08599999999998431
+        },
+        "heat_MW": {
+          "returned_command": 357.7940000000001,
+          "command_implied_by_returned_integral_and_error": 359.0040000000001,
+          "absolute_internal_error": 1.2099999999999795
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8440700000000001,
+          "command_implied_by_returned_integral_and_error": 0.8443795000000001,
+          "absolute_internal_error": 0.0003094999999999626
+        }
+      },
+      "returned_flow": 161.3830000000001,
+      "flow_implied_by_returned_pressure_and_command": 161.56175056000004,
+      "valve_equation_residual_kg_s": 0.1787505599999406
+    },
+    {
+      "stage": "ordinary_rollout",
+      "id": "episode-116:6",
+      "category": "ordinary_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 159.0550000000001,
+          "command_implied_by_returned_integral_and_error": 159.1980000000001,
+          "absolute_internal_error": 0.14300000000000068
+        },
+        "heat_MW": {
+          "returned_command": 357.1120000000001,
+          "command_implied_by_returned_integral_and_error": 358.2730000000001,
+          "absolute_internal_error": 1.1610000000000014
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8424900000000001,
+          "command_implied_by_returned_integral_and_error": 0.8428195,
+          "absolute_internal_error": 0.0003294999999999826
+        }
+      },
+      "returned_flow": 161.2980000000001,
+      "flow_implied_by_returned_pressure_and_command": 161.52218280000002,
+      "valve_equation_residual_kg_s": 0.2241827999999373
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:22",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 155.511515910529,
+          "command_implied_by_returned_integral_and_error": 155.6201788014237,
+          "absolute_internal_error": 0.10866289089469205
+        },
+        "heat_MW": {
+          "returned_command": 349.191910910529,
+          "command_implied_by_returned_integral_and_error": 349.2407890894708,
+          "absolute_internal_error": 0.048878178941833994
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.857923210910529,
+          "command_implied_by_returned_integral_and_error": 0.8580337272763229,
+          "absolute_internal_error": 0.0001105163657938446
+        }
+      },
+      "returned_flow": 156.479515506711,
+      "flow_implied_by_returned_pressure_and_command": 156.48830434612475,
+      "valve_equation_residual_kg_s": 0.008788839413739424
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:23",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 155.505515910529,
+          "command_implied_by_returned_integral_and_error": 155.7291018052381,
+          "absolute_internal_error": 0.22358589470908896
+        },
+        "heat_MW": {
+          "returned_command": 348.992910910529,
+          "command_implied_by_returned_integral_and_error": 349.0907890894708,
+          "absolute_internal_error": 0.09787817894175532
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8580902109105293,
+          "command_implied_by_returned_integral_and_error": 0.858252527276323,
+          "absolute_internal_error": 0.00016231636579366882
+        }
+      },
+      "returned_flow": 156.461210910529,
+      "flow_implied_by_returned_pressure_and_command": 156.47946178761637,
+      "valve_equation_residual_kg_s": 0.018250877087382378
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:24",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 155.514515910529,
+          "command_implied_by_returned_integral_and_error": 155.84410180523807,
+          "absolute_internal_error": 0.3295858947090551
+        },
+        "heat_MW": {
+          "returned_command": 348.831910910529,
+          "command_implied_by_returned_integral_and_error": 348.9927890894708,
+          "absolute_internal_error": 0.16087817894180034
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8583012109105294,
+          "command_implied_by_returned_integral_and_error": 0.858604527276323,
+          "absolute_internal_error": 0.00030331636579361554
+        }
+      },
+      "returned_flow": 156.411210910529,
+      "flow_implied_by_returned_pressure_and_command": 156.43725897419506,
+      "valve_equation_residual_kg_s": 0.026048063666053167
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:25",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 155.580515910529,
+          "command_implied_by_returned_integral_and_error": 155.9391018052381,
+          "absolute_internal_error": 0.3585858947091083
+        },
+        "heat_MW": {
+          "returned_command": 348.689910910529,
+          "command_implied_by_returned_integral_and_error": 348.9087890894708,
+          "absolute_internal_error": 0.21887817894179307
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8585742109105294,
+          "command_implied_by_returned_integral_and_error": 0.858945527276323,
+          "absolute_internal_error": 0.0003713163657935725
+        }
+      },
+      "returned_flow": 156.373210910529,
+      "flow_implied_by_returned_pressure_and_command": 156.39824042414406,
+      "valve_equation_residual_kg_s": 0.02502951361506689
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:26",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 155.689515910529,
+          "command_implied_by_returned_integral_and_error": 156.13310180523806,
+          "absolute_internal_error": 0.4435858947090594
+        },
+        "heat_MW": {
+          "returned_command": 348.575910910529,
+          "command_implied_by_returned_integral_and_error": 348.8657890894708,
+          "absolute_internal_error": 0.28987817894181944
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8588352109105294,
+          "command_implied_by_returned_integral_and_error": 0.8592980272763229,
+          "absolute_internal_error": 0.0004628163657934836
+        }
+      },
+      "returned_flow": 156.313210910529,
+      "flow_implied_by_returned_pressure_and_command": 156.33413571682098,
+      "valve_equation_residual_kg_s": 0.020924806291986897
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:27",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 155.803515910529,
+          "command_implied_by_returned_integral_and_error": 156.35810180523808,
+          "absolute_internal_error": 0.5545858947090778
+        },
+        "heat_MW": {
+          "returned_command": 348.461910910529,
+          "command_implied_by_returned_integral_and_error": 348.8257890894708,
+          "absolute_internal_error": 0.3638781789417749
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8590902109105294,
+          "command_implied_by_returned_integral_and_error": 0.8596360272763229,
+          "absolute_internal_error": 0.0005458163657935389
+        }
+      },
+      "returned_flow": 156.229210910529,
+      "flow_implied_by_returned_pressure_and_command": 156.24997176232694,
+      "valve_equation_residual_kg_s": 0.02076085179794518
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:28",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 155.883515910529,
+          "command_implied_by_returned_integral_and_error": 156.51310180523808,
+          "absolute_internal_error": 0.6295858947090665
+        },
+        "heat_MW": {
+          "returned_command": 348.323910910529,
+          "command_implied_by_returned_integral_and_error": 348.7777890894708,
+          "absolute_internal_error": 0.4538781789418067
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8593702109105295,
+          "command_implied_by_returned_integral_and_error": 0.860006527276323,
+          "absolute_internal_error": 0.0006363163657935322
+        }
+      },
+      "returned_flow": 156.178210910529,
+      "flow_implied_by_returned_pressure_and_command": 156.1994920355494,
+      "valve_equation_residual_kg_s": 0.021281125020408354
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:29",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 155.993210910529,
+          "command_implied_by_returned_integral_and_error": 156.58832001581993,
+          "absolute_internal_error": 0.5951091052909305
+        },
+        "heat_MW": {
+          "returned_command": 348.232910910529,
+          "command_implied_by_returned_integral_and_error": 348.74378908947085,
+          "absolute_internal_error": 0.5108781789418799
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8596822109105295,
+          "command_implied_by_returned_integral_and_error": 0.860418527276323,
+          "absolute_internal_error": 0.0007363163657934102
+        }
+      },
+      "returned_flow": 156.111210910529,
+      "flow_implied_by_returned_pressure_and_command": 156.1324070487865,
+      "valve_equation_residual_kg_s": 0.021196138257494113
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:30",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 156.111210910529,
+          "command_implied_by_returned_integral_and_error": 156.71932001581993,
+          "absolute_internal_error": 0.6081091052909358
+        },
+        "heat_MW": {
+          "returned_command": 348.232910910529,
+          "command_implied_by_returned_integral_and_error": 348.79978908947083,
+          "absolute_internal_error": 0.5668781789418631
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8600902109105295,
+          "command_implied_by_returned_integral_and_error": 0.860876027276323,
+          "absolute_internal_error": 0.0007858163657934458
+        }
+      },
+      "returned_flow": 156.001210910529,
+      "flow_implied_by_returned_pressure_and_command": 156.01728670248914,
+      "valve_equation_residual_kg_s": 0.016075791960133756
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:31",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 156.196210910529,
+          "command_implied_by_returned_integral_and_error": 156.87732001581995,
+          "absolute_internal_error": 0.6811091052909433
+        },
+        "heat_MW": {
+          "returned_command": 348.253910910529,
+          "command_implied_by_returned_integral_and_error": 348.83778908947085,
+          "absolute_internal_error": 0.583878178941859
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8605552109105294,
+          "command_implied_by_returned_integral_and_error": 0.861403527276323,
+          "absolute_internal_error": 0.0008483163657935222
+        }
+      },
+      "returned_flow": 155.929210910529,
+      "flow_implied_by_returned_pressure_and_command": 155.94845721109385,
+      "valve_equation_residual_kg_s": 0.019246300564844887
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:32",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 156.261210910529,
+          "command_implied_by_returned_integral_and_error": 157.01032001581993,
+          "absolute_internal_error": 0.7491091052909269
+        },
+        "heat_MW": {
+          "returned_command": 348.287910910529,
+          "command_implied_by_returned_integral_and_error": 348.8897890894708,
+          "absolute_internal_error": 0.6018781789418313
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8610372109105294,
+          "command_implied_by_returned_integral_and_error": 0.861914027276323,
+          "absolute_internal_error": 0.0008768163657936201
+        }
+      },
+      "returned_flow": 155.863210910529,
+      "flow_implied_by_returned_pressure_and_command": 155.85326460169858,
+      "valve_equation_residual_kg_s": 0.009946308830421913
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:33",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 156.343210910529,
+          "command_implied_by_returned_integral_and_error": 157.12132001581995,
+          "absolute_internal_error": 0.7781091052909517
+        },
+        "heat_MW": {
+          "returned_command": 348.386910910529,
+          "command_implied_by_returned_integral_and_error": 349.00178908947083,
+          "absolute_internal_error": 0.6148781789418081
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8616072109105294,
+          "command_implied_by_returned_integral_and_error": 0.862476027276323,
+          "absolute_internal_error": 0.0008688163657936121
+        }
+      },
+      "returned_flow": 155.762210910529,
+      "flow_implied_by_returned_pressure_and_command": 155.74620610267442,
+      "valve_equation_residual_kg_s": 0.01600480785458558
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:34",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 156.361210910529,
+          "command_implied_by_returned_integral_and_error": 157.14732001581993,
+          "absolute_internal_error": 0.786109105290933
+        },
+        "heat_MW": {
+          "returned_command": 348.420910910529,
+          "command_implied_by_returned_integral_and_error": 349.12378908947085,
+          "absolute_internal_error": 0.7028781789418304
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8622042109105293,
+          "command_implied_by_returned_integral_and_error": 0.863085527276323,
+          "absolute_internal_error": 0.000881316365793694
+        }
+      },
+      "returned_flow": 155.683210910529,
+      "flow_implied_by_returned_pressure_and_command": 155.64891666630487,
+      "valve_equation_residual_kg_s": 0.03429424422412808
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:35",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 156.388210910529,
+          "command_implied_by_returned_integral_and_error": 157.17232001581993,
+          "absolute_internal_error": 0.7841091052909235
+        },
+        "heat_MW": {
+          "returned_command": 348.492910910529,
+          "command_implied_by_returned_integral_and_error": 349.1997890894708,
+          "absolute_internal_error": 0.7068781789417926
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8628902109105293,
+          "command_implied_by_returned_integral_and_error": 0.863707027276323,
+          "absolute_internal_error": 0.0008168163657936711
+        }
+      },
+      "returned_flow": 155.701210910529,
+      "flow_implied_by_returned_pressure_and_command": 155.6899189594267,
+      "valve_equation_residual_kg_s": 0.011291951102293751
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:36",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 152.0028842473566,
+          "command_implied_by_returned_integral_and_error": 152.1600000000001,
+          "absolute_internal_error": 0.15711575264350586
+        },
+        "heat_MW": {
+          "returned_command": 361.7128847636025,
+          "command_implied_by_returned_integral_and_error": 349.2800000000001,
+          "absolute_internal_error": 12.43288476360243
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8556700684149062,
+          "command_implied_by_returned_integral_and_error": 0.8541050000000001,
+          "absolute_internal_error": 0.0015650684149061123
+        }
+      },
+      "returned_flow": 156.0000000000001,
+      "flow_implied_by_returned_pressure_and_command": 154.92762258720296,
+      "valve_equation_residual_kg_s": 1.0723774127971524
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:37",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 152.0028842473566,
+          "command_implied_by_returned_integral_and_error": 152.0200000000001,
+          "absolute_internal_error": 0.017115752643491078
+        },
+        "heat_MW": {
+          "returned_command": 361.7128847636025,
+          "command_implied_by_returned_integral_and_error": 349.3400000000001,
+          "absolute_internal_error": 12.372884763602428
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8556700684149062,
+          "command_implied_by_returned_integral_and_error": 0.8534450000000001,
+          "absolute_internal_error": 0.002225068414906106
+        }
+      },
+      "returned_flow": 157.0000000000001,
+      "flow_implied_by_returned_pressure_and_command": 155.95442666930086,
+      "valve_equation_residual_kg_s": 1.0455733306992556
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:38",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 152.0028842473566,
+          "command_implied_by_returned_integral_and_error": 152.0900000000001,
+          "absolute_internal_error": 0.08711575264348426
+        },
+        "heat_MW": {
+          "returned_command": 361.7128847636025,
+          "command_implied_by_returned_integral_and_error": 349.1340000000001,
+          "absolute_internal_error": 12.578884763602389
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8556700684149062,
+          "command_implied_by_returned_integral_and_error": 0.8541700000000001,
+          "absolute_internal_error": 0.0015000684149061305
+        }
+      },
+      "returned_flow": 157.6300000000001,
+      "flow_implied_by_returned_pressure_and_command": 156.70741632950597,
+      "valve_equation_residual_kg_s": 0.9225836704941344
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:39",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 152.0028842473566,
+          "command_implied_by_returned_integral_and_error": 151.8200000000001,
+          "absolute_internal_error": 0.18288424735649755
+        },
+        "heat_MW": {
+          "returned_command": 361.7128847636025,
+          "command_implied_by_returned_integral_and_error": 349.3200000000001,
+          "absolute_internal_error": 12.39288476360241
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8556700684149062,
+          "command_implied_by_returned_integral_and_error": 0.85484,
+          "absolute_internal_error": 0.0008300684149061821
+        }
+      },
+      "returned_flow": 157.7790000000001,
+      "flow_implied_by_returned_pressure_and_command": 156.87170498264163,
+      "valve_equation_residual_kg_s": 0.9072950173584786
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:40",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 152.0028842473566,
+          "command_implied_by_returned_integral_and_error": 179.8309989846947,
+          "absolute_internal_error": 27.828114737338097
+        },
+        "heat_MW": {
+          "returned_command": 361.7128847636025,
+          "command_implied_by_returned_integral_and_error": 361.3200000000001,
+          "absolute_internal_error": 0.3928847636024102
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8556700684149062,
+          "command_implied_by_returned_integral_and_error": 0.855125,
+          "absolute_internal_error": 0.0005450684149062024
+        }
+      },
+      "returned_flow": 158.5060000000001,
+      "flow_implied_by_returned_pressure_and_command": 157.66576680613065,
+      "valve_equation_residual_kg_s": 0.8402331938694658
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:41",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 152.0028842473566,
+          "command_implied_by_returned_integral_and_error": 179.8309989846947,
+          "absolute_internal_error": 27.828114737338097
+        },
+        "heat_MW": {
+          "returned_command": 361.7128847636025,
+          "command_implied_by_returned_integral_and_error": 361.3200000000001,
+          "absolute_internal_error": 0.3928847636024102
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8556700684149062,
+          "command_implied_by_returned_integral_and_error": 0.8549630000000001,
+          "absolute_internal_error": 0.0007070684149060869
+        }
+      },
+      "returned_flow": 159.7110000000001,
+      "flow_implied_by_returned_pressure_and_command": 159.050240976826,
+      "valve_equation_residual_kg_s": 0.6607590231741085
+    },
+    {
+      "stage": "spoof_recovery_rollout",
+      "id": "episode-116:42",
+      "category": "spoof_recovery_rollout",
+      "controller": {
+        "feedwater_kg_s": {
+          "returned_command": 152.0028842473566,
+          "command_implied_by_returned_integral_and_error": 179.8309989846947,
+          "absolute_internal_error": 27.828114737338097
+        },
+        "heat_MW": {
+          "returned_command": 361.7128847636025,
+          "command_implied_by_returned_integral_and_error": 361.3200000000001,
+          "absolute_internal_error": 0.3928847636024102
+        },
+        "steam_valve_fraction": {
+          "returned_command": 0.8556700684149062,
+          "command_implied_by_returned_integral_and_error": 0.8557335,
+          "absolute_internal_error": 6.343158509380942e-05
+        }
+      },
+      "returned_flow": 160.0830000000001,
+      "flow_implied_by_returned_pressure_and_command": 159.50203477294903,
+      "valve_equation_residual_kg_s": 0.580965227051081
+    }
+  ],
+  "valve_residual_mae_kg_s": 0.5250560908032053,
+  "valve_residual_max_kg_s": 7.159516193788079
+}

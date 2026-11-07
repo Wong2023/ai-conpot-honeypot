@@ -1,0 +1,31 @@
+{"time": 1793978097.837346, "stage": "launching GGUF CPU runtime", "available_bytes": 5247279104, "process_rss_bytes": 64061440, "low_memory": false}
+{"time": 1793978098.846022, "stage": "launching GGUF CPU runtime", "available_bytes": 2526060544, "process_rss_bytes": 2755686400, "low_memory": false}
+{"time": 1793978099.8616366, "stage": "launching GGUF CPU runtime", "available_bytes": 1421946880, "process_rss_bytes": 3994779648, "low_memory": false}
+{"time": 1793978100.8849628, "stage": "1 smoke episode-116:0", "available_bytes": 1281699840, "process_rss_bytes": 4009730048, "low_memory": false}
+{"time": 1793978101.9128466, "stage": "1 smoke episode-116:0", "available_bytes": 1226571776, "process_rss_bytes": 4009730048, "low_memory": false}
+{"time": 1793978102.9267178, "stage": "1 smoke episode-116:0", "available_bytes": 1255878656, "process_rss_bytes": 4009762816, "low_memory": false}
+{"time": 1793978103.9285834, "stage": "1 smoke episode-116:0", "available_bytes": 1228087296, "process_rss_bytes": 4009795584, "low_memory": false}
+{"time": 1793978104.9295616, "stage": "1 smoke episode-116:0", "available_bytes": 1255522304, "process_rss_bytes": 4009795584, "low_memory": false}
+{"time": 1793978105.9461663, "stage": "1 smoke episode-116:0", "available_bytes": 1203200000, "process_rss_bytes": 4009795584, "low_memory": false}
+{"time": 1793978106.9611018, "stage": "1 smoke episode-116:0", "available_bytes": 1232474112, "process_rss_bytes": 4009795584, "low_memory": false}
+{"time": 1793978107.9629366, "stage": "1 smoke episode-116:0", "available_bytes": 1209839616, "process_rss_bytes": 4009795584, "low_memory": false}
+{"time": 1793978108.9783726, "stage": "1 smoke episode-116:0", "available_bytes": 1144836096, "process_rss_bytes": 4009795584, "low_memory": false}
+{"time": 1793978109.9798937, "stage": "1 smoke episode-116:0", "available_bytes": 1233215488, "process_rss_bytes": 4009877504, "low_memory": false}
+{"time": 1793978110.9827614, "stage": "1 smoke episode-116:0", "available_bytes": 1290772480, "process_rss_bytes": 4009877504, "low_memory": false}
+{"time": 1793978111.9942913, "stage": "1 smoke episode-116:0", "available_bytes": 1265008640, "process_rss_bytes": 4009943040, "low_memory": false}
+{"time": 1793978112.9982553, "stage": "1 smoke episode-116:0", "available_bytes": 1308512256, "process_rss_bytes": 4011528192, "low_memory": false}
+{"time": 1793978114.0115032, "stage": "1 smoke episode-116:0", "available_bytes": 1328578560, "process_rss_bytes": 4010807296, "low_memory": false}
+{"time": 1793978115.0248783, "stage": "1 smoke episode-116:0", "available_bytes": 1324396544, "process_rss_bytes": 4010807296, "low_memory": false}
+{"time": 1793978116.0279744, "stage": "1 smoke episode-116:0", "available_bytes": 1310150656, "process_rss_bytes": 4010807296, "low_memory": false}
+{"time": 1793978117.0307055, "stage": "1 smoke episode-116:0", "available_bytes": 1320898560, "process_rss_bytes": 4010807296, "low_memory": false}
+{"time": 1793978118.0450902, "stage": "1 smoke episode-116:0", "available_bytes": 1342246912, "process_rss_bytes": 4010807296, "low_memory": false}
+{"time": 1793978119.0463605, "stage": "1 smoke episode-116:0", "available_bytes": 1347289088, "process_rss_bytes": 4010811392, "low_memory": false}
+{"time": 1793978120.0625713, "stage": "1 smoke episode-116:0", "available_bytes": 1476055040, "process_rss_bytes": 4010815488, "low_memory": false}
+{"time": 1793978121.077912, "stage": "1 smoke episode-116:0", "available_bytes": 1512857600, "process_rss_bytes": 4010815488, "low_memory": false}
+{"time": 1793978122.0814075, "stage": "1 smoke episode-116:0", "available_bytes": 1548394496, "process_rss_bytes": 4010815488, "low_memory": false}
+{"time": 1793978123.0956576, "stage": "1 smoke episode-116:0", "available_bytes": 1545752576, "process_rss_bytes": 4010815488, "low_memory": false}
+{"time": 1793978124.103637, "stage": "1 smoke episode-116:0", "available_bytes": 1539428352, "process_rss_bytes": 4010815488, "low_memory": false}
+{"time": 1793978125.1131856, "stage": "1 smoke episode-116:0", "available_bytes": 1547735040, "process_rss_bytes": 4010815488, "low_memory": false}
+{"time": 1793978126.130117, "stage": "1 smoke episode-116:0", "available_bytes": 1554317312, "process_rss_bytes": 4010815488, "low_memory": false}
+{"time": 1793978127.14451, "stage": "1 smoke episode-116:0", "available_bytes": 1524908032, "process_rss_bytes": 4010815488, "low_memory": false}
+{"time": 1793978128.1470253, "stage": "1 smoke episode-116:0", "available_bytes": 2637328384, "process_rss_bytes": 2946068480, "low_memory": false}

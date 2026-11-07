@@ -1,0 +1,8 @@
+{
+  "repository_revision": "b6cc4ce69ee22122b5c0e7159490d502b2b3401c",
+  "adapter_sha_matches": true,
+  "adapter_config_matches": true,
+  "tokenizer_sha_matches": true,
+  "tokenizer_config_matches": true,
+  "training_notebook_or_logs_in_current_listing": []
+}

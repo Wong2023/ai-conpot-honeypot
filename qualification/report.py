@@ -16,7 +16,7 @@ import re
 import struct
 import sys
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SEEDS = (13, 17, 23)
 OFFSETS = tuple(range(0, 181, 30))
 BOUNDS = {"temperature": (20, 95), "pressure": (0, 10), "water_level": (0, 100)}
@@ -175,7 +175,7 @@ def _playback(plan):
     return output
 
 
-def audit(directory, dataset_path=None):
+def audit(directory, dataset_path=None, prompt_path=None):
     """Read archived artifacts and return an independently derived audit report."""
     root = Path(directory).resolve()
     issues = []
@@ -241,27 +241,130 @@ def audit(directory, dataset_path=None):
         case_map = {}
     if manifest.get("seeds") != list(SEEDS):
         issue("manifest.json: seeds_must_be_13_17_23")
-    snapshot_verified = False
-    if dataset_path is None:
-        issue(
-            "frozen_dataset_unavailable: supply --dataset to verify the archived scenario snapshot"
-        )
-    else:
-        try:
-            dataset = parse(Path(dataset_path).read_text(encoding="utf-8-sig"))
-            expected_hash = manifest["files"]["qualification/scenarios.json"]
-            if sha256(dataset_path) != expected_hash:
-                issue("frozen_dataset_hash_mismatch")
-            elif (
-                dataset["scenarios"] != cases
-                or dataset["evaluation_seeds"] != list(SEEDS)
-                or dataset["freeze"]["status"] != "frozen"
+    files = manifest.get("files")
+    if type(files) is not dict:
+        issue("manifest.json: files_must_be_an_object")
+        files = {}
+    selected = manifest.get("selected_inputs")
+    has_selection = "selected_inputs" in manifest
+    identities = {}
+    if has_selection and (
+        type(selected) is not dict or set(selected) != {"dataset", "prompt"}
+    ):
+        issue("manifest.json: selected_inputs_schema")
+        selected = {}
+    if has_selection and provenance.get("selected_inputs") != selected:
+        issue("provenance.json: selected_inputs_differ_from_manifest")
+    for kind, legacy_path in (
+        ("dataset", "qualification/scenarios.json"),
+        ("prompt", "qualification/prompt.txt"),
+    ):
+        if has_selection:
+            identity = selected.get(kind)
+            if (
+                type(identity) is not dict
+                or set(identity) != {"path", "sha256"}
+                or type(identity.get("path")) is not str
+                or not identity["path"]
+                or "\\" in identity["path"]
+                or ":" in identity["path"]
+                or any(part in ("", ".", "..") for part in identity["path"].split("/"))
+                or type(identity.get("sha256")) is not str
+                or not re.fullmatch(r"[0-9a-f]{64}", identity["sha256"])
             ):
-                issue("archived_scenarios_do_not_match_frozen_dataset")
+                issue("manifest.json: invalid_selected_input:" + kind)
+                identities[kind] = {"path": None, "sha256": None}
+                continue
+            identities[kind] = dict(identity)
+            if files.get(identity["path"]) != identity["sha256"]:
+                issue("manifest.json: selected_input_hash_disagrees_with_files:" + kind)
+        else:
+            identities[kind] = {"path": legacy_path, "sha256": files.get(legacy_path)}
+            if type(identities[kind]["sha256"]) is not str or not re.fullmatch(
+                r"[0-9a-f]{64}", identities[kind]["sha256"]
+            ):
+                issue("manifest.json: legacy_input_hash_missing_or_invalid:" + kind)
+
+    snapshot_verified = False
+    archived_dataset = None
+    if has_selection:
+        archived_dataset = read("dataset.json")
+        try:
+            if sha256(artifact("dataset.json")) != identities["dataset"]["sha256"]:
+                issue("archived_selected_dataset_hash_mismatch")
+        except OSError as error:
+            issue("archived_selected_dataset: " + str(error))
+    if dataset_path is None:
+        dataset_path = (
+            artifact("dataset.json")
+            if has_selection
+            else Path(__file__).with_name("scenarios.json")
+        )
+    try:
+        dataset = parse(Path(dataset_path).read_text(encoding="utf-8-sig"))
+        expected_hash = identities["dataset"]["sha256"]
+        if sha256(dataset_path) != expected_hash:
+            issue("frozen_dataset_hash_mismatch")
+        elif (
+            dataset["scenarios"] != cases
+            or dataset["evaluation_seeds"] != list(SEEDS)
+            or dataset["freeze"]["status"] != "frozen"
+            or (has_selection and dataset != archived_dataset)
+        ):
+            issue("archived_scenarios_do_not_match_frozen_dataset")
+        else:
+            snapshot_verified = True
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        issue("frozen_dataset: " + str(error))
+
+    prompt_verified = False
+    prompt_archive_mode = None
+    try:
+        archived_prompt_bytes = artifact("prompt.txt").read_bytes()
+        # Path.read_text(encoding="utf-8-sig"), used by the runner, normalizes
+        # text newlines. Preserve bytes for hashes; normalize only model text.
+        prompt = (
+            archived_prompt_bytes.decode("utf-8-sig")
+            .replace("\r\n", "\n")
+            .replace("\r", "\n")
+        )
+        expected_prompt_hash = identities["prompt"]["sha256"]
+        archive_hash = hashlib.sha256(archived_prompt_bytes).hexdigest()
+        if archive_hash == expected_prompt_hash:
+            prompt_verified = True
+            prompt_archive_mode = "exact_bytes"
+        elif has_selection:
+            issue("archived_selected_prompt_hash_mismatch")
+        else:
+            legacy_prompt = (
+                Path(prompt_path)
+                if prompt_path is not None
+                else Path(__file__).with_name("prompt.txt")
+            )
+            legacy_bytes = legacy_prompt.read_bytes()
+            legacy_text = (
+                legacy_bytes.decode("utf-8-sig")
+                .replace("\r\n", "\n")
+                .replace("\r", "\n")
+            )
+            if (
+                hashlib.sha256(legacy_bytes).hexdigest() == expected_prompt_hash
+                and legacy_text == prompt
+            ):
+                prompt_verified = True
+                prompt_archive_mode = "legacy_normalized_archive"
             else:
-                snapshot_verified = True
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            issue("frozen_dataset: " + str(error))
+                issue("legacy_prompt_snapshot_cannot_be_verified")
+        if has_selection and prompt_path is not None:
+            external_prompt = Path(prompt_path).read_bytes()
+            if (
+                hashlib.sha256(external_prompt).hexdigest() != expected_prompt_hash
+                or external_prompt != archived_prompt_bytes
+            ):
+                issue("selected_prompt_source_hash_mismatch")
+                prompt_verified = False
+    except (OSError, ValueError, TypeError) as error:
+        issue("frozen_prompt: " + str(error))
     records = []
     journal = read("results.ndjson", text=True)
     if journal is not None:
@@ -666,6 +769,9 @@ def audit(directory, dataset_path=None):
         "qualification_passed": passed,
         "issues": issues,
         "frozen_scenario_snapshot_verified": snapshot_verified,
+        "frozen_prompt_snapshot_verified": prompt_verified,
+        "selected_input_identities": identities,
+        "prompt_archive_mode": prompt_archive_mode,
         "matrix": {
             "expected": 90,
             "recorded": len(records),
@@ -707,8 +813,13 @@ def main(argv=None):
     parser.add_argument(
         "--dataset",
         type=Path,
-        default=Path(__file__).with_name("scenarios.json"),
-        help="Full frozen dataset matching manifest; required for portable evidence copies",
+        default=None,
+        help="Optional full frozen dataset; selected runs default to archived dataset.json",
+    )
+    parser.add_argument(
+        "--prompt",
+        type=Path,
+        help="Optional selected prompt source, or original legacy prompt for normalized archives",
     )
     parser.add_argument(
         "--output",
@@ -718,7 +829,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.run_directory.is_dir():
         parser.error("run_directory must be an existing directory")
-    report = audit(args.run_directory, args.dataset)
+    report = audit(args.run_directory, args.dataset, args.prompt)
     text = json.dumps(report, indent=2, allow_nan=False) + "\n"
     if args.output:
         try:

@@ -1,0 +1,89 @@
+{
+  "input": {
+    "profile": "drumboiler-joint-v1",
+    "start_seconds": 0.0,
+    "elapsed_seconds": 15.0,
+    "actual_start": {
+      "temperature_C": 304.3727841384371,
+      "pressure_bar": 91.29387670032672,
+      "water_volume_m3": 68.44346321283399,
+      "steam_flow_kg_s": 157.5883648539911
+    },
+    "reported_start": {
+      "temperature_C": 304.3727841384371,
+      "pressure_bar": 91.29387670032672,
+      "water_volume_m3": 68.44346321283399,
+      "steam_flow_kg_s": 157.5883648539911
+    },
+    "modes": {
+      "feedwater_kg_s": "AUTO",
+      "heat_MW": "AUTO",
+      "steam_valve_fraction": "AUTO"
+    },
+    "manual_commands": {
+      "feedwater_kg_s": 160.5,
+      "heat_MW": 360.0,
+      "steam_valve_fraction": 0.9
+    },
+    "setpoints": {
+      "water_volume_m3": 68.42217601366336,
+      "pressure_bar": 95.15652294801738,
+      "steam_flow_kg_s": 155.63768333555646
+    },
+    "overrides": {},
+    "prior_commands": {
+      "feedwater_kg_s": 157.7534804371124,
+      "heat_MW": 353.3797489056284,
+      "steam_valve_fraction": 0.8678358639433666
+    },
+    "controller_memory": {
+      "integral": {
+        "feedwater_kg_s": 157.9176567787166,
+        "heat_MW": 357.6695668761595,
+        "steam_valve_fraction": 0.8708832820952646
+      },
+      "previous_error": {
+        "feedwater_kg_s": -0.01641763416041897,
+        "heat_MW": -2.144908985265559,
+        "steam_valve_fraction": -2.031612101265267
+      },
+      "previous_auto": {
+        "feedwater_kg_s": true,
+        "heat_MW": true,
+        "steam_valve_fraction": true
+      },
+      "last_decision_seconds": -15.0
+    }
+  },
+  "target": {
+    "commands": {
+      "feedwater_kg_s": 157.6842627443098,
+      "heat_MW": 365.2339911976459,
+      "steam_valve_fraction": 0.867347776187233
+    },
+    "actual": {
+      "temperature_C": 304.7751248266914,
+      "pressure_bar": 91.80516358422877,
+      "water_volume_m3": 68.51146744268097,
+      "steam_flow_kg_s": 158.3866611783847
+    },
+    "controller_memory": {
+      "integral": {
+        "feedwater_kg_s": 157.8971347360161,
+        "heat_MW": 357.5086987022646,
+        "steam_valve_fraction": 0.870273798464885
+      },
+      "previous_error": {
+        "feedwater_kg_s": -0.02128719917062938,
+        "heat_MW": 3.862646247690662,
+        "steam_valve_fraction": -1.950681518434607
+      },
+      "previous_auto": {
+        "feedwater_kg_s": true,
+        "heat_MW": true,
+        "steam_valve_fraction": true
+      },
+      "last_decision_seconds": 0.0
+    }
+  }
+}

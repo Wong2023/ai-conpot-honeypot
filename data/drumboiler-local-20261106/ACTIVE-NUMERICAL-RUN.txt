@@ -1,0 +1,6 @@
+TASK COMPLETE
+No model or monitor remains running. GGUF main study completed46attempts of62maximum;0joint passes.16latersteps unattempted after predeclared contract stops (ordinary invalid memory at105s, spoof/recovery invalid memory at585s; last accepted endpoints100s and575s). Audits passed46GGUF and29separate completed NF4 records. NF4 user-stop partial and earlier resource partial are preserved separately. Final heldout untouched.
+
+See FINAL-RESULTS.json for report/figure/launcher paths and source hashes. GGUF study source/model/data snapshots remain frozen. Memory-only native3GiB cap amendment is recorded; after settling totalRSSpeak3.070GiB/minfree1.185GiB. Successful timed smoke27.486s vsNF4234.371s (8.53x); verified reusable launcher21.546s with same IDs/output/score, peak3.067GiB/minfree1.853GiB.3auxiliary GGUF repeats are outside46study count.
+
+All actual model processes have exited (runtime-cleanup-verification.json). No other apps/services, Conpot/.env/defaults, global packages/settings, training, integration, deployment, commit, push or merge changed. AGENTS.md final log updated. Private canonical thesis Page updated and reread;528prior blocks preserved,19newblocks appended. Findings Page page_d5104d87c2cc8191b353ead3b95d029a.

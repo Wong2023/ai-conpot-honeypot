@@ -1,0 +1,33 @@
+{
+  "utc": "2026-10-30T13:47:15.337956+00:00",
+  "application_config_model_lock_hashes_before": {
+    "conpot/protocols/modbus/ai_honeypot.py": "9a57012aac31ea884b2645b95eac0b5e1c4956d8655f909448c850112492af1a",
+    "conpot/protocols/modbus/slave.py": "f5f818f6207efd54fb2e5c43a4cf2980f1b49c870aad4201c368600ca50c80ca",
+    "conpot/protocols/modbus/slave_db.py": "e787205e215f8691c261722f3ce41eb79dab20c82164bf78ada8b18e60248d91",
+    "conpot/protocols/s7comm/s7.py": "076d635ec6ba42c9cc8ae59c24c42d72bf102ea6a885670668d6592d6d0ade95",
+    "docker-compose.yml": "b833d2aa265c12044c35f58fb331c974d66c8c20190d63a3efa6309e8d5e3de4",
+    "local-model/model.lock.json": "6153a779463ba1115d46729a386a0576a8037ebea49ff9e058e10ddcda0f38d0"
+  },
+  "application_config_model_lock_hashes_after": {
+    "conpot/protocols/modbus/ai_honeypot.py": "9a57012aac31ea884b2645b95eac0b5e1c4956d8655f909448c850112492af1a",
+    "conpot/protocols/modbus/slave.py": "f5f818f6207efd54fb2e5c43a4cf2980f1b49c870aad4201c368600ca50c80ca",
+    "conpot/protocols/modbus/slave_db.py": "e787205e215f8691c261722f3ce41eb79dab20c82164bf78ada8b18e60248d91",
+    "conpot/protocols/s7comm/s7.py": "076d635ec6ba42c9cc8ae59c24c42d72bf102ea6a885670668d6592d6d0ade95",
+    "docker-compose.yml": "b833d2aa265c12044c35f58fb331c974d66c8c20190d63a3efa6309e8d5e3de4",
+    "local-model/model.lock.json": "6153a779463ba1115d46729a386a0576a8037ebea49ff9e058e10ddcda0f38d0"
+  },
+  "changed_application_files": [],
+  "git_head_before": "c860b98cb9072639f5aae19a234acf5424a406b3",
+  "git_head_after": "c860b98cb9072639f5aae19a234acf5424a406b3",
+  "original_HAI_audit_changes": [],
+  "report_sha256": "57a6f22c732109f42135ff5095c08e973f93e9ab43c4a1867a9d35f7ae2b908c",
+  "parent_independent_flow_check": "All3877fixed180sblocks negative integral;1797 have level rise>1mm. All1-3 global inflow maxima below corresponding outflow minima.",
+  "structural_review": "Independent review passed topology, units, dependency scope and calibration caveats; precision wording correction applied.",
+  "training_model_calls_application_mutations_performed": false,
+  "documentation_changes": [
+    "qualification/hai_level_flow_review_20261030/results.json",
+    "qualification/hai_level_flow_review_20261030/verification.json",
+    "AGENTS.md session entry"
+  ],
+  "scope_limit": "Hashes verify selected application/configuration/model-lock files and original audit artifacts, not continuous external-service activity."
+}

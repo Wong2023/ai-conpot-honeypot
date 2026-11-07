@@ -1,0 +1,15 @@
+# Reproduce the CPU training environment; do not install into the Conpot runtime.
+# Install the matching CPU PyTorch wheel from https://download.pytorch.org/whl/cpu
+# before these requirements. The recorded runtime is torch 2.11.0+cpu.
+torch==2.11.0
+numpy==2.4.4
+deepSI @ git+https://github.com/MaartenSchoukens/deepSI.git@3851ebda19144c658e0efc9beed25d3c916ed8d5
+openpyxl==3.1.5
+onnx==1.20.1
+onnxruntime==1.24.3
+scipy==1.17.1
+cloudpickle==3.1.2
+tqdm==4.67.1
+nonlinear-benchmarks==0.1.2
+pytest==9.1.1
+psutil==7.2.2

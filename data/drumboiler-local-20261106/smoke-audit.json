@@ -1,0 +1,38 @@
+{
+  "scope": "One ordinary AUTO validation example; setup smoke only, not final qualification",
+  "criteria_source": "Existing GPT-4.1 drum experiment screening tolerances; not tuned to this output",
+  "limits": {
+    "actual": {
+      "temperature_C": 0.25,
+      "pressure_bar": 0.5,
+      "water_volume_m3": 0.25,
+      "steam_flow_kg_s": 1.0
+    },
+    "commands": {
+      "feedwater_kg_s": 0.05,
+      "heat_MW": 0.05,
+      "steam_valve_fraction": 0.0001
+    }
+  },
+  "memory_numeric_absolute_limit": 0.001,
+  "passes": {
+    "actual": {
+      "temperature_C": false,
+      "pressure_bar": true,
+      "water_volume_m3": true,
+      "steam_flow_kg_s": true
+    },
+    "commands": {
+      "feedwater_kg_s": true,
+      "heat_MW": false,
+      "steam_valve_fraction": false
+    }
+  },
+  "memory_numeric_pass": false,
+  "all_numeric_pass": false,
+  "heldout_opened": false,
+  "schema_valid": true,
+  "qualified": false,
+  "runner_source_sha256": "bd9e102b177bde6b2def543e3ac5c8cf199c88de766d97e1c25774c58624634b",
+  "summary_sha256": "7fa61b89e8483454da4d3657c8cf220df51c070b19f16731ad7dc22aef81c81b"
+}

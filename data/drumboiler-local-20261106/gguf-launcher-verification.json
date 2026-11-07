@@ -1,0 +1,15 @@
+{
+  "run": "data\\drumboiler-local-20261106\\manual-gguf-tests\\20261106T153718241104Z",
+  "launcher_completed": true,
+  "same_prompt": true,
+  "same_prompt_ids": true,
+  "same_generated_ids": true,
+  "same_response": true,
+  "same_score": true,
+  "generation_seconds": 21.546069599993643,
+  "resource": {
+    "minimum_available_ram_bytes": 1989136384,
+    "peak_process_rss_bytes": 3293532160,
+    "memory_scope": "Python evaluator plus native server RSS"
+  }
+}

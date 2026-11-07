@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "C:\Users\minns\Documents\ChatGPT\Ai Honeypot\data\drumboiler-local-20261106\run_model.py", line 167, in main
+    model = PeftModel.from_pretrained(model, ADAPTER, local_files_only=True, is_trainable=False)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\minns\Documents\ChatGPT\Ai Honeypot\data\drumboiler-local-20261106\venv\Lib\site-packages\peft\peft_model.py", line 601, in from_pretrained
+    load_result = model.load_adapter(
+                  ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\minns\Documents\ChatGPT\Ai Honeypot\data\drumboiler-local-20261106\venv\Lib\site-packages\peft\peft_model.py", line 1585, in load_adapter
+    dispatch_model(
+  File "C:\Users\minns\Documents\ChatGPT\Ai Honeypot\data\drumboiler-local-20261106\venv\Lib\site-packages\accelerate\big_modeling.py", line 388, in dispatch_model
+    raise ValueError(
+ValueError: We need an `offload_dir` to dispatch this model according to this `device_map`, the following submodules need to be offloaded: base_model.model.model.layers.6, base_model.model.model.layers.7, base_model.model.model.layers.8, base_model.model.model.layers.9, base_model.model.model.layers.10, base_model.model.model.layers.11, base_model.model.model.layers.12, base_model.model.model.layers.13, base_model.model.model.layers.14, base_model.model.model.layers.15, base_model.model.model.layers.16, base_model.model.model.layers.17, base_model.model.model.layers.18, base_model.model.model.layers.19, base_model.model.model.layers.20, base_model.model.model.layers.21, base_model.model.model.layers.22, base_model.model.model.layers.23, base_model.model.model.layers.24, base_model.model.model.layers.25, base_model.model.model.layers.26, base_model.model.model.layers.27, base_model.model.model.norm, base_model.model.model.rotary_emb.

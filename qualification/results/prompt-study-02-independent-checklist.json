@@ -1,0 +1,147 @@
+{
+  "scope": "Independent final evidence checklist only; no inference, output repair or migration. Conditional behavior qualification, not physical accuracy.",
+  "checklist_complete": true,
+  "issues": [],
+  "heldout_trials_verified": 90,
+  "fresh_raw_audit_matches_saved_strict_audit": true,
+  "qualification_status": "failed",
+  "qualification_passed": false,
+  "qualification_gates": {
+    "complete_90": true,
+    "structure_86_of_90": true,
+    "usable_81_of_90": false,
+    "every_mandatory_scenario": false,
+    "coverage_ratio_at_least_1_2": true,
+    "p95_at_most_150s": true,
+    "monitoring_workload_valid": true
+  },
+  "derived_summary": {
+    "attempts": 90,
+    "structurally_valid": 89,
+    "usable": 39,
+    "usable_by_scenario": {
+      "v2-e01": 3,
+      "v2-e02": 3,
+      "v2-e03": 3,
+      "v2-e04": 0,
+      "v2-e05": 1,
+      "v2-e06": 0,
+      "v2-e07": 2,
+      "v2-e08": 0,
+      "v2-e09": 1,
+      "v2-e10": 0,
+      "v2-e11": 2,
+      "v2-e12": 0,
+      "v2-e13": 3,
+      "v2-e14": 0,
+      "v2-e15": 0,
+      "v2-e16": 3,
+      "v2-e17": 3,
+      "v2-e18": 0,
+      "v2-e19": 0,
+      "v2-e20": 3,
+      "v2-e21": 2,
+      "v2-e22": 3,
+      "v2-e23": 0,
+      "v2-e24": 3,
+      "v2-e25": 3,
+      "v2-e26": 0,
+      "v2-e27": 0,
+      "v2-e28": 0,
+      "v2-e29": 0,
+      "v2-e30": 1
+    },
+    "accepted_generated_coverage_s": 7020,
+    "coverage_ratio": 2.7040865401817493,
+    "request_to_validation_p95_s": 45.14436322899928,
+    "p95_method": "nearest_rank",
+    "gates": {
+      "complete_90": true,
+      "structure_86_of_90": true,
+      "usable_81_of_90": false,
+      "every_mandatory_scenario": false,
+      "coverage_ratio_at_least_1_2": true,
+      "p95_at_most_150s": true,
+      "monitoring_workload_valid": true
+    }
+  },
+  "mandatory_scenarios_supported": 16,
+  "mandatory_scenarios_with_zero_usable": 14,
+  "source_files_verified": 26,
+  "archived_manifest_equals_freeze": true,
+  "selected_prompt": {
+    "path": "qualification/prompt-v2-examples.txt",
+    "sha256": "7fe4f242fe746e8c04541d9b010aad44945b64fb565652a75d9fcde314fd75b8"
+  },
+  "artifact_counts": {
+    ".request.json": 90,
+    ".response.json": 90,
+    ".response.json.raw": 90,
+    ".generated.txt": 90,
+    ".result.json": 90,
+    ".validated-plan.json": 89,
+    ".playback.json": 89
+  },
+  "evaluation_file_count": 638,
+  "evaluation_file_inventory_sha256": "ae983d4918f368e7147958a1117bd60ecaa62d5c47552cb648177981fd448a96",
+  "exclusive_attempt_taxonomy": {
+    "usable": 39,
+    "behavior_only": 47,
+    "structural_reject": 1,
+    "history_and_behavior": 3
+  },
+  "semantic_rejection_reasons": {
+    "rule:3:pressure:delta": 4,
+    "rule:0:temperature:range": 10,
+    "rule:3:temperature:delta": 10,
+    "rule:4:temperature:delta": 13,
+    "rule:4:water_level:delta": 22,
+    "rule:5:water_level:delta": 6,
+    "rule:2:water_level:range": 1,
+    "rule:3:water_level:range": 3,
+    "history_ids": 3,
+    "rule:5:temperature:delta": 3
+  },
+  "structural_rejections": [
+    {
+      "run_id": "v2-e21-seed-13",
+      "independent_reason": "range:temperature"
+    }
+  ],
+  "behavior_grouping_diagnostic": {
+    "plateau_allowed_attempts": 27,
+    "plateau_allowed_usable": 26,
+    "movement_required_attempts": 63,
+    "movement_required_usable": 13
+  },
+  "trials_with_no_progress_or_opposite_required_delta": 25,
+  "tokenizer_differences": {
+    "0": 90
+  },
+  "tokens": {
+    "input": 195837,
+    "output": 18431,
+    "attempts_with_complete_counts": 90,
+    "attempts_missing_counts": 0,
+    "total": 214268
+  },
+  "timing_diagnostics": [],
+  "alternate_wall_p95_seconds": 45.138365,
+  "max_absolute_wall_minus_monotonic_seconds": 0.014435193001219204,
+  "monotonic_p95_seconds": 45.14436322899928,
+  "monotonic_sequential_elapsed_seconds": 2596.070760194001,
+  "sum_monotonic_attempt_seconds": 2595.597825509978,
+  "evaluation_started_at": "2026-10-24T15:15:46.795384+00:00",
+  "evaluation_finished_at": "2026-10-24T15:59:02.527294+00:00",
+  "production_first_load_seconds": 0.063859041,
+  "startup_warmup": "Excluded and not independently recorded by the run artifacts.",
+  "monitor_run_id": "qualification-8028639d-86eb-43c7-944d-7ff2fec7eba9",
+  "monitor_unhealthy_samples_at_start": 1,
+  "artifact_sha256": {
+    "frozen.json": "fb02d40d5579e2e96db0ebcf21d5aa5af058623df9d7cb2d89b5657c7847315c",
+    "evaluation-source.zip": "6b298a33b98e58bd789a865f2d7c09bade6d87642f89eea6415e8d004c2231bc",
+    "evaluation-strict-audit.json": "491ffadb1697a957af6f7b395468faf5fdd4df6271ff6f62e3a4da33e22ef09c",
+    "development-comparison-audit-v2.json": "09415683c6d2ba45eaa85d1520a9758a19bd400e99acf3e3a8a3dd57fcbbfd14"
+  },
+  "independent_auditor_sha256": "bd1fe38dc64f4b2f4a4642184904340611f5fded3546a4256a9d7664b996365a"
+}

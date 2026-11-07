@@ -1,0 +1,404 @@
+{
+  "review_date": "2026-10-30",
+  "goal": "Existing Llama 3.2 3B first, action-conditioned autonomous sensor evolution; persona may change; offline simulation allowed.",
+  "scope": "Source/document screening plus two small public SMPL PenSim CSV numeric checks. No training, model inference, simulator execution, app changes, or data qualification pass.",
+  "recommendation": "Shortlist SMPL ReactorEnv for smallest clean synthetic contract; Modelica DrumBoiler if boiler semantics matter; WNTR if water-network persona chosen. These are generator recommendations, not tested Llama models.",
+  "rows": [
+    {
+      "name": "Tennessee Eastman — Rieth 2017",
+      "rank": "Lower priority: high-dimensional closed-loop fault benchmark",
+      "inspection": "Primary repository metadata only; no raw RData parsed.",
+      "facts": "52 process variables plus faultNumber, simulationRun and sample. 500 simulation runs with distinct training/testing seeds; 3-minute samples, 25-hour training and 48-hour testing runs. Four RData files, about 1.3 GB total.",
+      "fit": "Actions and observations need explicit mapping; disturbance/fault episodes do not by themselves identify arbitrary actuator interventions. 3-minute cadence and many variables are a poor first compact Llama contract.",
+      "access": "Public-domain dedication with custom dataset terms; citation required by community norms.",
+      "sources": [
+        "https://doi.org/10.7910/DVN/6C3JR1"
+      ]
+    },
+    {
+      "name": "PRONTO",
+      "rank": "Conditional later candidate",
+      "inspection": "Primary dataset description and inventory; technical PDF could not be extracted; no raw 1.7 GB ZIP downloaded.",
+      "facts": "Real industrial-scale multiphase-flow recordings with process measurements, alarms, ultrasonic/pressure data, operation log and video; varied operations and induced faults.",
+      "fit": "Potential physical-response evidence, but must join operation log to commanded variables and separate induced faults from sensor corruption. Multi-rate data and complex process increase audit cost.",
+      "access": "Open record; license text not exposed by fetched page, therefore reuse terms unresolved.",
+      "sources": [
+        "https://zenodo.org/records/1341583"
+      ]
+    },
+    {
+      "name": "IndPenSim 100 batches",
+      "rank": "Conditional later candidate",
+      "inspection": "Mendeley description only; not confused with the separate SMPL examples parsed in this review.",
+      "facts": "Simulated 100,000-litre penicillin fermentation. 100 batches, around 2.5 GB including Raman. Batches 1-30 recipe, 31-60 operator, 61-90 APC, 91-100 faults.",
+      "fit": "Action/state sequences and batch splits are relevant, but long fermentation and controller-dependent trajectories are harder than a compact tank/thermal persona. Different controllers do not prove adequate arbitrary-control coverage.",
+      "access": "CC BY 4.0.",
+      "sources": [
+        "https://data.mendeley.com/datasets/pdnjz7zz5x/2"
+      ]
+    },
+    {
+      "name": "DAMADICS",
+      "rank": "Conditional if choosing actuator persona",
+      "inspection": "Official benchmark page only; ZIPs and Simulink library not run.",
+      "facts": "Lublin Sugar Factory daily textual recordings Oct 27-Nov 23, 2001; normal, natural faulty and artificial-fault conditions. Actuator model is positioner/pneumatic servomotor/control-valve assembly; DABLib Simulink library provided.",
+      "fit": "Potentially compact valve-actuator learning, but not a full boiler/tank reference. Requires variable-name file, upstream/downstream boundary conditions and intervention coverage audit.",
+      "access": "Downloads visible; explicit reuse license not verified.",
+      "sources": [
+        "https://iair.mchtr.pw.edu.pl/Damadics"
+      ]
+    },
+    {
+      "name": "ESS cryogenics causal benchmark",
+      "rank": "Low priority for direct plant training",
+      "inspection": "Primary dataset and paper abstract.",
+      "facts": "233 variables from three steady-state periods; expert causal graph. Full archive 5.5 GB; reduced one-hour dataset separately offered.",
+      "fit": "Expert graph is useful for dependency review, but observational steady-state causal-discovery benchmark does not supply a verified intervention-response emulator or sufficient control excursions.",
+      "access": "Open; license not extracted.",
+      "sources": [
+        "https://zenodo.org/records/10709066",
+        "https://proceedings.mlr.press/v236/mogensen24a.html"
+      ]
+    },
+    {
+      "name": "ETA Factory",
+      "rank": "Conditional; exact provided artifact unresolved",
+      "inspection": "Exact supplied TUDataLib item returned 403; related authors' current GitHub README reviewed, not substituted silently for supplied item.",
+      "facts": "Related ETA framework includes Modelica/FMUs, live and simulated controls, parameter identification. Current README links historical scenario data (loads/prices/ambient/production, 60-second cadence) to DOI 10.48328/tudatalib-2210.",
+      "fit": "Potential real/simulation comparison route. Historical exogenous scenario data alone is not actuator-response ground truth. Need exact supplied archive identity and experiment action/state tables.",
+      "access": "Provided item inaccessible in this session; related GitHub declares BSD-2-Clause but exact data terms unverified.",
+      "sources": [
+        "https://tudatalib.ulb.tu-darmstadt.de/items/7ea83a91-14f2-4510-8143-b689f8dffe28",
+        "https://github.com/PTW-TUDa/eta-factory-thermal-system-operation"
+      ]
+    },
+    {
+      "name": "IPC-Bench",
+      "rank": "Unsuitable as trajectory data",
+      "inspection": "Official README.",
+      "facts": "50 textbook-derived problems with descriptions, diagrams and ground-truth mathematical optimization models; 41 figures.",
+      "fit": "Useful for mathematical-model formulation research, not time-ordered actuator/sensor training examples.",
+      "access": "Repository MIT; underlying textbook content provenance should still be considered.",
+      "sources": [
+        "https://github.com/yeyongchao/process-modeling-benchmark"
+      ]
+    },
+    {
+      "name": "Modelica DrumBoiler",
+      "rank": "Top offline-generator candidate if boiler identity matters",
+      "inspection": "MSL v4.0.0 source and docs; did not compile/run or generate data.",
+      "facts": "use_inputs exposes q_F in MW and Y_Valve; outputs steam temperature, pressure, flow and liquid volume. Internal PI feed-water regulation uses liquid-volume setpoint 67. Default example is one startup schedule.",
+      "fit": "Can design independent held-control interventions and reset initial states. Must include controller memory/history or preserve closed-loop control contract. Does not directly expose existing two Boolean pumps; persona/map redesign required. Simulator validation and Llama autonomous rollout unproven.",
+      "access": "Public source; exact release license to record before reuse.",
+      "sources": [
+        "https://doc.modelica.org/Modelica%204.0.0/Resources/helpDymola/Modelica_Fluid_Examples_DrumBoiler.html",
+        "https://github.com/modelica/ModelicaStandardLibrary/blob/v4.0.0/Modelica/Fluid/Examples/DrumBoiler.mo"
+      ]
+    },
+    {
+      "name": "DHALSIM simulator",
+      "rank": "Conditional generator for water-network persona",
+      "inspection": "Official README.",
+      "facts": "Uses WNTR/EPANET hydraulics and Mininet/MiniCPS PLC/SCADA network emulation; Ubuntu 20.04 install script and sudo run.",
+      "fit": "Good for synchronized physical/cyber evidence but heavier than needed for initial Llama process-learning trial. Must explicitly vary controls and boundary conditions; simulator is not pretrained Llama.",
+      "access": "MIT repository.",
+      "sources": [
+        "https://github.com/Critical-Infrastructure-Systems-Lab/DHALSIM"
+      ]
+    },
+    {
+      "name": "WNTR/EPANET",
+      "rank": "Strong offline generator if water-distribution persona",
+      "inspection": "Official README only; not installed or run.",
+      "facts": "Water network operations, pressure-dependent/demand-driven hydraulics, water quality, leaks and repair strategies.",
+      "fit": "Can generate controlled scenarios with known reference outputs. Small network and explicit pump/valve/demand contract recommended before broader network. Published simulator support is not proof of arbitrary-control Llama fidelity.",
+      "access": "Revised BSD.",
+      "sources": [
+        "https://github.com/USEPA/WNTR"
+      ]
+    },
+    {
+      "name": "SMPL",
+      "rank": "Top compact simulator candidate: ReactorEnv",
+      "inspection": "Pinned source reviewed; two PenSim sample CSVs parsed, 2,300 total rows. No environment executed.",
+      "facts": "ReactorEnv exposes 3 state variables cA,T,h and 2 controls Tc,qout, default 0.1-minute step (6 seconds). Public ODE/step code, Gym interface and offline-data helpers. Two PenSim example files have 1,150 rows each, 16 columns, 0.2-hour (12-minute) cadence, no nonfinite numeric cells, all six control columns vary.",
+      "fit": "ReactorEnv is a small known-state transition problem well aligned with compact Llama training and independently designed interventions. Units, allowed operating region, termination/clipping and initial-state range need qualification. The PenSim examples are not enough to certify coverage; authors warn simulators can fail beyond reliable regions.",
+      "access": "MIT; dependencies include Gym, mpctools/CasADi and optional PenSim compiled dependencies, compatibility untested.",
+      "sources": [
+        "https://github.com/Mohan-Zhang-u/smpl",
+        "https://github.com/Mohan-Zhang-u/smpl/blob/c816917eebfde59d525e325b56d16db07e499531/smpl/envs/reactorenv.py",
+        "https://proceedings.neurips.cc/paper_files/paper/2022/file/a9b3d7f65eebb083e5c7f8cf10e52528-Paper-Datasets_and_Benchmarks.pdf"
+      ]
+    },
+    {
+      "name": "MiniCPS",
+      "rank": "Support tooling; not first physical teacher",
+      "inspection": "Official guide.",
+      "facts": "Lightweight accurate industrial network-traffic simulator with basic physical-layer interaction, built on Mininet.",
+      "fit": "Useful network/process synchronization framework; physical behavior quality depends on chosen model. No ready learned process data/model verified.",
+      "access": "Requires Mininet and Linux/VM-style setup; license not audited.",
+      "sources": [
+        "https://minicps.readthedocs.io/en/latest/userguide.html"
+      ]
+    },
+    {
+      "name": "Festo 3B LLM controller",
+      "rank": "Wrong supervised target; optional engineering reference",
+      "inspection": "Pinned generator and README reviewed; tree verified adapter files; no model downloaded or called.",
+      "facts": "Llama3.2-3B-Instruct QLoRA produces pump_power, upper_valve_open, heater_on and reason. Training generator uses fixed fill/drain/heat rates and rule-based thresholds/hysteresis; histories are synthetic. Repo includes C++ process simulation and adapter weights.",
+      "fit": "Learns controller decisions from sensors; our task learns sensor consequences from controls. Existing adapters and claimed controller metrics do not establish plant-model capability. Could redesign generator/labels, but that is new synthetic process training and needs fidelity evidence.",
+      "access": "No reuse license verified for this repository.",
+      "sources": [
+        "https://github.com/Reliable-and-Secure-Systems/llm-multivariable-closed-loop-control/blob/e7566e0c069281f694ef998e7df12500ac92ddcc/Exp1/generate_training_data.py",
+        "https://github.com/Reliable-and-Secure-Systems/llm-multivariable-closed-loop-control/blob/e7566e0c069281f694ef998e7df12500ac92ddcc/README.md"
+      ]
+    }
+  ],
+  "raw_sample_audit": [
+    {
+      "file": "https://github.com/Mohan-Zhang-u/smpl/blob/c816917eebfde59d525e325b56d16db07e499531/smpl/configdata/pensimenv/random_batch_0.csv",
+      "sha": "c2922f7377c0953007840e5ed63356e0ab5fbe92",
+      "rows": 1150,
+      "columns": 16,
+      "nonFinite": 0,
+      "irregularIntervals": 0,
+      "stats": [
+        {
+          "name": "Time Step",
+          "min": 0.2,
+          "max": 230,
+          "unique": 1150,
+          "changes": 1149
+        },
+        {
+          "name": "Discharge rate",
+          "min": 0,
+          "max": 4094.559,
+          "unique": 7,
+          "changes": 12
+        },
+        {
+          "name": "Sugar feed rate",
+          "min": 7.361,
+          "max": 146.872,
+          "unique": 21,
+          "changes": 20
+        },
+        {
+          "name": "Soil bean feed rate",
+          "min": 23.214,
+          "max": 35.801,
+          "unique": 10,
+          "changes": 9
+        },
+        {
+          "name": "Aeration rate",
+          "min": 31.255,
+          "max": 69.773,
+          "unique": 6,
+          "changes": 5
+        },
+        {
+          "name": "Back pressure",
+          "min": 0.602,
+          "max": 1.125,
+          "unique": 8,
+          "changes": 7
+        },
+        {
+          "name": "Water injection/dilution",
+          "min": 0,
+          "max": 503.84,
+          "unique": 6,
+          "changes": 6
+        },
+        {
+          "name": "pH",
+          "min": 6.123801963076353,
+          "max": 6.637595985296984,
+          "unique": 1150,
+          "changes": 1149
+        },
+        {
+          "name": "Temperature",
+          "min": 297.7732893202942,
+          "max": 299.8039429969623,
+          "unique": 1150,
+          "changes": 1149
+        },
+        {
+          "name": "Acid flow rate",
+          "min": 0,
+          "max": 4.679153814754775,
+          "unique": 35,
+          "changes": 48
+        },
+        {
+          "name": "Base flow rate",
+          "min": 0,
+          "max": 225,
+          "unique": 1104,
+          "changes": 1109
+        },
+        {
+          "name": "Cooling water",
+          "min": 0.0001,
+          "max": 706.339897170591,
+          "unique": 1121,
+          "changes": 1129
+        },
+        {
+          "name": "Heating water",
+          "min": 0.0001,
+          "max": 472.6153343569699,
+          "unique": 802,
+          "changes": 879
+        },
+        {
+          "name": "Vessel Weight",
+          "min": 62508.552594055385,
+          "max": 100863.10397930902,
+          "unique": 1150,
+          "changes": 1149
+        },
+        {
+          "name": "Dissolved oxygen concentration",
+          "min": 9.17243778798493,
+          "max": 19.388021918956063,
+          "unique": 1150,
+          "changes": 1149
+        },
+        {
+          "name": "Yield Per Step",
+          "min": 0,
+          "max": 6.268945358792088,
+          "unique": 993,
+          "changes": 994
+        }
+      ]
+    },
+    {
+      "file": "https://github.com/Mohan-Zhang-u/smpl/blob/c816917eebfde59d525e325b56d16db07e499531/smpl/configdata/pensimenv/random_batch_1.csv",
+      "sha": "ade102b7a86b62a78af11db7a60ae4dd0a449876",
+      "rows": 1150,
+      "columns": 16,
+      "nonFinite": 0,
+      "irregularIntervals": 0,
+      "stats": [
+        {
+          "name": "Time Step",
+          "min": 0.2,
+          "max": 230,
+          "unique": 1150,
+          "changes": 1149
+        },
+        {
+          "name": "Discharge rate",
+          "min": 0,
+          "max": 3949.508,
+          "unique": 7,
+          "changes": 12
+        },
+        {
+          "name": "Sugar feed rate",
+          "min": 8.448,
+          "max": 139.145,
+          "unique": 21,
+          "changes": 20
+        },
+        {
+          "name": "Soil bean feed rate",
+          "min": 21.676,
+          "max": 34.955,
+          "unique": 10,
+          "changes": 9
+        },
+        {
+          "name": "Aeration rate",
+          "min": 29.847,
+          "max": 73.808,
+          "unique": 6,
+          "changes": 5
+        },
+        {
+          "name": "Back pressure",
+          "min": 0.587,
+          "max": 1.043,
+          "unique": 8,
+          "changes": 7
+        },
+        {
+          "name": "Water injection/dilution",
+          "min": 0,
+          "max": 452.807,
+          "unique": 6,
+          "changes": 6
+        },
+        {
+          "name": "pH",
+          "min": 6.416793298010021,
+          "max": 6.571076040861671,
+          "unique": 1150,
+          "changes": 1149
+        },
+        {
+          "name": "Temperature",
+          "min": 297.7732204960991,
+          "max": 299.64990916146144,
+          "unique": 1150,
+          "changes": 1149
+        },
+        {
+          "name": "Acid flow rate",
+          "min": 0,
+          "max": 1.560788465932601,
+          "unique": 16,
+          "changes": 24
+        },
+        {
+          "name": "Base flow rate",
+          "min": 0.7948031037777108,
+          "max": 225,
+          "unique": 1134,
+          "changes": 1133
+        },
+        {
+          "name": "Cooling water",
+          "min": 0.0001,
+          "max": 719.1102910513016,
+          "unique": 1051,
+          "changes": 1058
+        },
+        {
+          "name": "Heating water",
+          "min": 0.0001,
+          "max": 443.4285998895832,
+          "unique": 643,
+          "changes": 749
+        },
+        {
+          "name": "Vessel Weight",
+          "min": 62508.83713615101,
+          "max": 101508.03209149811,
+          "unique": 1150,
+          "changes": 1149
+        },
+        {
+          "name": "Dissolved oxygen concentration",
+          "min": 10.146197944870458,
+          "max": 16.8120046057774,
+          "unique": 1150,
+          "changes": 1149
+        },
+        {
+          "name": "Yield Per Step",
+          "min": 0,
+          "max": 6.5666716082596,
+          "unique": 1032,
+          "changes": 1031
+        }
+      ]
+    }
+  ]
+}
+

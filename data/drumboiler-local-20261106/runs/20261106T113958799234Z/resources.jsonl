@@ -1,0 +1,19 @@
+{"time": 1793965198.801622, "stage": "starting", "available_bytes": 4636012544, "process_rss_bytes": 26116096}
+{"time": 1793965199.8107502, "stage": "starting", "available_bytes": 4570304512, "process_rss_bytes": 147881984}
+{"time": 1793965200.811868, "stage": "starting", "available_bytes": 4514426880, "process_rss_bytes": 172941312}
+{"time": 1793965201.8304567, "stage": "starting", "available_bytes": 4514234368, "process_rss_bytes": 189128704}
+{"time": 1793965202.8431027, "stage": "starting", "available_bytes": 4451962880, "process_rss_bytes": 214802432}
+{"time": 1793965203.84999, "stage": "starting", "available_bytes": 4415840256, "process_rss_bytes": 243806208}
+{"time": 1793965204.8627615, "stage": "starting", "available_bytes": 4383764480, "process_rss_bytes": 256856064}
+{"time": 1793965205.8668544, "stage": "starting", "available_bytes": 4447662080, "process_rss_bytes": 259764224}
+{"time": 1793965206.8739963, "stage": "starting", "available_bytes": 4475600896, "process_rss_bytes": 260657152}
+{"time": 1793965207.8863919, "stage": "starting", "available_bytes": 4418969600, "process_rss_bytes": 282910720}
+{"time": 1793965208.8981276, "stage": "starting", "available_bytes": 4337147904, "process_rss_bytes": 315281408}
+{"time": 1793965209.898501, "stage": "starting", "available_bytes": 4366589952, "process_rss_bytes": 353423360}
+{"time": 1793965210.899745, "stage": "starting", "available_bytes": 4363046912, "process_rss_bytes": 369528832}
+{"time": 1793965211.9085083, "stage": "starting", "available_bytes": 4343664640, "process_rss_bytes": 380727296}
+{"time": 1793965212.919342, "stage": "starting", "available_bytes": 4339507200, "process_rss_bytes": 407846912}
+{"time": 1793965213.9265475, "stage": "starting", "available_bytes": 4324790272, "process_rss_bytes": 424423424}
+{"time": 1793965214.932803, "stage": "verifying files", "available_bytes": 4329291776, "process_rss_bytes": 425361408}
+{"time": 1793965216.2347932, "stage": "verifying files", "available_bytes": 4265672704, "process_rss_bytes": 470093824}
+{"time": 1793965217.247849, "stage": "attaching adapter", "available_bytes": 4126347264, "process_rss_bytes": 637337600}

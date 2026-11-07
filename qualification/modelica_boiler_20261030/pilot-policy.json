@@ -1,0 +1,16 @@
+{
+  "status": "Frozen before executing simulations; pilot usefulness only, no training or deployment approval",
+  "source": "MSL 4.0.0 official commit 6626538a236a34a390655b55d5e8c906bfe31772",
+  "runtime": "OpenModelica 1.27.1 manually extracted official Windows payload",
+  "interface": {"inputs": {"q_F": "MW", "Y_Valve": "dimensionless opening"}, "outputs": {"T_S": "degC", "p_S": "bar", "qm_S": "kg/s", "V_l": "m3"}},
+  "controls": "Unmodified internal PI feed-water controller retained; commands are piecewise held after stock ramp startup.",
+  "initialization": "Repeat stock full initialization and ramps each episode; do not reset only visible outputs.",
+  "nominal_solver": {"name": "dassl", "tolerance": 1e-7, "maximum_internal_step_seconds": 2, "output_step_seconds": 1},
+  "refined_solver": {"name": "dassl", "tolerance": 1e-8, "maximum_internal_step_seconds": 1, "output_step_seconds": 1},
+  "convergence_max_absolute_error": {"T_S": 0.02, "p_S": 0.02, "qm_S": 0.05, "V_l": 0.002},
+  "checks": ["Exit success and complete requested final time", "All numeric values finite", "Saturation domain and subcritical pressure; 0 < liquid volume < 100m3", "Applied controls match prescribed schedule", "No repaired, clipped or replay-substituted plant targets", "Matched repeat and paired intervention prehistories", "Independent numerical refinement", "PI state and feed limiter occupancy retained", "Pressure-temperature dependence disclosed", "Regular sampled exports keep event-side semantics explicit"],
+  "local_domain_proposal": {"fuel_MW": [320, 360, 400], "valve": [0.8, 0.9, 1.0], "meaning": "Exploratory test values, not certified global control limits. Qualify only successful tested episodes."},
+  "memory": "Underlying dynamics include pressure, liquid volume and controller integrator; four public outputs are not four independent dynamic states.",
+  "verdict_levels": ["Baseline executable", "Local control-response pilot useful", "Numerically checked pilot data useful for later SUBNET experiments", "No claim of complete corpus coverage or trained accuracy"],
+  "prohibited": ["Model training", "Conpot app/config/service changes", "Deployment", "Treating synthetic data as independent real-boiler validation"]
+}

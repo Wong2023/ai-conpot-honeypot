@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "C:\Users\minns\Documents\ChatGPT\Ai Honeypot\data\drumboiler-local-20261106\run_model.py", line 176, in main
+    result["nf4_compute_dtypes"] = sorted({str(m.compute_dtype) for m in model.modules()
+                                               ^^^^^^^^^^^^^^^
+  File "C:\Users\minns\AppData\Local\Programs\Python\Python312\Lib\site-packages\torch\nn\modules\module.py", line 1968, in __getattr__
+    raise AttributeError(
+AttributeError: 'Linear4bit' object has no attribute 'compute_dtype'

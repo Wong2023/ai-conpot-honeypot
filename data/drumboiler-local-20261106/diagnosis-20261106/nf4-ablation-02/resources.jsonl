@@ -1,0 +1,38 @@
+{"time": 1793981771.3894126, "stage": "importing model libraries", "available_bytes": 2828730368, "process_rss_bytes": 27570176, "low_memory": false}
+{"time": 1793981772.3977349, "stage": "importing model libraries", "available_bytes": 2749108224, "process_rss_bytes": 127483904, "low_memory": false}
+{"time": 1793981773.3994098, "stage": "importing model libraries", "available_bytes": 2716184576, "process_rss_bytes": 159948800, "low_memory": false}
+{"time": 1793981774.4138505, "stage": "importing model libraries", "available_bytes": 2688925696, "process_rss_bytes": 178110464, "low_memory": false}
+{"time": 1793981775.4175076, "stage": "importing model libraries", "available_bytes": 2660929536, "process_rss_bytes": 188882944, "low_memory": false}
+{"time": 1793981776.4317935, "stage": "importing model libraries", "available_bytes": 2522763264, "process_rss_bytes": 210165760, "low_memory": false}
+{"time": 1793981777.4403076, "stage": "importing model libraries", "available_bytes": 2503413760, "process_rss_bytes": 216567808, "low_memory": false}
+{"time": 1793981778.4426172, "stage": "importing model libraries", "available_bytes": 2516205568, "process_rss_bytes": 238174208, "low_memory": false}
+{"time": 1793981779.4561775, "stage": "importing model libraries", "available_bytes": 2492829696, "process_rss_bytes": 256057344, "low_memory": false}
+{"time": 1793981780.4701245, "stage": "importing model libraries", "available_bytes": 2494259200, "process_rss_bytes": 257921024, "low_memory": false}
+{"time": 1793981781.4801693, "stage": "importing model libraries", "available_bytes": 2498809856, "process_rss_bytes": 259788800, "low_memory": false}
+{"time": 1793981782.4921656, "stage": "importing model libraries", "available_bytes": 2400071680, "process_rss_bytes": 260239360, "low_memory": false}
+{"time": 1793981783.4932334, "stage": "importing model libraries", "available_bytes": 2033446912, "process_rss_bytes": 262483968, "low_memory": false}
+{"time": 1793981784.5061674, "stage": "importing model libraries", "available_bytes": 2031079424, "process_rss_bytes": 276725760, "low_memory": false}
+{"time": 1793981785.521943, "stage": "importing model libraries", "available_bytes": 2032844800, "process_rss_bytes": 285515776, "low_memory": false}
+{"time": 1793981786.527979, "stage": "importing model libraries", "available_bytes": 1991184384, "process_rss_bytes": 294334464, "low_memory": false}
+{"time": 1793981787.5310433, "stage": "importing model libraries", "available_bytes": 2005929984, "process_rss_bytes": 299692032, "low_memory": false}
+{"time": 1793981788.5563319, "stage": "importing model libraries", "available_bytes": 1982853120, "process_rss_bytes": 301805568, "low_memory": false}
+{"time": 1793981789.5719197, "stage": "importing model libraries", "available_bytes": 2006777856, "process_rss_bytes": 310468608, "low_memory": false}
+{"time": 1793981790.5797384, "stage": "importing model libraries", "available_bytes": 2093780992, "process_rss_bytes": 317235200, "low_memory": false}
+{"time": 1793981791.5907097, "stage": "importing model libraries", "available_bytes": 2059317248, "process_rss_bytes": 323665920, "low_memory": false}
+{"time": 1793981792.6031656, "stage": "importing model libraries", "available_bytes": 2046038016, "process_rss_bytes": 331624448, "low_memory": false}
+{"time": 1793981793.6157687, "stage": "importing model libraries", "available_bytes": 2093953024, "process_rss_bytes": 341188608, "low_memory": false}
+{"time": 1793981794.6271822, "stage": "importing model libraries", "available_bytes": 2132377600, "process_rss_bytes": 351002624, "low_memory": false}
+{"time": 1793981795.630357, "stage": "importing model libraries", "available_bytes": 2140246016, "process_rss_bytes": 361160704, "low_memory": false}
+{"time": 1793981796.6341686, "stage": "importing model libraries", "available_bytes": 2131918848, "process_rss_bytes": 364650496, "low_memory": false}
+{"time": 1793981797.6372344, "stage": "importing model libraries", "available_bytes": 2167644160, "process_rss_bytes": 376000512, "low_memory": false}
+{"time": 1793981798.6436815, "stage": "importing model libraries", "available_bytes": 2116747264, "process_rss_bytes": 380669952, "low_memory": false}
+{"time": 1793981799.651558, "stage": "importing model libraries", "available_bytes": 2068811776, "process_rss_bytes": 388915200, "low_memory": false}
+{"time": 1793981800.660658, "stage": "importing model libraries", "available_bytes": 1907576832, "process_rss_bytes": 395259904, "low_memory": false}
+{"time": 1793981801.6646144, "stage": "importing model libraries", "available_bytes": 1790820352, "process_rss_bytes": 401100800, "low_memory": false}
+{"time": 1793981802.667742, "stage": "importing model libraries", "available_bytes": 1666859008, "process_rss_bytes": 407412736, "low_memory": false}
+{"time": 1793981803.684108, "stage": "importing model libraries", "available_bytes": 1754820608, "process_rss_bytes": 418189312, "low_memory": false}
+{"time": 1793981804.7003827, "stage": "importing model libraries", "available_bytes": 1863966720, "process_rss_bytes": 422445056, "low_memory": false}
+{"time": 1793981805.7013552, "stage": "loading NF4 base and adapter", "available_bytes": 1852289024, "process_rss_bytes": 432480256, "low_memory": false}
+{"time": 1793981806.702841, "stage": "loading NF4 base and adapter", "available_bytes": 319934464, "process_rss_bytes": 1744461824, "low_memory": false}
+{"time": 1793981807.7156942, "stage": "loading NF4 base and adapter", "available_bytes": 113225728, "process_rss_bytes": 1732366336, "low_memory": false}
+{"time": 1793981808.759795, "stage": "loading NF4 base and adapter", "available_bytes": 301920256, "process_rss_bytes": 1148829696, "low_memory": true}

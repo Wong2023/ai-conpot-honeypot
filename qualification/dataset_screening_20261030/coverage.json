@@ -1,0 +1,582 @@
+{
+  "date": "2026-10-30",
+  "listed_source_groups": 50,
+  "model_priority": "Existing Llama 3.2 3B",
+  "model_inference_or_training": false,
+  "records": [
+    {
+      "name": "DaISy Steam Generator (98-003)",
+      "group": "physical",
+      "verdict": "Secondary synthetic boiler candidate; a different control contract is required.",
+      "inspection": "Full 9600 x 9 numeric file parsed; finite/ranges/cadence/command changes checked.",
+      "evidence": "3s cadence. Inputs are fuel, air, level REFERENCE, load disturbance. Outputs pressure, oxygen, drum level, steam flow. A built-in PI/feedforward water controller is part of the data-generating model, so level reference cannot be relabelled direct pump command. Every input changes at all9599 transitions; no multistep exactly-held input stretches. Fuel/air maxima~1.066 exceed documented0-1; oxygen min~-0.070; signed drum levels require semantics review. Known future control schedules permit a sequence task, but do not demonstrate long held-control trajectories.",
+      "access": "Citation requested by DaISy; explicit reuse licence not found in supplied description.",
+      "sources": [
+        "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/steamgen.txt"
+      ]
+    },
+    {
+      "name": "DaISy CSTR (98-002)",
+      "group": "physical",
+      "verdict": "Best small synthetic candidate for the existing Llama feasibility test. Not qualified for deployment.",
+      "inspection": "Full7500x4 numeric record parsed.",
+      "evidence": "One coolant-flow input and two outputs (concentration mol/l, temperature K); simulated exothermic reactor. 6s cadence.749 control changes,361up388down,750distinct levels, each held10samples=60s. All finite. Input89.8019-111.0558l/min, temperature429.4084-448.8684K. This is a narrow control range: zero coolant or arbitrary attack values are unvalidated extrapolation. No official independent trajectory split in provided file.",
+      "access": "Citation requested by DaISy; explicit reuse licence unresolved.",
+      "sources": [
+        "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/cstr.txt"
+      ]
+    },
+    {
+      "name": "DaISy Liquid-Saturated Steam Heat Exchanger (97-002)",
+      "group": "physical",
+      "verdict": "Useful compact thermal candidate after CSTR/InTaSet; limited persona.",
+      "inspection": "Full4000x3 record parsed.",
+      "evidence": "1s cadence, one liquid-flow input and one outlet-temperature output; steam/inlet temperatures held fixed during the experiment. Input0.100055-0.699998 in undocumented flow unit; output92.8154-101.441.3900control changes after initial100sample hold. Non-minimum-phase behavior is documented. Cannot infer responses to independent steam/inlet-temperature attacks.",
+      "access": "Citation requested; explicit reuse licence and engineering flow units unresolved.",
+      "sources": [
+        "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/exchanger.txt"
+      ]
+    },
+    {
+      "name": "DaISy Industrial Evaporator (96-010)",
+      "group": "physical",
+      "verdict": "Defer until units, timing and control semantics are recovered.",
+      "inspection": "Full6305x6record parsed.",
+      "evidence": "Three flow inputs and dry matter/flow/temperature outputs. No timestamp column; source sampling field blank. Inputs change5588,5762,6185times respectively and usually jointly. These measured-flow trajectories are not verified independent command interventions. All numeric values finite.",
+      "access": "Citation requested; explicit reuse licence unresolved.",
+      "sources": [
+        "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/evaporator.txt"
+      ]
+    },
+    {
+      "name": "DaISy Industrial Dryer (96-016)",
+      "group": "physical",
+      "verdict": "Auxiliary small MIMO benchmark, not preferred Llama training source.",
+      "inspection": "Full867x7record parsed.",
+      "evidence": "10s cadence; fuel flow/fan speed/raw-material flow to dry-bulb/wet-bulb/moisture. Only867rows. Fuel88changes,fan52changes,raw-material flow changes866times; fuel/fan events never occur alone by exact change counting because raw-material flow moves throughout. Units/ranges and sustained independent controls need clarification.",
+      "access": "Citation requested; explicit reuse licence unresolved.",
+      "sources": [
+        "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/dryer2.txt"
+      ]
+    },
+    {
+      "name": "DaISy Heating System (99-001)",
+      "group": "physical",
+      "verdict": "Tiny sanity-check example, insufficient primary training corpus.",
+      "inspection": "Full801x3record parsed.",
+      "evidence": "Real300Wlamp heats steel plate; voltage to thermocouple temperature.2s cadence;801rows,6distinct inputs,only5changes(2up3down). Voltage3-9V,temp76.372-192.028C. Source explicitly discusses model/data discrepancies.",
+      "access": "Citation requested; explicit reuse licence unresolved.",
+      "sources": [
+        "https://ftp.esat.kuleuven.be/pub/SISTA/data/thermic/heating_system.txt"
+      ]
+    },
+    {
+      "name": "DaISy 120 MW Power Plant (96-003)",
+      "group": "physical",
+      "verdict": "Poor fit for this project.",
+      "inspection": "Full200x12record parsed; schema mismatch preserved.",
+      "evidence": "Only200samples at documented1228.8s/sample (~20.48min). Fiveinputs/threeoutputs plus3reference series according to source. Actual file has leading1..200 index absent from source MATLAB slicing example; any shifted mapping remains an inference. Signed centered-looking values lack required reconstruction. Not a seconds-scale PLC process training source.",
+      "access": "Citation requested; explicit reuse licence unresolved.",
+      "sources": [
+        "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/powerplant.txt"
+      ]
+    },
+    {
+      "name": "SLIDe",
+      "group": "physical",
+      "verdict": "Promising steam persona for supervised/setpoint emulation, conditional rather than approved.",
+      "inspection": "Official description and schema; first3000bytes of nf11 only, not full control audit.",
+      "evidence": "Synthetic two-stage steam-superheater process;2x96h varying-setpoint normals plus24h constant-setpoint normal published. Sample header contains time+19process fields and1s initial cadence. Cascade PID control signals, outer/inner setpoints and valve positions must be distinguished. Boundary fuel/steamflow/inlet-temperature dependencies matter. Site supplies diagnostic submission code; this is not evidence that the generating simulator is publicly released. No independent actuator-override coverage established.",
+      "access": "Direct data downloads available; explicit data licence not verified.",
+      "sources": [
+        "https://vehsys.gitlab-pages.liu.se/dx25benchmarks/slide/slide_index"
+      ]
+    },
+    {
+      "name": "EDS ethanol-distillation",
+      "group": "physical",
+      "verdict": "Potential S7/process benchmark; not ready for numeric dynamics training.",
+      "inspection": "README and first3000bytes of normal.csv, not whole recordings.",
+      "evidence": "Real three-loop ethanol-distillation platform with setpoints, actuators and sensor fields. Raw sample includes values like flowRateSetting1084227584 and temperatures in thousands; apparent raw PLC encodings/scaling require authoritative decoding before physical use. Sensor-tampering and command attacks must be separated. Need timestamps/control coverage and trustworthy physical ground truth audit.",
+      "access": "Public repo; explicit licence not verified.",
+      "sources": [
+        "https://github.com/Margaux2022/Cyber-security-dataset-of-EDS"
+      ]
+    },
+    {
+      "name": "Cascaded Tanks with Overflow",
+      "group": "physical",
+      "verdict": "Best compact real-plant rollout benchmark; very small training record and only one measured output.",
+      "inspection": "Complete official-loader mirror7.52MBarchive downloaded; packaged CSV Est/Val series fully parsed; source benchmark PDF text inspected.",
+      "evidence": "1024estimation+1024test samples at4s. Single pump-voltage input, lower-tank sensor-voltage output. Upper tank state unmeasured. Estimation input0.40937-6.4712V; output2.9116-10V;1023input changes. Multisine excitation, overflow, unknown initial state and partly stochastic overflow effects. Output sensors uncalibrated, so do not relabel volts as cm. Original benchmark distinguishes free simulation from one-step prediction; current official loader permits50sample initial-state window. Test extrema inspected only for dataset screening; no tuning/training.",
+      "access": "Citation supplied; specific archive reuse licence not independently confirmed.",
+      "sources": [
+        "https://www.nonlinearbenchmark.org/benchmarks/cascaded-tanks"
+      ]
+    },
+    {
+      "name": "InTaSet-ID / InTaSet-FD",
+      "group": "physical",
+      "verdict": "Relevant real-data candidate, already difficult in prior project testing; CSTR is the preferred first Llama feasibility trial.",
+      "inspection": "Complete6.1MBarchive hash verified against publishedMD5; all8InTaSet-IDxlsx fully parsed; FD files inventoried only.",
+      "evidence": "ID2T training21000/test3000rows,1pump2tank sensors. Pump72trainchanges(41up31down),15testchanges;25/11distinct levels; source range0-100. Median training dwell243samples,max755. Four separate topology configurations must not be mixed without configuration labels. AllIDrecords total98772rows and finite, source time increment0.1; physical time/level/pump engineering units not stated in archive headers and remain unresolved. Some levels are slightly negative. Four-tank configurations have2pumps and independent change instants but no causal sufficiency claim. Sensor-fault FD targets cannot be treated as true physical levels. Prior SUBNET qualification on this source failed all six accuracy gates; the official test has already been used, beyond this screening. Later development improved selected folds but was not qualified. No SUBNET work is resumed.",
+      "access": "CC BY4.0 verified by Zenodo API.",
+      "sources": [
+        "https://zenodo.org/records/17652851"
+      ]
+    },
+    {
+      "name": "Two-Tank Water System Dataset v2.0 (UDC)",
+      "group": "physical",
+      "verdict": "Secondary closed-loop research dataset; downgrade despite duration.",
+      "inspection": "Complete35.5MBarchive verified againstMD5; all25CSVs765000rows parsed; README/changelog inspected.",
+      "evidence": "Released2026-10-21. Pump command to one upper-tank level, lower tank is reservoir.1Hz,25x30600samples. Every run has same16upward level-reference changes and0downward; electrovalve constant in each run.15764explicit sensor-dropout zeros, not empty tanks;0missing/nonfinite numeric cells. Use Time_s because baseline wallclock timestamps have minute resolution. v2correctsKi/Kd,opening/closure metadata and input delay. Source says not persistently exciting; approximate manual valve disturbances and day-to-day variability. A model needs pump histories and regime context, not future recorded adaptive gains.",
+      "access": "CC BY4.0 verified by Zenodo API.",
+      "sources": [
+        "https://zenodo.org/records/23529910"
+      ]
+    },
+    {
+      "name": "TCLab Dynamic Two-Heater Data",
+      "group": "physical",
+      "verdict": "Good demonstration/debug data; too few interventions for primary Llama training.",
+      "inspection": "Complete601x5sample downloaded and parsed.",
+      "evidence": "Twoheater commands/twotemperatures,1s,10min. H1has4changes,H2has3;7isolated change instants total, only8joint command combinations. Excellent transparent command schema but overlapping sliding windows do not manufacture independent experiments.",
+      "access": "Data public; explicit standalone dataset licence not verified.",
+      "sources": [
+        "https://apmonitor.com/do/index.php/Main/TCLabD"
+      ]
+    },
+    {
+      "name": "aNomalies two-tank",
+      "group": "physical",
+      "verdict": "Auxiliary sensor-fault/telemetry benchmark; weak primary dynamics-training candidate.",
+      "inspection": "Primary paper description/table inspected via indexed primary page; no raw archive parsed.",
+      "evidence": "Two pumps,onecontinuous depth sensor,fourdiscrete level sensors;15situations. Normal record~2h1m47s, otherrecords mostly short fault/sabotage/network cases. Main depth scale inverted:0full,10000empty. Several anomalies corrupt measurements; anomaly labels do not establish uncontaminated plant truth. Need normal command-sequence diversity audit.",
+      "access": "Paper open-access; supplementary data reuse terms not separately verified.",
+      "sources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5536820/"
+      ]
+    },
+    {
+      "name": "SWaT A-series",
+      "group": "ics",
+      "verdict": "Conditional process-data candidate; select and qualify a bounded subsystem",
+      "inspection": "A1 combines 51 sensor/actuator channels with network data over 7 normal and 4 attack days. A2 removes an initial 30-minute drainage artifact; A7 is described as network captures. Later releases differ. Summary lists A11/A12 in 2026 and calls December 2023 A10, while characteristics calls it A9. Pin exact release and historian files.",
+      "evidence": "No raw data access requested. Closed-loop operation does not establish independent actuator excitation. Separate spoofed readings from physical targets. Full multistage plant has substantial control/dependency and Llama serialization burden.",
+      "access": "Request required; attribution/publication notification and no redistribution under iTrust terms.",
+      "sources": [
+        "https://www.sutd.edu.sg/itrust/itrust-labs/datasets/dataset-characteristics/swat/",
+        "https://www.sutd.edu.sg/itrust/itrust-labs/datasets/summary-of-available-datasets/",
+        "https://www.sutd.edu.sg/itrust/itrust-labs/datasets/terms-of-usage/"
+      ]
+    },
+    {
+      "name": "WADI A1-A3",
+      "group": "ics",
+      "verdict": "Conditional process-data candidate; lower priority than compact identification datasets",
+      "inspection": "A1: 123 sensor/actuator channels, 14 normal and 2 attack days. A2 removes readings during unstable periods. A3: 105-hour normal run, 100 hours coupled to SWaT; one consumer flow set to zero to avoid a faulty sensor.",
+      "evidence": "No raw inspection. A2 omissions matter for chronology and dynamics; A3 requires crossover boundary inputs. Large joint state and observational controls need audit.",
+      "access": "iTrust request and no redistribution terms.",
+      "sources": [
+        "https://www.sutd.edu.sg/itrust/itrust-labs/datasets/dataset-characteristics/wadi/",
+        "https://www.sutd.edu.sg/itrust/itrust-labs/datasets/terms-of-usage/"
+      ]
+    },
+    {
+      "name": "EPIC",
+      "group": "ics",
+      "verdict": "Different power persona; conditional but low first-choice priority",
+      "inspection": "Eight 30-minute scenarios with sensor measurements, actuator states and PCAPs, including generator synchronisation and differing loads.",
+      "evidence": "Scenario coverage is not arbitrary switching/control-response coverage; no raw audit, and fast electrical dynamics may exceed the intended slow Llama update contract.",
+      "access": "iTrust request and no redistribution terms.",
+      "sources": [
+        "https://www.sutd.edu.sg/itrust/itrust-labs/datasets/dataset-characteristics/epic/",
+        "https://www.sutd.edu.sg/itrust/itrust-labs/datasets/terms-of-usage/"
+      ]
+    },
+    {
+      "name": "WDSEventDB",
+      "group": "ics",
+      "verdict": "Insufficient for unrestricted full-control training as downloaded; useful event-diagnosis evidence",
+      "inspection": "Downloaded 2,265,766-byte ZIP and parsed all 9 workbooks. CleanData has 9,743 rows: 8 pressure/flow channels, 5 VFD channels, 2 analog-valve channels and label. No timestamp column. VFD2=0, VFD3=40, VFD4-1=0 and VFD4-2=59 throughout clean data. VFD1 and both valves vary.",
+      "evidence": "Command-versus-feedback meanings, units, cadence and independent excitation unresolved. Fault/sensor-attack records must not be used as trustworthy physical ground truth. This is a bounded schema/coverage finding, not a model test.",
+      "access": "Open, CC BY 4.0 verified via Zenodo API. Archive checksum saved.",
+      "sources": [
+        "https://github.com/Moazeni-s-Concise-Lab/WDSEventDB",
+        "https://zenodo.org/records/17547955"
+      ]
+    },
+    {
+      "name": "DHALSIM C-Town / BATADAL 2.0",
+      "group": "ics",
+      "verdict": "One of this group's better conditional candidates, especially with simulator augmentation",
+      "inspection": "Simulation release explicitly separates physical ground truth and SCADA, includes network packets and replication configurations. Archive preview confirms ground_truth.csv, scada_values.csv, demand patterns, initial tanks and network anomaly settings.",
+      "evidence": "8.1 GB archive not downloaded. Actuator transitions, actual cadence, train/test independence and learned long rollouts untested. Exogenous water demand must be modelled or controlled. Simulation evidence is not real-plant validation.",
+      "access": "Open, CC BY 4.0 verified via Zenodo API.",
+      "sources": [
+        "https://zenodo.org/records/7957058",
+        "https://zenodo.org/records/7957058/preview/ctown_dataset.zip?include_deleted=0"
+      ]
+    },
+    {
+      "name": "DHALSIM Anytown",
+      "group": "ics",
+      "verdict": "Conditional compact water-network alternative",
+      "inspection": "EPANET/MiniCPS simulations under normal operation and network anomalies/attacks, with separate ground truth, SCADA and packet captures.",
+      "evidence": "900.7 MB archive not downloaded. Physical/control coverage and autonomous-rollout sufficiency untested; demand boundary conditions matter.",
+      "access": "Open, CC BY 4.0 verified via Zenodo API.",
+      "sources": [
+        "https://zenodo.org/records/6528732"
+      ]
+    },
+    {
+      "name": "ICS-Flow",
+      "group": "ics",
+      "verdict": "Conditional candidate for a bottle-filling persona; not network-only",
+      "inspection": "Author paper documents simulated tank, inlet/outlet valves, filling bottles and conveyor controlled by two PLCs. Includes process-state CSVs, raw packets, flow records and attack logs. One HMI sends valid write commands with uniform random values.",
+      "evidence": "Kaggle page yielded no readable file listing; raw files not downloaded. Need distinguish applied commands/physical state from PLC-visible spoofed state, verify random-write range and event counts, and preserve resets/bottle boundaries.",
+      "access": "Public Kaggle release reported; exact artifact license/access not independently verified.",
+      "sources": [
+        "https://www.kaggle.com/datasets/alirezadehlaghi/icssim",
+        "https://arxiv.org/html/2305.09678v1"
+      ]
+    },
+    {
+      "name": "HIL-WDT",
+      "group": "ics",
+      "verdict": "Conditional dynamics source, but short and attack-oriented",
+      "inspection": "Authors describe a hybrid physical/simulated water system of eight tanks with pumps, valves, pressure and flow measurements. Four acquisitions total two hours and include physical and network observations.",
+      "evidence": "DOI dataset endpoint inaccessible in this tool; raw files and exact data license unverified. Two hours and selected scenarios do not establish coverage for an autonomous plant.",
+      "access": "Dataset link unresolved in this review. Do not infer dataset license from the paper license.",
+      "sources": [
+        "https://doi.org/10.21227/rbvf-2h90",
+        "https://www.iris.unicampus.it/handle/20.500.12610/65142",
+        "https://www.iris.unicampus.it/retrieve/961c36f4-1aff-4df4-adfc-b4486259f7c8/20.500.12610-65142.pdf"
+      ]
+    },
+    {
+      "name": "MSU/UAH gas pipeline and water tank",
+      "group": "ics",
+      "verdict": "Potential small-process subset, but low priority until chronology and confounds are resolved",
+      "inspection": "Author site provides raw gas/tank data and separate 10% random samples. It explicitly reports unintended attack/normal pressure patterns in older data and links a newer gas-only release with more randomness.",
+      "evidence": "Use raw chronological traces, not sampled classification tables. Response injection/spoofing cannot be physical targets. No raw control-coverage test here.",
+      "access": "Public linked downloads; exact artifact reuse terms not confirmed.",
+      "sources": [
+        "https://sites.google.com/a/uah.edu/tommy-morris-uah/ics-data-sets"
+      ]
+    },
+    {
+      "name": "MSU/UAH power-system data",
+      "group": "ics",
+      "verdict": "Power-event/IDS benchmark; low alignment with first autonomous process model",
+      "inspection": "Author site describes synchrophasor measurements plus Snort, control-panel and relay logs, with normal/disturbance/control/cyber-attack behavior and classification releases.",
+      "evidence": "Physical variables are present, but command-conditioned causal training sequences are not established by classification tables. No raw audit.",
+      "access": "Public linked downloads; exact artifact terms unconfirmed.",
+      "sources": [
+        "https://sites.google.com/a/uah.edu/tommy-morris-uah/ics-data-sets"
+      ]
+    },
+    {
+      "name": "RICSel21",
+      "group": "ics",
+      "verdict": "IEC-104 power-network benchmark; low first-choice dynamics alignment",
+      "inspection": "Author paper describes virtual-grid experiment packets/logs and successful attacks. Grid/control servers update through internal databases; grid values sampled every 5 seconds.",
+      "evidence": "Need recover applied operations and ground-truth power dynamics, not just IEC-104 packets. No ready autonomous training contract demonstrated; raw release not inspected.",
+      "access": "Paper says openly available dataset; download/license not independently checked.",
+      "sources": [
+        "https://www.ida.liu.se/labs/rtslab/publications/2021/Lin_SmartgridComm.pdf"
+      ]
+    },
+    {
+      "name": "Electra Modbus/S7comm",
+      "group": "ics",
+      "verdict": "Useful protocol/IDS benchmark; not established physical-model training data",
+      "inspection": "Original paper describes network captures/selected features from an electric traction substation, with Modbus and S7comm subsets and injected attacks.",
+      "evidence": "Provided host timed out. Register payloads alone do not establish a physical-state/action contract or trustworthy spoof-free targets. No raw audit.",
+      "access": "Current downloadable release/license not verified.",
+      "sources": [
+        "http://perception.inf.um.es/ICS-datasets/",
+        "https://doi.org/10.1109/ACCESS.2019.2958284",
+        "https://webs.um.es/angelluis.perales/phd/On_the_Generation_of_Anomaly_Detection_Datasets_in_Industrial_Control_Systems.pdf"
+      ]
+    },
+    {
+      "name": "CICModbusDataset2023",
+      "group": "ics",
+      "verdict": "Protocol/monitoring benchmark, poor physical training source",
+      "inspection": "Provider explicitly states simulated IED voltage values change randomly or on SCADA requests. Release is PCAPs and timestamped attack/trust logs.",
+      "evidence": "Training these values would reproduce synthetic random voltage logic, not establish credible plant dynamics. Useful traffic/label checks remain distinct.",
+      "access": "Redistribution allowed with required dataset/paper citation.",
+      "sources": [
+        "https://www.unb.ca/cic/datasets/modbus-2023.html"
+      ]
+    },
+    {
+      "name": "Cyber4OT",
+      "group": "ics",
+      "verdict": "Protocol/attack-sequence benchmark",
+      "inspection": "Author repository describes 96 packet trace files covering normal OT activity, reconnaissance, legal Modbus disconnection and PLC hijacking.",
+      "evidence": "No verified actuator-to-sensor training schema or separate physical ground truth. Packet payloads may be useful after semantic decoding, but not first-choice Llama process data.",
+      "access": "Public repository/Zenodo; artifact license not checked in detail.",
+      "sources": [
+        "https://github.com/krzysztof-cabaj/Cyber4OT",
+        "https://raw.githubusercontent.com/krzysztof-cabaj/Cyber4OT/main/README.md"
+      ]
+    },
+    {
+      "name": "Lemay Modbus/SCADA",
+      "group": "ics",
+      "verdict": "Protocol/IDS baseline, not verified physical training corpus",
+      "inspection": "Original authors provide malicious/benign Modbus PCAPs and label CSVs from a SCADA sandbox backed by electrical-network simulation.",
+      "evidence": "Simulation-backed traffic does not itself supply the required physical state/control mapping and independent interventions. Raw PCAPs not decoded here.",
+      "access": "Authors describe free use; repository lacks a verified explicit data license in this review.",
+      "sources": [
+        "https://github.com/antoine-lemay/Modbus_dataset",
+        "https://www.usenix.org/conference/cset16/workshop-program/presentation/lemay"
+      ]
+    },
+    {
+      "name": "4SICS Geek Lounge",
+      "group": "ics",
+      "verdict": "Protocol diversity/traffic benchmark",
+      "inspection": "Netresec publishes three 2015 ICS-lab PCAPs with PLCs, RTUs and industrial network equipment available for attendee testing.",
+      "evidence": "No verified continuous physical experiment labels or applied-control/true-sensor separation. Cannot infer a trainable autonomous plant just from diverse devices.",
+      "access": "Provider asks credit to CS3Sthlm and link back for redistribution/training.",
+      "sources": [
+        "https://www.netresec.com/?page=PCAP4SICS"
+      ]
+    },
+    {
+      "name": "WUSTL-IIoT-2018/2021",
+      "group": "ics",
+      "verdict": "Network-feature IDS benchmark; unsuitable as sole process-model data",
+      "inspection": "2018 provider describes ARGUS network features. 2021 release has 41 traffic features and explicitly cautions that time/address identifiers leak attack identity.",
+      "evidence": "Traffic durations/bytes/rates do not provide an actuator-conditioned plant sensor trajectory. No raw download needed to establish this schema mismatch.",
+      "access": "Public provider download; cite source. Further reuse terms not confirmed.",
+      "sources": [
+        "https://www.cse.wustl.edu/~jain/iiot/index.html",
+        "https://research.engineering.wustl.edu/~jain/iiot2/index.html"
+      ]
+    },
+    {
+      "name": "X-IIoTID",
+      "group": "ics",
+      "verdict": "Network/system-event IDS benchmark",
+      "inspection": "Author README: 820,834 instances, 68 features including labels, drawn from traffic, system/application logs, resources and IDS logs.",
+      "evidence": "Presence of industrial-loop devices in the testbed does not make the released feature table a process dynamics corpus. No verified applied-controls/physical-state sequence.",
+      "access": "Public author repository points to data; artifact license not confirmed.",
+      "sources": [
+        "https://github.com/Alhawawreh/X-IIoTID",
+        "https://raw.githubusercontent.com/Alhawawreh/X-IIoTID/main/README.md"
+      ]
+    },
+    {
+      "name": "TON_IoT",
+      "group": "ics",
+      "verdict": "Telemetry/host/network benchmark; low plant-training alignment",
+      "inspection": "Provider describes IoT/IIoT telemetry, operating-system logs and network data, including weather and Modbus sensors.",
+      "evidence": "Not purely network-only, but a coherent controlled plant with independently varied actuators and trustworthy future physical states is not documented by this source. No raw dynamics audit.",
+      "access": "Public linked SharePoint release; exact artifact terms not confirmed.",
+      "sources": [
+        "https://research.unsw.edu.au/projects/toniot-datasets"
+      ]
+    },
+    {
+      "name": "Edge-IIoTset",
+      "group": "ics",
+      "verdict": "IoT security benchmark; low plant-training alignment",
+      "inspection": "Original paper documents ten sensor-traffic types, network attacks and selected ML/DL features. Sensors include water level, temperature/humidity, pH and others.",
+      "evidence": "Sensor traffic is not proof of a coupled action-conditioned physical process. Dataset DOI failed through browser tool; raw files and dataset license not checked.",
+      "access": "Paper reports public IEEE DataPort access; do not infer dataset license from article license.",
+      "sources": [
+        "https://doi.org/10.21227/mbc1-1h68",
+        "https://doi.org/10.1109/ACCESS.2022.3165809"
+      ]
+    },
+    {
+      "name": "BATADAL original C-Town",
+      "group": "ics",
+      "verdict": "Useful slow network dynamics benchmark, fails full-control/second-scale premise as sole clean source",
+      "inspection": "Downloaded complete clean dataset03: 8,761 rows and exactly 3,600 seconds between rows, 43 process channels plus time and label. Status PU1 stays1; PU3/PU5/PU9 stay0. PU11 changes4 times and has4 ON samples; PU6 changes14 times and has16 ON samples.",
+      "evidence": "Logged status is not automatically an independent command. Hourly sampling cannot resolve the requested seconds-scale transients; fixed/rare devices and demand confounding remain. No Llama test performed.",
+      "access": "Provider page CC BY4.0, direct files public. Obsolete older datasets explicitly identified by provider were not used.",
+      "sources": [
+        "https://www.batadal.net/data.html",
+        "https://www.batadal.net/data/BATADAL_dataset03.csv"
+      ]
+    },
+    {
+      "name": "Tennessee Eastman — Rieth 2017",
+      "group": "complex_and_simulators",
+      "verdict": "Lower priority: high-dimensional closed-loop fault benchmark",
+      "inspection": "Primary repository metadata only; no raw RData parsed.",
+      "evidence": "52 process variables plus faultNumber, simulationRun and sample. 500 simulation runs with distinct training/testing seeds; 3-minute samples, 25-hour training and 48-hour testing runs. Four RData files, about 1.3 GB total. Actions and observations need explicit mapping; disturbance/fault episodes do not by themselves identify arbitrary actuator interventions. 3-minute cadence and many variables are a poor first compact Llama contract.",
+      "access": "Public-domain dedication with custom dataset terms; citation required by community norms.",
+      "sources": [
+        "https://doi.org/10.7910/DVN/6C3JR1"
+      ]
+    },
+    {
+      "name": "PRONTO",
+      "group": "complex_and_simulators",
+      "verdict": "Conditional later candidate",
+      "inspection": "Primary dataset description and inventory; technical PDF could not be extracted; no raw 1.7 GB ZIP downloaded.",
+      "evidence": "Real industrial-scale multiphase-flow recordings with process measurements, alarms, ultrasonic/pressure data, operation log and video; varied operations and induced faults. Potential physical-response evidence, but must join operation log to commanded variables and separate induced faults from sensor corruption. Multi-rate data and complex process increase audit cost.",
+      "access": "Open record; license text not exposed by fetched page, therefore reuse terms unresolved.",
+      "sources": [
+        "https://zenodo.org/records/1341583"
+      ]
+    },
+    {
+      "name": "IndPenSim 100 batches",
+      "group": "complex_and_simulators",
+      "verdict": "Conditional later candidate",
+      "inspection": "Mendeley description only; not confused with the separate SMPL examples parsed in this review.",
+      "evidence": "Simulated 100,000-litre penicillin fermentation. 100 batches, around 2.5 GB including Raman. Batches 1-30 recipe, 31-60 operator, 61-90 APC, 91-100 faults. Action/state sequences and batch splits are relevant, but long fermentation and controller-dependent trajectories are harder than a compact tank/thermal persona. Different controllers do not prove adequate arbitrary-control coverage.",
+      "access": "CC BY 4.0.",
+      "sources": [
+        "https://data.mendeley.com/datasets/pdnjz7zz5x/2"
+      ]
+    },
+    {
+      "name": "DAMADICS",
+      "group": "complex_and_simulators",
+      "verdict": "Conditional if choosing actuator persona",
+      "inspection": "Official benchmark page only; ZIPs and Simulink library not run.",
+      "evidence": "Lublin Sugar Factory daily textual recordings Oct 27-Nov 23, 2001; normal, natural faulty and artificial-fault conditions. Actuator model is positioner/pneumatic servomotor/control-valve assembly; DABLib Simulink library provided. Potentially compact valve-actuator learning, but not a full boiler/tank reference. Requires variable-name file, upstream/downstream boundary conditions and intervention coverage audit.",
+      "access": "Downloads visible; explicit reuse license not verified.",
+      "sources": [
+        "https://iair.mchtr.pw.edu.pl/Damadics"
+      ]
+    },
+    {
+      "name": "ESS cryogenics causal benchmark",
+      "group": "complex_and_simulators",
+      "verdict": "Low priority for direct plant training",
+      "inspection": "Primary dataset and paper abstract.",
+      "evidence": "233 variables from three steady-state periods; expert causal graph. Full archive 5.5 GB; reduced one-hour dataset separately offered. Expert graph is useful for dependency review, but observational steady-state causal-discovery benchmark does not supply a verified intervention-response emulator or sufficient control excursions.",
+      "access": "Open; license not extracted.",
+      "sources": [
+        "https://zenodo.org/records/10709066",
+        "https://proceedings.mlr.press/v236/mogensen24a.html"
+      ]
+    },
+    {
+      "name": "ETA Factory",
+      "group": "complex_and_simulators",
+      "verdict": "Conditional; exact provided artifact unresolved",
+      "inspection": "Exact supplied TUDataLib item returned 403; related authors' current GitHub README reviewed, not substituted silently for supplied item.",
+      "evidence": "Related ETA framework includes Modelica/FMUs, live and simulated controls, parameter identification. Current README links historical scenario data (loads/prices/ambient/production, 60-second cadence) to DOI 10.48328/tudatalib-2210. Potential real/simulation comparison route. Historical exogenous scenario data alone is not actuator-response ground truth. Need exact supplied archive identity and experiment action/state tables.",
+      "access": "Provided item inaccessible in this session; related GitHub declares BSD-2-Clause but exact data terms unverified.",
+      "sources": [
+        "https://tudatalib.ulb.tu-darmstadt.de/items/7ea83a91-14f2-4510-8143-b689f8dffe28",
+        "https://github.com/PTW-TUDa/eta-factory-thermal-system-operation"
+      ]
+    },
+    {
+      "name": "IPC-Bench",
+      "group": "complex_and_simulators",
+      "verdict": "Unsuitable as trajectory data",
+      "inspection": "Official README.",
+      "evidence": "50 textbook-derived problems with descriptions, diagrams and ground-truth mathematical optimization models; 41 figures. Useful for mathematical-model formulation research, not time-ordered actuator/sensor training examples.",
+      "access": "Repository MIT; underlying textbook content provenance should still be considered.",
+      "sources": [
+        "https://github.com/yeyongchao/process-modeling-benchmark"
+      ]
+    },
+    {
+      "name": "Modelica DrumBoiler",
+      "group": "complex_and_simulators",
+      "verdict": "Top offline-generator candidate if boiler identity matters",
+      "inspection": "MSL v4.0.0 source and docs; did not compile/run or generate data.",
+      "evidence": "use_inputs exposes q_F in MW and Y_Valve; outputs steam temperature, pressure, flow and liquid volume. Internal PI feed-water regulation uses liquid-volume setpoint 67. Default example is one startup schedule. Can design independent held-control interventions and reset initial states. Must include controller memory/history or preserve closed-loop control contract. Does not directly expose existing two Boolean pumps; persona/map redesign required. Simulator validation and Llama autonomous rollout unproven.",
+      "access": "Public source; exact release license to record before reuse.",
+      "sources": [
+        "https://doc.modelica.org/Modelica%204.0.0/Resources/helpDymola/Modelica_Fluid_Examples_DrumBoiler.html",
+        "https://github.com/modelica/ModelicaStandardLibrary/blob/v4.0.0/Modelica/Fluid/Examples/DrumBoiler.mo"
+      ]
+    },
+    {
+      "name": "DHALSIM simulator",
+      "group": "complex_and_simulators",
+      "verdict": "Conditional generator for water-network persona",
+      "inspection": "Official README.",
+      "evidence": "Uses WNTR/EPANET hydraulics and Mininet/MiniCPS PLC/SCADA network emulation; Ubuntu 20.04 install script and sudo run. Good for synchronized physical/cyber evidence but heavier than needed for initial Llama process-learning trial. Must explicitly vary controls and boundary conditions; simulator is not pretrained Llama.",
+      "access": "MIT repository.",
+      "sources": [
+        "https://github.com/Critical-Infrastructure-Systems-Lab/DHALSIM"
+      ]
+    },
+    {
+      "name": "WNTR/EPANET",
+      "group": "complex_and_simulators",
+      "verdict": "Strong offline generator if water-distribution persona",
+      "inspection": "Official README only; not installed or run.",
+      "evidence": "Water network operations, pressure-dependent/demand-driven hydraulics, water quality, leaks and repair strategies. Can generate controlled scenarios with known reference outputs. Small network and explicit pump/valve/demand contract recommended before broader network. Published simulator support is not proof of arbitrary-control Llama fidelity.",
+      "access": "Revised BSD.",
+      "sources": [
+        "https://github.com/USEPA/WNTR"
+      ]
+    },
+    {
+      "name": "SMPL",
+      "group": "complex_and_simulators",
+      "verdict": "Top compact simulator candidate: ReactorEnv",
+      "inspection": "Pinned source reviewed; two PenSim sample CSVs parsed, 2,300 total rows. No environment executed.",
+      "evidence": "ReactorEnv exposes 3 state variables cA,T,h and 2 controls Tc,qout, default 0.1-minute step (6 seconds). Public ODE/step code, Gym interface and offline-data helpers. Two PenSim example files have 1,150 rows each, 16 columns, 0.2-hour (12-minute) cadence, no nonfinite numeric cells, all six control columns vary. ReactorEnv is a small known-state transition problem well aligned with compact Llama training and independently designed interventions. Units, allowed operating region, termination/clipping and initial-state range need qualification. The PenSim examples are not enough to certify coverage; authors warn simulators can fail beyond reliable regions.",
+      "access": "MIT; dependencies include Gym, mpctools/CasADi and optional PenSim compiled dependencies, compatibility untested.",
+      "sources": [
+        "https://github.com/Mohan-Zhang-u/smpl",
+        "https://github.com/Mohan-Zhang-u/smpl/blob/c816917eebfde59d525e325b56d16db07e499531/smpl/envs/reactorenv.py",
+        "https://proceedings.neurips.cc/paper_files/paper/2022/file/a9b3d7f65eebb083e5c7f8cf10e52528-Paper-Datasets_and_Benchmarks.pdf"
+      ]
+    },
+    {
+      "name": "MiniCPS",
+      "group": "complex_and_simulators",
+      "verdict": "Support tooling; not first physical teacher",
+      "inspection": "Official guide.",
+      "evidence": "Lightweight accurate industrial network-traffic simulator with basic physical-layer interaction, built on Mininet. Useful network/process synchronization framework; physical behavior quality depends on chosen model. No ready learned process data/model verified.",
+      "access": "Requires Mininet and Linux/VM-style setup; license not audited.",
+      "sources": [
+        "https://minicps.readthedocs.io/en/latest/userguide.html"
+      ]
+    },
+    {
+      "name": "Festo 3B LLM controller",
+      "group": "complex_and_simulators",
+      "verdict": "Wrong supervised target; optional engineering reference",
+      "inspection": "Pinned generator and README reviewed; tree verified adapter files; no model downloaded or called.",
+      "evidence": "Llama3.2-3B-Instruct QLoRA produces pump_power, upper_valve_open, heater_on and reason. Training generator uses fixed fill/drain/heat rates and rule-based thresholds/hysteresis; histories are synthetic. Repo includes C++ process simulation and adapter weights. Learns controller decisions from sensors; our task learns sensor consequences from controls. Existing adapters and claimed controller metrics do not establish plant-model capability. Could redesign generator/labels, but that is new synthetic process training and needs fidelity evidence.",
+      "access": "No reuse license verified for this repository.",
+      "sources": [
+        "https://github.com/Reliable-and-Secure-Systems/llm-multivariable-closed-loop-control/blob/e7566e0c069281f694ef998e7df12500ac92ddcc/Exp1/generate_training_data.py",
+        "https://github.com/Reliable-and-Secure-Systems/llm-multivariable-closed-loop-control/blob/e7566e0c069281f694ef998e7df12500ac92ddcc/README.md"
+      ]
+    },
+    {
+      "name": "HAI / HAIEnd",
+      "group": "prior_and_llmpot",
+      "verdict": "Existing full16 plan remains failed; narrower tasks require a new contract.",
+      "inspection": "Reused the prior pinned full audit of paired normal recordings 1–3: 698,400 canonical rows, 194 hours. This review reread its report; it did not rerun those CSVs.",
+      "evidence": "Seven required Boolean commands never switch; zero all16-held180s windows. The declared complete-event format exceeded4096tokens. These are contract-specific failures, not a rejection of every HAI task. See the existing qualification/hai_p1 report in the migration worktree.",
+      "access": "Pinned README and metadata contain differing CC BY-SA4.0 versus CC BY4.0 notices; discrepancy remains unresolved.",
+      "sources": [
+        "https://github.com/icsdataset/hai/tree/2a814cebc9a66b06c9e5cd545e2d72e65d383737"
+      ]
+    },
+    {
+      "name": "LLMPot protocol and process data",
+      "group": "prior_and_llmpot",
+      "verdict": "Useful related work and protocol benchmark; inspected files not sufficient for autonomous plant training.",
+      "inspection": "Pinned full Git tree plus three complete CSVs:4096 anaerobic,4095 chemical,1600 fixed-setpoint desalination examples. Generator/parser source inspected, not executed.",
+      "evidence": "Hex write/read pairs or time/read-response examples. Chemical generator links its two inputs exactly. No long autonomous Llama process test established. See llmpot/findings.md for exact scope.",
+      "access": "Repository advertises GPL-3.0; external data/weights require separate checks.",
+      "sources": [
+        "https://github.com/momalab/LLMPot/tree/9568b5ffe6f3626c70078e53eacaac4a9fcf1b9e",
+        "https://arxiv.org/html/2405.05999v3"
+      ]
+    }
+  ]
+}

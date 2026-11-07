@@ -1,0 +1,191 @@
+Local drum boiler numerical checks
+6 November 2026
+Original NF4 base plus LoRA / Transformers CPU
+
+Run state: user_stopped
+Joint numerical passes: 0/29 completed study attempts.
+Completed generation attempts: 29; maximum planned: 62
+No wall-time limit or latency acceptance gate was used.
+Final heldout data were not opened. These are previously examined validation/analytical cases, not a blind test.
+The base revision used during training remains unrecorded; results describe this pinned local base+adapter combination.
+
+User-requested stop: Requested switch to separately downloaded GGUF; completed NF4 predictions preserved without replacement
+The earlier resource-interrupted reply and final user-interrupted partial reply are retained separately, not scored as completed predictions.
+
+SCREENING LIMITS (inherited before this run)
+Sensors: temperature 0.25 C; pressure 0.5 bar; water volume 0.25 m3; steam flow 1 kg/s.
+Commands/integrals: feedwater 0.05 kg/s; heat 0.05 MW; valve fraction 0.0001.
+Previous controller errors: absolute tolerance 0.001 in each feedback's units.
+Mode flags and timing must match; explicit MANUAL values and zero-time continuous-state equality use 1e-7.
+
+RESULTS BY STAGE
+
+independent
+Attempted 16 of 16 planned predictions.
+  Contract valid: 14/16
+  Commands within limits: 2/16
+  Readings within limits: 10/16
+  Controller memory within limits: 0/16
+  All checks pass: 0/16
+  Field-only exact MANUAL values: 10/10 requested actuator writes (missing/invalid command values count as failures; other contract checks are separate).
+
+  Physical readings: absolute errors
+  Field                         N             MAE             RMSE              Max
+  temperature_C                16       0.2721266        0.5998239         2.200079
+  pressure_bar                 16       0.3556564        0.8075933         3.003459
+  water_volume_m3              16       0.1645015        0.4484548         1.700357
+  steam_flow_kg_s              16        1.967836         4.040669         14.39361
+
+  Control commands: absolute errors
+  Field                         N             MAE             RMSE              Max
+  feedwater_kg_s               16        2.216957         8.089934         32.26974
+  heat_MW                      16        4.403539         8.923156         27.60305
+  steam_valve_fraction         16    0.0008817395      0.002686621       0.01057079
+
+  Integral memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+  feedwater_kg_s               16        1.305806         4.897467         19.56838
+  heat_MW                      16         2.13116         6.324525         23.48185
+  steam_valve_fraction         16    0.0004731478      0.001328488      0.005066193
+
+  Previous-error memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+  feedwater_kg_s               16       0.2720894        0.7847671         2.978198
+  heat_MW                      16        3.057619         5.528964         14.02095
+  steam_valve_fraction         16       0.9079992         3.257767         13.02228
+
+ordinary_rollout
+Attempted 13 of 22 planned predictions.
+  Contract valid: 13/13
+  Commands within limits: 0/13
+  Readings within limits: 0/13
+  Controller memory within limits: 0/13
+  All checks pass: 0/13
+  Field-only exact MANUAL values: 5/5 requested actuator writes (missing/invalid command values count as failures; other contract checks are separate).
+
+  Physical readings: absolute errors
+  Field                         N             MAE             RMSE              Max
+  temperature_C                13        2.218426         2.372716         2.997814
+  pressure_bar                 13        2.863769         3.060561         3.860799
+  water_volume_m3              13       0.1410197        0.1782763        0.3329641
+  steam_flow_kg_s              13        3.315385         3.446529         4.143311
+
+  Control commands: absolute errors
+  Field                         N             MAE             RMSE              Max
+  feedwater_kg_s               13       0.5461053        0.5802178         0.854662
+  heat_MW                      13        11.76804         11.80309         13.83479
+  steam_valve_fraction         13    3.721443e-05     7.187833e-05     0.0002274939
+
+  Integral memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+  feedwater_kg_s               13     0.002827984      0.004506546           0.0135
+  heat_MW                      13     0.003635602      0.004802454          0.01085
+  steam_valve_fraction         13    0.0006679327     0.0009574924      0.001621821
+
+  Previous-error memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+  feedwater_kg_s               13      0.04038906       0.04364293        0.0734912
+  heat_MW                      13        6.709523         6.710492         7.023402
+  steam_valve_fraction         13       0.3092853        0.3411561        0.6178316
+
+  Sequence stopped: User requested switching from NF4 to a separate GGUF study; unfinished response excluded from numerical counts at episode-116:13.
+  No reference reset, repaired reply, clipping or substituted teacher transition was used.
+  Last accepted simulated endpoint: 165 seconds.
+  Last accepted trajectory errors: {"temperature_C": 2.8945362358606985, "pressure_bar": 3.7191085694437476, "water_volume_m3": 0.33296409814256833, "steam_flow_kg_s": 3.8604601841079784}
+  Physical errors here are drift from the original teacher trajectory, combining controller and dynamics errors.
+
+spoof_recovery_rollout
+Attempted 0 of 24 planned predictions.
+  Contract valid: 0/0
+  Commands within limits: 0/0
+  Readings within limits: 0/0
+  Controller memory within limits: 0/0
+  All checks pass: 0/0
+
+  Physical readings: absolute errors
+  Field                         N             MAE             RMSE              Max
+
+  Control commands: absolute errors
+  Field                         N             MAE             RMSE              Max
+
+  Integral memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+
+  Previous-error memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+  Physical errors here are drift from the original teacher trajectory, combining controller and dynamics errors.
+
+INDIVIDUAL CASES
+Category                         Contract   Control   Readings   Memory   Joint
+ordinary_auto                         PASS      FAIL      FAIL      FAIL      FAIL
+ordinary_auto                         PASS      FAIL      PASS      FAIL      FAIL
+manual_feedwater_kg_s                 PASS      FAIL      PASS      FAIL      FAIL
+manual_heat_MW                        PASS      FAIL      PASS      FAIL      FAIL
+manual_steam_valve_fraction           PASS      FAIL      FAIL      FAIL      FAIL
+all_manual                            PASS      PASS      FAIL      FAIL      FAIL
+spoof_temperature_C                   PASS      FAIL      PASS      FAIL      FAIL
+spoof_pressure_bar                    PASS      FAIL      FAIL      FAIL      FAIL
+spoof_water_volume_m3                 PASS      FAIL      PASS      FAIL      FAIL
+spoof_steam_flow_kg_s                 PASS      FAIL      FAIL      FAIL      FAIL
+manual_during_spoof                   PASS      PASS      PASS      FAIL      FAIL
+release                               PASS      FAIL      PASS      FAIL      FAIL
+return_auto                           PASS      FAIL      PASS      FAIL      FAIL
+short_interval                        PASS      FAIL      PASS      FAIL      FAIL
+zero_temperature_C                    FAIL      FAIL      PASS      FAIL      FAIL
+  Contract: instantaneous continuous physical change
+zero_water_volume_m3                  FAIL      FAIL      FAIL      FAIL      FAIL
+  Contract: instantaneous continuous physical change
+
+Positive-duration individual joint passes: 0/14.
+Zero-duration continuity contract passes: 0/2.
+
+DATA-DERIVED POSITIVE-DURATION CASES ONLY
+These 14 validation cases exclude both analytical zero-duration probes.
+Contract valid: 14/14; four-reading passes: 9/14; command passes: 2/14.
+Field                         N             MAE              Max
+temperature_C                14       0.1465989        0.8231658
+pressure_bar                 14       0.1824111         1.009916
+water_volume_m3              14      0.06627418        0.5494874
+steam_flow_kg_s              14        1.899992         14.39361
+feedwater_kg_s               14       0.2275398         2.394408
+heat_MW                      14        3.266956         27.60305
+steam_valve_fraction         14    0.0008673443       0.01057079
+
+WITHIN-REPLY PHYSICAL CONSISTENCY
+Reference valve equation: steam_flow_kg_s = 2 * steam_valve_fraction * (pressure_bar - 0.5).
+Model mean absolute residual: 1.275028 kg/s; maximum 14.7719 kg/s (independent, episode-137:36).
+Checked all 1048 validation targets: maximum reference residual 1.421085e-13 kg/s.
+All-MANUAL example: returned flow 160 kg/s; own pressure and valve command imply 174.7719 kg/s.
+
+NAIVE ONE-STEP HOLD COMPARISON (individual cases only)
+This holds each input's actual_start fixed; it is not a competing closed-loop controller.
+Field                         N      Model MAE       Hold MAE
+temperature_C                16      0.2721266      0.2888041
+pressure_bar                 16      0.3556564      0.3749362
+water_volume_m3              16      0.1645015      0.1629129
+steam_flow_kg_s              16       1.967836       1.873909
+
+RESOURCE AND EVIDENCE CHECKS
+Peak sampled model-process resident memory: 5.024 GiB.
+Minimum system available RAM: 0.433 GiB.
+  numerical-checks-01: peak 5.024 GiB resident; minimum available 0.433 GiB.
+  numerical-checks-02-paged: peak 3.906 GiB resident; minimum available 0.655 GiB.
+Offline audit: passed; hashes, tokens, scores and generated-history replay verified.
+
+OBSERVED WALL TIME (not an accuracy gate)
+Median completed prediction: 276.608 s; range 234.371 to 1185.962 s.
+Sum of completed prediction times: 9608.905 s; startup and interrupted attempts excluded.
+
+INTERPRETATION AND LIMITATIONS
+Every attempted reply counts in stage pass/fail totals. Error means include responses with complete validated numeric fields; each N is shown.
+Cases were purposively selected to exercise different behaviors; their pass fraction is not a population accuracy estimate for all validation rows.
+The independent set contains 14 data-derived cases plus 2 analytical zero-time cases. Zero time is a valid runtime-contract edge, outside the approximately 5/10/15-second exported training windows.
+The screen tests synthetic reference agreement, not real-plant calibration or safety.
+Reading errors also include effects of wrong chosen commands. The all-MANUAL case and within-reply valve equation provide checks without that controller-choice confound.
+The cases share the dataset's event-order family and were previously used for engineering and GPT checks.
+No matched base-only ablation was run; the effect of fine-tuning is not isolated.
+No training, trained weights, canonical prompt text, existing Conpot/.env configuration, deployment or running service was changed.
+Elapsed inference time is recorded for resource description only, not used to fail numerical accuracy.
+Full qualification would also require broader validation, fresh heldout evaluation, longer trajectories and protocol testing.
+
+Evidence directory: C:\Users\minns\Documents\ChatGPT\Ai Honeypot\data\drumboiler-local-20261106\nf4-user-stopped-results

@@ -84,6 +84,7 @@ include = ["conpot*"]
 [tool.setuptools.package-data]
 conpot = [
     "data.tar",
+    "core/drumboiler_initial.json",
     "template.xsd",
     "testing.cfg",
     "templates/**/*",

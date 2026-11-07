@@ -1,0 +1,222 @@
+{
+  "created_utc": "2026-10-30T10:31:27.733422+00:00",
+  "decision": "FAIL_FULL_16_CONTROL_PROFILE",
+  "recommendation": "Do not train the proposed full-control held-command model on these normal recordings alone. No narrower profile is approved by this audit.",
+  "dataset_commit": "2a814cebc9a66b06c9e5cd545e2d72e65d383737",
+  "model_repository": "AckerHHHH/siemens-s7-honeypot-llama3B-v2",
+  "model_revision": "0ba41ff8b024d4ac475694e8955f99b212acd4a7",
+  "csv_files_downloaded": 8,
+  "csv_bytes": 1337852449,
+  "parsed_recordings": [
+    1,
+    2,
+    3
+  ],
+  "canonical_rows": 698400,
+  "hours": 194,
+  "recording4_values_accessed": false,
+  "fixed_required_commands": {
+    "DM-PP01A-D": 0.0,
+    "DM-PP01B-D": 1.0,
+    "DM-PP02-D": 1.0,
+    "DM-SOL01-D": 0.0,
+    "DM-SOL02-D": 0.0,
+    "DM-SOL03-D": 0.0,
+    "DM-SOL04-D": 0.0
+  },
+  "commands_passing_minimum_coverage": [
+    "DM-FCV01-D",
+    "DM-FCV02-D",
+    "DM-LCV01-D",
+    "DM-PCV01-D",
+    "DM-PP04-D",
+    "DM-HT01-D"
+  ],
+  "minimum_coverage_is_not_causal_approval": true,
+  "meaningful_command_events": 53921,
+  "qualifying_individual_events": 1360,
+  "other_changing_commands_per_qualifying_event": {
+    "3": 155,
+    "4": 486,
+    "5": 579,
+    "6": 114,
+    "7": 26
+  },
+  "joint_held_180s_anchors_without_sensor_filters": {
+    "exact": 0,
+    "approximate_diagnostic_only": 0
+  },
+  "observed_ranges": {
+    "DM-TIT01": {
+      "minimum": 27.853395,
+      "maximum": 34.12476,
+      "unit": "degC"
+    },
+    "DM-PIT01": {
+      "minimum": 0.484619,
+      "maximum": 2.047882,
+      "unit": "bar"
+    },
+    "DM-LIT01": {
+      "minimum": 283.35141,
+      "maximum": 426.529999,
+      "unit": "mm"
+    },
+    "DM-TIT02": {
+      "minimum": 32.522579,
+      "maximum": 39.61792,
+      "unit": "degC"
+    },
+    "DM-PWIT-03": {
+      "minimum": -0.008268,
+      "maximum": 0.010319,
+      "unit": "bar"
+    }
+  },
+  "negative_PWIT03_rows": 85574,
+  "representation": {
+    "repeated_commands__recorded_future_commands": {
+      "samples": 388,
+      "input_tokens": {
+        "count": 388,
+        "min": 12172.0,
+        "median": 14548.5,
+        "p95": 15171.65,
+        "max": 15803.0
+      },
+      "output_tokens": {
+        "count": 388,
+        "min": 508.0,
+        "median": 514.0,
+        "p95": 520.0,
+        "max": 520.0
+      },
+      "full_input_output_tokens": {
+        "count": 388,
+        "min": 12686.0,
+        "median": 15059.5,
+        "p95": 15688.9,
+        "max": 16311.0
+      },
+      "actual_completion_fit_count": 0,
+      "full_output_reservation_fit_count": 0,
+      "event_bound_pass_count": 0,
+      "recorded_condition_match_count": 388,
+      "serialization_and_condition_checks_actual_completion_count": 0,
+      "serialization_and_condition_checks_full_output_reservation_count": 0
+    },
+    "repeated_commands__held_current_commands": {
+      "samples": 388,
+      "input_tokens": {
+        "count": 388,
+        "min": 7419.0,
+        "median": 8980.5,
+        "p95": 9313.95,
+        "max": 9710.0
+      },
+      "output_tokens": {
+        "count": 388,
+        "min": 508.0,
+        "median": 514.0,
+        "p95": 520.0,
+        "max": 520.0
+      },
+      "full_input_output_tokens": {
+        "count": 388,
+        "min": 7933.0,
+        "median": 9497.5,
+        "p95": 9830.95,
+        "max": 10224.0
+      },
+      "actual_completion_fit_count": 0,
+      "full_output_reservation_fit_count": 0,
+      "event_bound_pass_count": 0,
+      "recorded_condition_match_count": 0,
+      "serialization_and_condition_checks_actual_completion_count": 0,
+      "serialization_and_condition_checks_full_output_reservation_count": 0
+    },
+    "event_compressed_commands__recorded_future_commands": {
+      "samples": 388,
+      "input_tokens": {
+        "count": 388,
+        "min": 11349.0,
+        "median": 13725.5,
+        "p95": 14348.65,
+        "max": 14980.0
+      },
+      "output_tokens": {
+        "count": 388,
+        "min": 508.0,
+        "median": 514.0,
+        "p95": 520.0,
+        "max": 520.0
+      },
+      "full_input_output_tokens": {
+        "count": 388,
+        "min": 11863.0,
+        "median": 14236.5,
+        "p95": 14865.9,
+        "max": 15488.0
+      },
+      "actual_completion_fit_count": 0,
+      "full_output_reservation_fit_count": 0,
+      "event_bound_pass_count": 0,
+      "recorded_condition_match_count": 388,
+      "serialization_and_condition_checks_actual_completion_count": 0,
+      "serialization_and_condition_checks_full_output_reservation_count": 0
+    },
+    "event_compressed_commands__held_current_commands": {
+      "samples": 388,
+      "input_tokens": {
+        "count": 388,
+        "min": 6596.0,
+        "median": 8157.5,
+        "p95": 8490.95,
+        "max": 8887.0
+      },
+      "output_tokens": {
+        "count": 388,
+        "min": 508.0,
+        "median": 514.0,
+        "p95": 520.0,
+        "max": 520.0
+      },
+      "full_input_output_tokens": {
+        "count": 388,
+        "min": 7110.0,
+        "median": 8674.5,
+        "p95": 9007.95,
+        "max": 9401.0
+      },
+      "actual_completion_fit_count": 0,
+      "full_output_reservation_fit_count": 0,
+      "event_bound_pass_count": 0,
+      "recorded_condition_match_count": 0,
+      "serialization_and_condition_checks_actual_completion_count": 0,
+      "serialization_and_condition_checks_full_output_reservation_count": 0
+    }
+  },
+  "frozen_policy_sha256": "d0763a0b0f9ed412b03d9755925989f5f262e5878c874f41dd4e3706fc471bc2",
+  "evidence_directory": "data/hai-p1/audit-20261030",
+  "evidence_sha256": {
+    "audit.json": "045f3d111ac0716bab6d4f8a03c3fc2b04449efe0240d44b7856f1e393138abe",
+    "independent-check.json": "33626bbbffde749d01290039bdba61c170fd6fc467db54b80651f9169b98fd7b",
+    "representation.json": "ea159d22c9869947ab907bd3c5a0124d108e41b995c2dcaf155a465b9d91bd63",
+    "held-command-diagnostic.json": "802bfe062a4f158ae4118db592733d95bd70fee16de679c44558ecbbd4a234c5",
+    "command-events.jsonl": "a5c95a3d46278ea31eeb7adc667e44f7bb813a8c3b1e68d889900430dec05780"
+  },
+  "verification": {
+    "synthetic_tests_passed": 19,
+    "independent_command_recording_comparisons_passed": 48,
+    "preexisting_files_unchanged_before_session_log": 468
+  },
+  "training_performed": false,
+  "model_execution_performed": false,
+  "runtime_changed": false,
+  "limitations": [
+    "Finite observational coverage does not prove causal dynamics or autonomous rollout quality.",
+    "Seven fixed controls decisively fail required switching evidence irrespective of dwell thresholds.",
+    "The complete-event serialization failure concerns the declared 4,096-token contract, not every possible Llama encoding.",
+    "Recording 4 was reserved in this audit; earlier prefix exposure was disclosed and not independently reconstructed."
+  ]
+}

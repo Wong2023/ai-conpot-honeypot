@@ -1,0 +1,10 @@
+{
+  "state": "reply_complete",
+  "attempt": 9,
+  "stage": "diagnostic",
+  "case": "diagnostic_pressure_spoof_removed",
+  "generated_tokens": 203,
+  "elapsed_seconds": 26.714042999999947,
+  "available_bytes": 1302384640,
+  "partial_response": "{\"actual\":{\"pressure_bar\":87.397515910529,\"steam_flow_kg_s\":166.420515506529,\"temperature_C\":301.243210910529,\"water_volume_m3\":65.482515506529},\"commands\":{\"feedwater_kg_s\":154.411515506529,\"heat_MW\":370.900210910529,\"steam_valve_fraction\":0.957612910910529},\"controller_memory\":{\"integral\":{\"feedwater_kg_s\":169.758515506529,\"heat_MW\":366.458515506529,\"steam_valve_fraction\":0.957951910910529},\"last_decision_seconds\":300.0,\"previous_auto\":{\"feedwater_kg_s\":true,\"heat_MW\":true,\"steam_valve_fraction\":true},\"previous_error\":{\"feedwater_kg_s\":-1.506515506529,\"heat_MW\":2.228210910529,\"steam_valve_fraction\":0.003999999999999999}}}"
+}

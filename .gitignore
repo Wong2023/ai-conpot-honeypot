@@ -13,3 +13,9 @@ data/
 
 # Personal thesis notes remain private.
 /docs/thesis/
+
+# Recreated locally from the pinned model and training archives.
+/artifacts/drumboiler-dataset-20261104-*/handoff/
+/artifacts/drumboiler-dataset-20261104-*/heldout/
+/artifacts/drumboiler-dataset-20261104-*/drumboiler-heldout-*.zip
+/honeypot-llama3B-drumboiler.zip

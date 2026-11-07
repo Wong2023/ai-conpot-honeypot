@@ -2,3 +2,8 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
+
+# Frozen evaluation files are checked by byte-level SHA-256.
+/data/drumboiler-local-20261106/** -text
+/data/drumboiler-model-verification-20261105/** -text
+/qualification/drumboiler_joint_v1/runs/gpt41-20261104-03/** -text

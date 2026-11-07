@@ -1,0 +1,7 @@
+{
+  "status": "passed",
+  "attempts": 78,
+  "source_and_dataset_hashes": "unchanged",
+  "request_reply_and_score_replay": "passed",
+  "generated_history_audit": "passed"
+}

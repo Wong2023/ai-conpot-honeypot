@@ -1,0 +1,114 @@
+[
+  {
+    "file": "intas_metadata.json",
+    "url": "https://zenodo.org/api/records/17652851",
+    "bytes": 4823,
+    "sha256": "70858255c5c5e75f1253e4001466c7e0f88e630a388268350d15bfd4ef4c2448"
+  },
+  {
+    "file": "udc_metadata.json",
+    "url": "https://zenodo.org/api/records/23529910",
+    "bytes": 9735,
+    "sha256": "e467490cabee631cd2feebd0095806f6c9a572b0a18ad21cdcc18a179624fff2"
+  },
+  {
+    "file": "tclab.csv",
+    "url": "https://apmonitor.com/do/uploads/Main/tclab_dyn_data2.txt",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "file": "intas.zip",
+    "url": "https://zenodo.org/records/17652851/files/InTaSet.zip?download=1",
+    "bytes": 6107043,
+    "sha256": "a0aac3b0985bec232afa8f9e95cd87612515904f5e574bc483777e4d532e8c85"
+  },
+  {
+    "file": "cascaded_metadata.json",
+    "url": "https://api.4tu.nl/v2/articles/12960104",
+    "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+  },
+  {
+    "file": "steamgen.txt",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/steamgen.txt",
+    "bytes": 1723,
+    "sha256": "6ea028953815a0834797430cbfc8c584b489d75703cb82d309fdef6f1f4a29ef"
+  },
+  {
+    "file": "steamgen.dat.gz",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/steamgen.dat.gz",
+    "bytes": 830913,
+    "sha256": "02a467c2bc275eab39455a90ff410fabe7d06980e5852e1c6ebb69874272e731"
+  },
+  {
+    "file": "cstr.txt",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/cstr.txt",
+    "bytes": 1188,
+    "sha256": "76999b193fb50827bc03affe0c6d0f360350fb4c9dce933e2213d8143b328bf1"
+  },
+  {
+    "file": "cstr.dat.gz",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/cstr.dat.gz",
+    "bytes": 185695,
+    "sha256": "61e88531b5a5dc9fcfe75e956239f4ec47a6b9c00ddaba4b570c50f415939847"
+  },
+  {
+    "file": "exchanger.txt",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/exchanger.txt",
+    "bytes": 1649,
+    "sha256": "698df8b6f6e4519fb2273bafd96ada28cd32a9eb5dd1bca70650bff90925763d"
+  },
+  {
+    "file": "exchanger.dat.gz",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/exchanger.dat.gz",
+    "bytes": 45156,
+    "sha256": "9ceb12c4d6a18cae00ec2d0aed730de2bf86f9d1b9f4cc2187ca03bf9ffb1117"
+  },
+  {
+    "file": "evaporator.txt",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/evaporator.txt",
+    "bytes": 1103,
+    "sha256": "b614bd2a68bc6babd384f60f89bd7ccffb16b5b651a8768b43f40745a1fc9915"
+  },
+  {
+    "file": "evaporator.dat.gz",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/evaporator.dat.gz",
+    "bytes": 113111,
+    "sha256": "859593955100b8144ddde1311321eb6d1a6dc41acbf709b93e3a4b436210334d"
+  },
+  {
+    "file": "dryer2.txt",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/dryer2.txt",
+    "bytes": 1245,
+    "sha256": "0528c5b9674f65f791f728296b8d3558fb6cde16959d3240fe6bb01c1d5767ca"
+  },
+  {
+    "file": "dryer2.dat.gz",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/dryer2.dat.gz",
+    "bytes": 24720,
+    "sha256": "0000546d78f737a8a33bf91ae62235fa8848a730b660ef1a25a4fda12d3b064f"
+  },
+  {
+    "file": "powerplant.txt",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/powerplant.txt",
+    "bytes": 1143,
+    "sha256": "1d67155e78e50571c20961dbce653f5bb41f3ba5fed44e1d49e00098bb78d673"
+  },
+  {
+    "file": "powerplant.dat.gz",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/powerplant.dat.gz",
+    "bytes": 7355,
+    "sha256": "1c6f9ee3fa3bd5b1a52a7dc8f69719f7a6a594377dd7362319b71371e26431d2"
+  },
+  {
+    "file": "heating_system.txt",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/thermic/heating_system.txt",
+    "bytes": 1726,
+    "sha256": "0c4131befd48162e49b848c450de6cd3dd97189eaf4ff8307b3891d217a23322"
+  },
+  {
+    "file": "heating_system.dat.gz",
+    "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/thermic/heating_system.dat.gz",
+    "bytes": 4246,
+    "sha256": "6fd53b1d8d73a59721df1bbab99bd8ce5323b7546fc47fedc634c71402d0ca80"
+  }
+]

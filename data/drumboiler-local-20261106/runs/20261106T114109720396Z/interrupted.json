@@ -1,0 +1,5 @@
+{
+  "reason": "Stopped own initial BF16 smoke after confirming severe BF16 arithmetic slowdown on this AVX2 CPU. No generated reply completed. Retrying with float32 nonquantized parameters.",
+  "stopped_at_unix": 1793965553.7584157,
+  "pid": 17564
+}

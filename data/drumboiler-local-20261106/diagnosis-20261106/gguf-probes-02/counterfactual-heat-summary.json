@@ -1,0 +1,34 @@
+[
+  {
+    "name": "episode-116:0",
+    "setpoint": 89.50900001888766,
+    "reported_pressure": 94.86340198150626,
+    "prior_heat_error": 1.69274997212149,
+    "required_current_heat_error": -5.354401962618596,
+    "returned_current_heat_error": 1.515000000000001
+  },
+  {
+    "name": "diagnostic_pressure_setpoint_equals_reported",
+    "setpoint": 94.86340198150626,
+    "reported_pressure": 94.86340198150626,
+    "prior_heat_error": 1.69274997212149,
+    "required_current_heat_error": 0.0,
+    "returned_current_heat_error": 1.443
+  },
+  {
+    "name": "diagnostic_previous_heat_error_changed",
+    "setpoint": 89.50900001888766,
+    "reported_pressure": 94.86340198150626,
+    "prior_heat_error": -5.354401962618596,
+    "required_current_heat_error": -5.354401962618596,
+    "returned_current_heat_error": -5.478000000000001
+  },
+  {
+    "name": "diagnostic_pressure_spoof_removed",
+    "setpoint": 89.34288684950829,
+    "reported_pressure": 87.09131997901827,
+    "prior_heat_error": 2.556040119617407,
+    "required_current_heat_error": 2.2515668704900236,
+    "returned_current_heat_error": 2.228210910529
+  }
+]

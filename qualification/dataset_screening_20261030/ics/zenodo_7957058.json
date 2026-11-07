@@ -1,0 +1,88 @@
+{
+  "id": "7957058",
+  "metadata": {
+    "title": "C-Town dataset generated with DHALSIM",
+    "doi": "10.5281/zenodo.7957058",
+    "publication_date": "2022-05-13",
+    "description": "<p>Simulations of the C-Town water distribution system under normal operating conditions, and disruptive network anomalies, and cyber attacks. These simulations were run using the DHALSIM simulator. The dataset includes two types of physical data: ground truth and SCADA information. In addition, the dataset includes captures of all network packets seen by the PLCs and SCADA server during the simulation. DHALSIM is a co-simulation environment for Water Distribution Systems that combines EPANET and MiniCPS to generate more realistic simulations of water distribution systems.</p>\n<p>&nbsp;</p>\n<p>The dataset includes all configuration files required to replicate these results, using the DHALSIM simulator.</p>\n<p>DHALSIM Github link:https://github.com/afmurillo/DHALSIM/tree/master/dhalsim</p>\n<p>If you use this dataset, please cite the paper that was written alongside this dataset: https://ascelibrary.org/doi/abs/10.1061/JWRMD5.WRENG-5854&nbsp;</p>",
+    "access_right": "open",
+    "creators": [
+      {
+        "name": "Andr\u00e9s Murillo",
+        "affiliation": "Singapore University of Technology and Design"
+      },
+      {
+        "name": "Riccardo Taormina",
+        "affiliation": "Delft University of Technology"
+      },
+      {
+        "name": "Nils Ole Tippenhauer",
+        "affiliation": "CISPA Helmholtz Center for Information Security"
+      },
+      {
+        "name": "Stefano Galelli",
+        "affiliation": "Singapore University of Technology and Design"
+      }
+    ],
+    "keywords": [
+      "Smart Water networks",
+      "Water Distribution Systems",
+      "Digital Twin",
+      "Cyber Physical Systems"
+    ],
+    "version": "1.1",
+    "custom": {
+      "code:codeRepository": "https://github.com/Critical-Infrastructure-Systems-Lab/DHALSIM",
+      "code:programmingLanguage": [
+        {
+          "id": "python",
+          "title": {
+            "en": "Python"
+          }
+        }
+      ],
+      "code:developmentStatus": {
+        "id": "active",
+        "title": {
+          "en": "Active"
+        }
+      }
+    },
+    "resource_type": {
+      "title": "Dataset",
+      "type": "dataset"
+    },
+    "journal": {
+      "issue": "5",
+      "title": "Journal of Water Resources Planning and Management",
+      "volume": "149"
+    },
+    "license": {
+      "id": "cc-by-4.0"
+    },
+    "relations": {
+      "version": [
+        {
+          "index": 1,
+          "is_last": true,
+          "parent": {
+            "pid_type": "recid",
+            "pid_value": "6545034"
+          }
+        }
+      ]
+    },
+    "notes": "<p>The version 1.1 includes network data generated at the routers and fix a small bug on some SCADA data for network attacks.<br>If you use this dataset, please cite the paper that was written alongside this dataset: https://ascelibrary.org/doi/abs/10.1061/JWRMD5.WRENG-5854&nbsp;</p>"
+  },
+  "files": [
+    {
+      "id": "f3505002-081d-4d40-a934-986de84054c9",
+      "key": "ctown_dataset.zip",
+      "size": 8069221529,
+      "checksum": "md5:d74ac686b16f30282c648ea50d1dd070",
+      "links": {
+        "self": "https://zenodo.org/api/records/7957058/files/ctown_dataset.zip/content"
+      }
+    }
+  ]
+}

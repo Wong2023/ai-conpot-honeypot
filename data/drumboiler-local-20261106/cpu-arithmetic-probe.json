@@ -1,0 +1,8 @@
+{
+  "cpu_capability": "AVX2",
+  "threads": 1,
+  "operation": "128x1024 matrix multiplied by 1024x1024 matrix; one invocation each",
+  "float32_seconds": 0.020478999998886138,
+  "bfloat16_seconds": 0.7100854000018444,
+  "scope": "small diagnostic only, not an inference benchmark"
+}

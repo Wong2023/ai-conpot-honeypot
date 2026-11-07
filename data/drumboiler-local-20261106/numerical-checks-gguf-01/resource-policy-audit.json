@@ -1,0 +1,25 @@
+{
+  "verified": true,
+  "numerical_sources_verified_by_primary_audit": true,
+  "resource_amendment_source_verified": true,
+  "completed_generation_attempts": 46,
+  "resource_stopped_predictions": 0,
+  "minimum_available_after_cap_settled_bytes": 1272799232,
+  "peak_evaluator_plus_native_rss_after_cap_settled_bytes": 3296538624,
+  "median_generation_seconds": 25.289435600003344,
+  "total_generation_seconds": 1170.9955842999916,
+  "minimum_generation_seconds": 21.633169900000212,
+  "maximum_generation_seconds": 29.195604099993943,
+  "same_input_cap_parity": {
+    "scope": "Identical first validation input repeated as the rollout seed before/after the native resident-page cap",
+    "input_equal": true,
+    "prompt_equal": true,
+    "prompt_ids_equal": true,
+    "generated_ids_equal": true,
+    "response_equal": true,
+    "before_seconds": 26.077095200002077,
+    "after_seconds": 24.36609509999107
+  },
+  "native_cap_bytes": 3221225472,
+  "scope": "Numerical precision/settings unchanged; process-local resident-page scheduling only"
+}

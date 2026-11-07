@@ -1,0 +1,18 @@
+{
+  "method": "7-Zip extraction and local payload reconstruction; NSIS installer not executed; no registry/system PATH changes.",
+  "mapping_source": "https://raw.githubusercontent.com/OpenModelica/OpenModelicaSetup/12adb1b68b505d31131950444a8bcc9fa3798764/GenerateFilesList.py",
+  "runtime_root": "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runtime\\omc",
+  "required_files": {
+    "bin/omc.exe": true,
+    "bin/libSimulationRuntimeC.dll": true,
+    "share/omc/scripts/Compile.bat": true,
+    "include/omc/c/simulation/simulation_runtime.h": true,
+    "lib/omc/libSimulationRuntimeC.dll.a": true,
+    "lib/omc/ModelicaBuiltin.mo": true,
+    "lib/omc/NFModelicaBuiltin.mo": true,
+    "tools/msys/ucrt64/bin/gcc.exe": true,
+    "tools/msys/ucrt64/bin/mingw32-make.exe": true,
+    "tools/msys/usr/bin/sh.exe": true
+  },
+  "omc_sha256": "461af7f3a8ea20252fa1659902206598739c49f5f5114617a6d8751173bf1da5"
+}

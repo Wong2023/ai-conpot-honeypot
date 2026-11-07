@@ -1,16 +1,10 @@
 # Conpot 1.0 model qualification
 
-**Historical result:** the original qualification failed (27/90 usable). See
-[RESULTS.md](RESULTS.md) and retained offline evidence before any new experiment.
+**Original evaluation:** qualification failed (27/90 usable). Its historical result and exact evidence remain in [RESULTS.md](RESULTS.md).
 
-This frozen harness evaluated a proposed AI-only continuation model; it does
-not implement the deployed physics-plus-AI engine. The framework migration was
-later authorized independently and implemented against upstream
-`c9245e6cb0fe7166298068dc983f273ad282f0de`. Current implementation, hosted API
-validation and the separate unmodified-Original acceptance hold are recorded in
-[the migration runbook](../migration/README.md) and
-[the hosted API notes](../migration/API_MODEL.md). No local model training or
-qualification was resumed by this release work.
+**Completed prompt retest:** the selected prompt achieved 39/90 usable and 89/90 structurally valid results, with 16/30 required scenarios supported. Qualification failed; Conpot migration remains paused. See [findings](PROMPT_STUDY_02_RESULTS.md) and [reproduction](PROMPT_STUDY_02.md). The new dataset exposes operating envelopes, so 39/90 versus the historical 27/90 is not a pure prompt comparison. The matched development comparison was 2/36 original, 6/36 revised and 15/36 revised with examples. The normal application is unchanged; private test services are stopped and normal services remain running.
+
+This review branch implements the prerequisite model gate for the approved migration. The existing application remains at project commit `c860b98cb9072639f5aae19a234acf5424a406b3`. The planned upstream foundation is `c9245e6cb0fe7166298068dc983f273ad282f0de`; it must only be ported after a complete passing qualification. No engine, protocol, HMI, normal Compose, dashboard or historical-data migration is implemented by this harness.
 
 ## Contract and evidence
 

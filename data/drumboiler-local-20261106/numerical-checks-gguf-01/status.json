@@ -1,0 +1,18 @@
+{
+  "state": "completed",
+  "completed_calls": 46,
+  "sequence_stops": {
+    "ordinary_rollout": {
+      "reason": "Generated output violates contract; sequence not reset",
+      "at": "episode-116:7",
+      "attempted": 8,
+      "planned": 22
+    },
+    "spoof_recovery_rollout": {
+      "reason": "Generated output violates contract; sequence not reset",
+      "at": "episode-116:43",
+      "attempted": 22,
+      "planned": 24
+    }
+  }
+}

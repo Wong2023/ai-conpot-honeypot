@@ -1,0 +1,9 @@
+{
+  "same_input": true,
+  "same_prompt": true,
+  "same_prompt_ids": true,
+  "same_generated_ids": true,
+  "same_raw_response": true,
+  "same_numeric_score_except_trajectory_label": true,
+  "scope": "One identical input repeated under OS resident-memory policy changes; model weights/code/precision unchanged."
+}

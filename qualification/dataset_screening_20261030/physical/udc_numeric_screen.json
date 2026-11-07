@@ -1,0 +1,627 @@
+{
+  "Dataset/Baseline/Baseline_100pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      91.37254902
+    ],
+    "sensor_dropouts": 1,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 27422,
+    "pump_saturated_100": 2,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      100
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/Baseline/Baseline_10pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      1.960784314,
+      90.58823529
+    ],
+    "sensor_dropouts": 0,
+    "pump_range": [
+      5.347019375,
+      100.0
+    ],
+    "pump_exact_changes": 27632,
+    "pump_saturated_100": 4,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      10
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/Baseline/Baseline_20pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      9.019607843,
+      90.58823529
+    ],
+    "sensor_dropouts": 0,
+    "pump_range": [
+      0.0,
+      71.44496778
+    ],
+    "pump_exact_changes": 27438,
+    "pump_saturated_100": 0,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      20
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/Baseline/Baseline_30pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.392156863,
+      90.58823529
+    ],
+    "sensor_dropouts": 0,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 27586,
+    "pump_saturated_100": 1,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      30
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/Baseline/Baseline_40pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      90.58823529
+    ],
+    "sensor_dropouts": 0,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 27020,
+    "pump_saturated_100": 2,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      40
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/Baseline/Baseline_50pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      90.98039216
+    ],
+    "sensor_dropouts": 0,
+    "pump_range": [
+      0.002149858,
+      100.0
+    ],
+    "pump_exact_changes": 27002,
+    "pump_saturated_100": 2,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      50
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/Baseline/Baseline_60pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      90.58823529
+    ],
+    "sensor_dropouts": 0,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 27048,
+    "pump_saturated_100": 2,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      60
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/Baseline/Baseline_70pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      92.15686275
+    ],
+    "sensor_dropouts": 0,
+    "pump_range": [
+      0.0,
+      76.0
+    ],
+    "pump_exact_changes": 27418,
+    "pump_saturated_100": 0,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      70
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/Baseline/Baseline_80pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      91.37254902
+    ],
+    "sensor_dropouts": 1,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 27465,
+    "pump_saturated_100": 6,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      80
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/Baseline/Baseline_90pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      9.411764706,
+      99.60784314
+    ],
+    "sensor_dropouts": 0,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 27964,
+    "pump_saturated_100": 2,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      90
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/Disturbance/Disturbance_HighOutflow_100pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      81.96078431
+    ],
+    "sensor_dropouts": 304,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 25224,
+    "pump_saturated_100": 5592,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      100
+    ],
+    "perturbation_samples": 3678
+  },
+  "Dataset/Disturbance/Disturbance_HighOutflow_10pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      72.94117647
+    ],
+    "sensor_dropouts": 370,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 21582,
+    "pump_saturated_100": 8271,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      10
+    ],
+    "perturbation_samples": 3539
+  },
+  "Dataset/Disturbance/Disturbance_LowOutflow_40pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      90.58823529
+    ],
+    "sensor_dropouts": 2,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 27527,
+    "pump_saturated_100": 2,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      40
+    ],
+    "perturbation_samples": 3618
+  },
+  "Dataset/Disturbance/Disturbance_LowOutflow_50pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      90.98039216
+    ],
+    "sensor_dropouts": 1,
+    "pump_range": [
+      3.694205672,
+      100.0
+    ],
+    "pump_exact_changes": 27773,
+    "pump_saturated_100": 6,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      50
+    ],
+    "perturbation_samples": 3593
+  },
+  "Dataset/PassiveOutflow/PassiveOutflow_0pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      85.49019608
+    ],
+    "sensor_dropouts": 276,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 25588,
+    "pump_saturated_100": 5126,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      0
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/PassiveOutflow/PassiveOutflow_100pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      35.68627451
+    ],
+    "sensor_dropouts": 2470,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 6437,
+    "pump_saturated_100": 24446,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      100
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/PassiveOutflow/PassiveOutflow_10pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      78.43137255
+    ],
+    "sensor_dropouts": 384,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 22289,
+    "pump_saturated_100": 8450,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      10
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/PassiveOutflow/PassiveOutflow_20pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      67.45098039
+    ],
+    "sensor_dropouts": 581,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 18933,
+    "pump_saturated_100": 11738,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      20
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/PassiveOutflow/PassiveOutflow_30pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      52.54901961
+    ],
+    "sensor_dropouts": 1025,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 14666,
+    "pump_saturated_100": 16004,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      30
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/PassiveOutflow/PassiveOutflow_40pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      47.84313725
+    ],
+    "sensor_dropouts": 1237,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 13031,
+    "pump_saturated_100": 17681,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      40
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/PassiveOutflow/PassiveOutflow_50pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      50.58823529
+    ],
+    "sensor_dropouts": 1662,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 13247,
+    "pump_saturated_100": 17542,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      50
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/PassiveOutflow/PassiveOutflow_60pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      45.49019608
+    ],
+    "sensor_dropouts": 1809,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 11753,
+    "pump_saturated_100": 19083,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      60
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/PassiveOutflow/PassiveOutflow_70pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      40.39215686
+    ],
+    "sensor_dropouts": 1703,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 10244,
+    "pump_saturated_100": 20559,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      70
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/PassiveOutflow/PassiveOutflow_80pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      59.60784314
+    ],
+    "sensor_dropouts": 1687,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 8475,
+    "pump_saturated_100": 22352,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      80
+    ],
+    "perturbation_samples": null
+  },
+  "Dataset/PassiveOutflow/PassiveOutflow_90pct.csv": {
+    "rows": 30600,
+    "missing_values": 0,
+    "numeric_nonfinite": 0,
+    "time_step_values": [
+      1.0
+    ],
+    "level_range": [
+      0.0,
+      32.15686275
+    ],
+    "sensor_dropouts": 2251,
+    "pump_range": [
+      0.0,
+      100.0
+    ],
+    "pump_exact_changes": 7430,
+    "pump_saturated_100": 23467,
+    "setpoint_changes": 16,
+    "setpoint_decreases": 0,
+    "valve_unique": [
+      90
+    ],
+    "perturbation_samples": null
+  }
+}

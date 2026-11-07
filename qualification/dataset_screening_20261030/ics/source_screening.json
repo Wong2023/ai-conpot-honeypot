@@ -1,0 +1,178 @@
+{
+  "date": "2026-10-30",
+  "target": "Existing Llama 3.2 3B first; autonomous plant evolution from past sensors and applied controls, without future recorded sensors; persona may change",
+  "scope": "Primary-source screening of 21 listed source groups. Parsed complete small WDSEventDB release and BATADAL clean dataset03. Did not download or qualify other complete datasets, train models, benchmark inference, or alter services.",
+  "status_meaning": "Conditional candidate is an invitation to qualification, not approval for training or a passed autonomous-rollout test.",
+  "sources": [
+    {
+      "name": "SWaT A-series",
+      "verdict": "Conditional process-data candidate; select and qualify a bounded subsystem",
+      "evidence": "A1 combines 51 sensor/actuator channels with network data over 7 normal and 4 attack days. A2 removes an initial 30-minute drainage artifact; A7 is described as network captures. Later releases differ. Summary lists A11/A12 in 2026 and calls December 2023 A10, while characteristics calls it A9. Pin exact release and historian files.",
+      "limits": "No raw data access requested. Closed-loop operation does not establish independent actuator excitation. Separate spoofed readings from physical targets. Full multistage plant has substantial control/dependency and Llama serialization burden.",
+      "access": "Request required; attribution/publication notification and no redistribution under iTrust terms.",
+      "urls": ["https://www.sutd.edu.sg/itrust/itrust-labs/datasets/dataset-characteristics/swat/", "https://www.sutd.edu.sg/itrust/itrust-labs/datasets/summary-of-available-datasets/", "https://www.sutd.edu.sg/itrust/itrust-labs/datasets/terms-of-usage/"]
+    },
+    {
+      "name": "WADI A1-A3",
+      "verdict": "Conditional process-data candidate; lower priority than compact identification datasets",
+      "evidence": "A1: 123 sensor/actuator channels, 14 normal and 2 attack days. A2 removes readings during unstable periods. A3: 105-hour normal run, 100 hours coupled to SWaT; one consumer flow set to zero to avoid a faulty sensor.",
+      "limits": "No raw inspection. A2 omissions matter for chronology and dynamics; A3 requires crossover boundary inputs. Large joint state and observational controls need audit.",
+      "access": "iTrust request and no redistribution terms.",
+      "urls": ["https://www.sutd.edu.sg/itrust/itrust-labs/datasets/dataset-characteristics/wadi/", "https://www.sutd.edu.sg/itrust/itrust-labs/datasets/terms-of-usage/"]
+    },
+    {
+      "name": "EPIC",
+      "verdict": "Different power persona; conditional but low first-choice priority",
+      "evidence": "Eight 30-minute scenarios with sensor measurements, actuator states and PCAPs, including generator synchronisation and differing loads.",
+      "limits": "Scenario coverage is not arbitrary switching/control-response coverage; no raw audit, and fast electrical dynamics may exceed the intended slow Llama update contract.",
+      "access": "iTrust request and no redistribution terms.",
+      "urls": ["https://www.sutd.edu.sg/itrust/itrust-labs/datasets/dataset-characteristics/epic/", "https://www.sutd.edu.sg/itrust/itrust-labs/datasets/terms-of-usage/"]
+    },
+    {
+      "name": "WDSEventDB",
+      "verdict": "Insufficient for unrestricted full-control training as downloaded; useful event-diagnosis evidence",
+      "evidence": "Downloaded 2,265,766-byte ZIP and parsed all 9 workbooks. CleanData has 9,743 rows: 8 pressure/flow channels, 5 VFD channels, 2 analog-valve channels and label. No timestamp column. VFD2=0, VFD3=40, VFD4-1=0 and VFD4-2=59 throughout clean data. VFD1 and both valves vary.",
+      "limits": "Command-versus-feedback meanings, units, cadence and independent excitation unresolved. Fault/sensor-attack records must not be used as trustworthy physical ground truth. This is a bounded schema/coverage finding, not a model test.",
+      "access": "Open, CC BY 4.0 verified via Zenodo API. Archive checksum saved.",
+      "urls": ["https://github.com/Moazeni-s-Concise-Lab/WDSEventDB", "https://zenodo.org/records/17547955"],
+      "local_evidence": ["download_inspection.json", "small_dataset_audit.json"]
+    },
+    {
+      "name": "DHALSIM C-Town / BATADAL 2.0",
+      "verdict": "One of this group's better conditional candidates, especially with simulator augmentation",
+      "evidence": "Simulation release explicitly separates physical ground truth and SCADA, includes network packets and replication configurations. Archive preview confirms ground_truth.csv, scada_values.csv, demand patterns, initial tanks and network anomaly settings.",
+      "limits": "8.1 GB archive not downloaded. Actuator transitions, actual cadence, train/test independence and learned long rollouts untested. Exogenous water demand must be modelled or controlled. Simulation evidence is not real-plant validation.",
+      "access": "Open, CC BY 4.0 verified via Zenodo API.",
+      "urls": ["https://zenodo.org/records/7957058", "https://zenodo.org/records/7957058/preview/ctown_dataset.zip?include_deleted=0"]
+    },
+    {
+      "name": "DHALSIM Anytown",
+      "verdict": "Conditional compact water-network alternative",
+      "evidence": "EPANET/MiniCPS simulations under normal operation and network anomalies/attacks, with separate ground truth, SCADA and packet captures.",
+      "limits": "900.7 MB archive not downloaded. Physical/control coverage and autonomous-rollout sufficiency untested; demand boundary conditions matter.",
+      "access": "Open, CC BY 4.0 verified via Zenodo API.",
+      "urls": ["https://zenodo.org/records/6528732"]
+    },
+    {
+      "name": "ICS-Flow",
+      "verdict": "Conditional candidate for a bottle-filling persona; not network-only",
+      "evidence": "Author paper documents simulated tank, inlet/outlet valves, filling bottles and conveyor controlled by two PLCs. Includes process-state CSVs, raw packets, flow records and attack logs. One HMI sends valid write commands with uniform random values.",
+      "limits": "Kaggle page yielded no readable file listing; raw files not downloaded. Need distinguish applied commands/physical state from PLC-visible spoofed state, verify random-write range and event counts, and preserve resets/bottle boundaries.",
+      "access": "Public Kaggle release reported; exact artifact license/access not independently verified.",
+      "urls": ["https://www.kaggle.com/datasets/alirezadehlaghi/icssim", "https://arxiv.org/html/2305.09678v1"]
+    },
+    {
+      "name": "HIL-WDT",
+      "verdict": "Conditional dynamics source, but short and attack-oriented",
+      "evidence": "Authors describe a hybrid physical/simulated water system of eight tanks with pumps, valves, pressure and flow measurements. Four acquisitions total two hours and include physical and network observations.",
+      "limits": "DOI dataset endpoint inaccessible in this tool; raw files and exact data license unverified. Two hours and selected scenarios do not establish coverage for an autonomous plant.",
+      "access": "Dataset link unresolved in this review. Do not infer dataset license from the paper license.",
+      "urls": ["https://doi.org/10.21227/rbvf-2h90", "https://www.iris.unicampus.it/handle/20.500.12610/65142", "https://www.iris.unicampus.it/retrieve/961c36f4-1aff-4df4-adfc-b4486259f7c8/20.500.12610-65142.pdf"]
+    },
+    {
+      "name": "MSU/UAH gas pipeline and water tank",
+      "verdict": "Potential small-process subset, but low priority until chronology and confounds are resolved",
+      "evidence": "Author site provides raw gas/tank data and separate 10% random samples. It explicitly reports unintended attack/normal pressure patterns in older data and links a newer gas-only release with more randomness.",
+      "limits": "Use raw chronological traces, not sampled classification tables. Response injection/spoofing cannot be physical targets. No raw control-coverage test here.",
+      "access": "Public linked downloads; exact artifact reuse terms not confirmed.",
+      "urls": ["https://sites.google.com/a/uah.edu/tommy-morris-uah/ics-data-sets"]
+    },
+    {
+      "name": "MSU/UAH power-system data",
+      "verdict": "Power-event/IDS benchmark; low alignment with first autonomous process model",
+      "evidence": "Author site describes synchrophasor measurements plus Snort, control-panel and relay logs, with normal/disturbance/control/cyber-attack behavior and classification releases.",
+      "limits": "Physical variables are present, but command-conditioned causal training sequences are not established by classification tables. No raw audit.",
+      "access": "Public linked downloads; exact artifact terms unconfirmed.",
+      "urls": ["https://sites.google.com/a/uah.edu/tommy-morris-uah/ics-data-sets"]
+    },
+    {
+      "name": "RICSel21",
+      "verdict": "IEC-104 power-network benchmark; low first-choice dynamics alignment",
+      "evidence": "Author paper describes virtual-grid experiment packets/logs and successful attacks. Grid/control servers update through internal databases; grid values sampled every 5 seconds.",
+      "limits": "Need recover applied operations and ground-truth power dynamics, not just IEC-104 packets. No ready autonomous training contract demonstrated; raw release not inspected.",
+      "access": "Paper says openly available dataset; download/license not independently checked.",
+      "urls": ["https://www.ida.liu.se/labs/rtslab/publications/2021/Lin_SmartgridComm.pdf"]
+    },
+    {
+      "name": "Electra Modbus/S7comm",
+      "verdict": "Useful protocol/IDS benchmark; not established physical-model training data",
+      "evidence": "Original paper describes network captures/selected features from an electric traction substation, with Modbus and S7comm subsets and injected attacks.",
+      "limits": "Provided host timed out. Register payloads alone do not establish a physical-state/action contract or trustworthy spoof-free targets. No raw audit.",
+      "access": "Current downloadable release/license not verified.",
+      "urls": ["http://perception.inf.um.es/ICS-datasets/", "https://doi.org/10.1109/ACCESS.2019.2958284", "https://webs.um.es/angelluis.perales/phd/On_the_Generation_of_Anomaly_Detection_Datasets_in_Industrial_Control_Systems.pdf"]
+    },
+    {
+      "name": "CICModbusDataset2023",
+      "verdict": "Protocol/monitoring benchmark, poor physical training source",
+      "evidence": "Provider explicitly states simulated IED voltage values change randomly or on SCADA requests. Release is PCAPs and timestamped attack/trust logs.",
+      "limits": "Training these values would reproduce synthetic random voltage logic, not establish credible plant dynamics. Useful traffic/label checks remain distinct.",
+      "access": "Redistribution allowed with required dataset/paper citation.",
+      "urls": ["https://www.unb.ca/cic/datasets/modbus-2023.html"]
+    },
+    {
+      "name": "Cyber4OT",
+      "verdict": "Protocol/attack-sequence benchmark",
+      "evidence": "Author repository describes 96 packet trace files covering normal OT activity, reconnaissance, legal Modbus disconnection and PLC hijacking.",
+      "limits": "No verified actuator-to-sensor training schema or separate physical ground truth. Packet payloads may be useful after semantic decoding, but not first-choice Llama process data.",
+      "access": "Public repository/Zenodo; artifact license not checked in detail.",
+      "urls": ["https://github.com/krzysztof-cabaj/Cyber4OT", "https://raw.githubusercontent.com/krzysztof-cabaj/Cyber4OT/main/README.md"]
+    },
+    {
+      "name": "Lemay Modbus/SCADA",
+      "verdict": "Protocol/IDS baseline, not verified physical training corpus",
+      "evidence": "Original authors provide malicious/benign Modbus PCAPs and label CSVs from a SCADA sandbox backed by electrical-network simulation.",
+      "limits": "Simulation-backed traffic does not itself supply the required physical state/control mapping and independent interventions. Raw PCAPs not decoded here.",
+      "access": "Authors describe free use; repository lacks a verified explicit data license in this review.",
+      "urls": ["https://github.com/antoine-lemay/Modbus_dataset", "https://www.usenix.org/conference/cset16/workshop-program/presentation/lemay"]
+    },
+    {
+      "name": "4SICS Geek Lounge",
+      "verdict": "Protocol diversity/traffic benchmark",
+      "evidence": "Netresec publishes three 2015 ICS-lab PCAPs with PLCs, RTUs and industrial network equipment available for attendee testing.",
+      "limits": "No verified continuous physical experiment labels or applied-control/true-sensor separation. Cannot infer a trainable autonomous plant just from diverse devices.",
+      "access": "Provider asks credit to CS3Sthlm and link back for redistribution/training.",
+      "urls": ["https://www.netresec.com/?page=PCAP4SICS"]
+    },
+    {
+      "name": "WUSTL-IIoT-2018/2021",
+      "verdict": "Network-feature IDS benchmark; unsuitable as sole process-model data",
+      "evidence": "2018 provider describes ARGUS network features. 2021 release has 41 traffic features and explicitly cautions that time/address identifiers leak attack identity.",
+      "limits": "Traffic durations/bytes/rates do not provide an actuator-conditioned plant sensor trajectory. No raw download needed to establish this schema mismatch.",
+      "access": "Public provider download; cite source. Further reuse terms not confirmed.",
+      "urls": ["https://www.cse.wustl.edu/~jain/iiot/index.html", "https://research.engineering.wustl.edu/~jain/iiot2/index.html"]
+    },
+    {
+      "name": "X-IIoTID",
+      "verdict": "Network/system-event IDS benchmark",
+      "evidence": "Author README: 820,834 instances, 68 features including labels, drawn from traffic, system/application logs, resources and IDS logs.",
+      "limits": "Presence of industrial-loop devices in the testbed does not make the released feature table a process dynamics corpus. No verified applied-controls/physical-state sequence.",
+      "access": "Public author repository points to data; artifact license not confirmed.",
+      "urls": ["https://github.com/Alhawawreh/X-IIoTID", "https://raw.githubusercontent.com/Alhawawreh/X-IIoTID/main/README.md"]
+    },
+    {
+      "name": "TON_IoT",
+      "verdict": "Telemetry/host/network benchmark; low plant-training alignment",
+      "evidence": "Provider describes IoT/IIoT telemetry, operating-system logs and network data, including weather and Modbus sensors.",
+      "limits": "Not purely network-only, but a coherent controlled plant with independently varied actuators and trustworthy future physical states is not documented by this source. No raw dynamics audit.",
+      "access": "Public linked SharePoint release; exact artifact terms not confirmed.",
+      "urls": ["https://research.unsw.edu.au/projects/toniot-datasets"]
+    },
+    {
+      "name": "Edge-IIoTset",
+      "verdict": "IoT security benchmark; low plant-training alignment",
+      "evidence": "Original paper documents ten sensor-traffic types, network attacks and selected ML/DL features. Sensors include water level, temperature/humidity, pH and others.",
+      "limits": "Sensor traffic is not proof of a coupled action-conditioned physical process. Dataset DOI failed through browser tool; raw files and dataset license not checked.",
+      "access": "Paper reports public IEEE DataPort access; do not infer dataset license from article license.",
+      "urls": ["https://doi.org/10.21227/mbc1-1h68", "https://doi.org/10.1109/ACCESS.2022.3165809"]
+    },
+    {
+      "name": "BATADAL original C-Town",
+      "verdict": "Useful slow network dynamics benchmark, fails full-control/second-scale premise as sole clean source",
+      "evidence": "Downloaded complete clean dataset03: 8,761 rows and exactly 3,600 seconds between rows, 43 process channels plus time and label. Status PU1 stays1; PU3/PU5/PU9 stay0. PU11 changes4 times and has4 ON samples; PU6 changes14 times and has16 ON samples.",
+      "limits": "Logged status is not automatically an independent command. Hourly sampling cannot resolve the requested seconds-scale transients; fixed/rare devices and demand confounding remain. No Llama test performed.",
+      "access": "Provider page CC BY4.0, direct files public. Obsolete older datasets explicitly identified by provider were not used.",
+      "urls": ["https://www.batadal.net/data.html", "https://www.batadal.net/data/BATADAL_dataset03.csv"],
+      "local_evidence": ["download_inspection.json", "small_dataset_audit.json"]
+    }
+  ]
+}

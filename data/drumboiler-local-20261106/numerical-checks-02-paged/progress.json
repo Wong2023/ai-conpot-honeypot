@@ -1,0 +1,10 @@
+{
+  "state": "generating",
+  "attempt": 14,
+  "stage": "ordinary_rollout",
+  "case": "episode-116:13",
+  "generated_tokens": 173,
+  "elapsed_seconds": 708.9993471000053,
+  "available_bytes": 1270038528,
+  "partial_response": "{\"actual\":{\"pressure_bar\":95.58600000000001,\"steam_flow_kg_s\":160.2060000000001,\"temperature_C\":307.7220000000001,\"water_volume_m3\":64.819},\"commands\":{\"feedwater_kg_s\":160.8850000000001,\"heat_MW\":356.8120000000001,\"steam_valve_fraction\":0.8555200000000001},\"controller_memory\":{\"integral\":{\"feedwater_kg_s\":160.1760000000001,\"heat_MW\":358.8030000000001,\"steam_valve_fraction\":0.8585400000000001},\"last_decision_seconds\":165.0,\"previous_auto\":{\"feedwater_kg_s\":true,\"heat_MW\":true,\"steam_valve_fraction\":true},\"previous_error\":{\"feedwater_k"
+}

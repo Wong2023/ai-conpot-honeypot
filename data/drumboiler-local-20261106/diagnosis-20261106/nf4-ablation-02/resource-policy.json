@@ -1,0 +1,17 @@
+{
+  "applied": {
+    "pid": 39752,
+    "minimum_bytes": 16777216,
+    "maximum_bytes": 1744830464,
+    "flags": 6,
+    "hard_maximum": true,
+    "scope": "Current model process only"
+  },
+  "initial_memory": {
+    "ram_available_bytes": 2643079168,
+    "commit_available_bytes": 11730165760,
+    "commit_limit_bytes": 33146257408
+  },
+  "other_applications_changed": false,
+  "math_changed": false
+}

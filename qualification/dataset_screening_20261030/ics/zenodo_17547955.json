@@ -1,0 +1,103 @@
+{
+  "id": "17547955",
+  "metadata": {
+    "title": "WDSEventDB: A real-time benchmark dataset for event diagnosis in water distribution networks",
+    "doi": "10.5281/zenodo.17547955",
+    "publication_date": "2025-11-06",
+    "description": "<p><strong>WDSEventDB</strong> is an open-source, real-time dataset collected from a sensor-instrumented water distribution testbed, featuring cyberattack, leakage, and sensor-failure events for event diagnosis and anomaly detection research.</p>",
+    "access_right": "open",
+    "creators": [
+      {
+        "name": "Raza, Nazia",
+        "affiliation": "Lehigh University",
+        "orcid": "0009-0002-5433-8720"
+      },
+      {
+        "name": "Iwakin, Oluwabunmi",
+        "affiliation": "Lehigh University",
+        "orcid": "0000-0002-4770-6700"
+      },
+      {
+        "name": "Daniela, Vilacres",
+        "affiliation": "Lehigh University"
+      },
+      {
+        "name": "Putri, Saskia Anindya",
+        "affiliation": "Lehigh University",
+        "orcid": "0000-0003-0199-0395"
+      },
+      {
+        "name": "Moazeni, Faegheh",
+        "affiliation": "Lehigh University",
+        "orcid": "0000-0002-3178-2055"
+      }
+    ],
+    "related_identifiers": [
+      {
+        "identifier": "10.1016/j.dib.2023.109148",
+        "relation": "references",
+        "resource_type": "publication-datapaper",
+        "scheme": "doi"
+      },
+      {
+        "identifier": "https://github.com/EpistasisLab/penn-ml-benchmarks",
+        "relation": "references",
+        "resource_type": "dataset",
+        "scheme": "url"
+      },
+      {
+        "identifier": "10.1061/(ASCE)WR.1943-5452.0001601",
+        "relation": "references",
+        "resource_type": "publication",
+        "scheme": "doi"
+      },
+      {
+        "identifier": "10.1061/(ASCE)WR.1943-5452.0000969",
+        "relation": "references",
+        "resource_type": "publication",
+        "scheme": "doi"
+      }
+    ],
+    "references": [
+      "Raza, N. and Moazeni, F., Hardware-in-the-Loop Based Investigations of a Multi-Modal Detection Framework for Cybersecurity and Operational Failures in Smart Water Systems: A Real-Time Validation Framework. In World Environmental and Water Resources Congress 2025 (pp. 871-885).",
+      "Iwakin, O.M. and Moazeni, F., Hardware-in-the-Loop Simulation of Data-Driven Economic Dispatch Problem for Integrated Water\u2013Energy Systems. In World Environmental and Water Resources Congress 2025 (pp. 886-897)."
+    ],
+    "resource_type": {
+      "title": "Dataset",
+      "type": "dataset"
+    },
+    "meeting": {
+      "title": "World Environmental & Water Resources Congress 2026",
+      "acronym": "EWRI 2026",
+      "dates": "26-29 April, 2026",
+      "place": "Mobile, Alabama",
+      "url": "https://www.ewricongress.org/"
+    },
+    "license": {
+      "id": "cc-by-4.0"
+    },
+    "relations": {
+      "version": [
+        {
+          "index": 0,
+          "is_last": true,
+          "parent": {
+            "pid_type": "recid",
+            "pid_value": "17547954"
+          }
+        }
+      ]
+    }
+  },
+  "files": [
+    {
+      "id": "391d03b8-6383-436d-950a-d04d23481691",
+      "key": "WDSEventDB.zip",
+      "size": 2265766,
+      "checksum": "md5:4ac57517151a5958ebc2226954254f8d",
+      "links": {
+        "self": "https://zenodo.org/api/records/17547955/files/WDSEventDB.zip/content"
+      }
+    }
+  ]
+}

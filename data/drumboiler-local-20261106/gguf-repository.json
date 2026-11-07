@@ -1,0 +1,47 @@
+{
+  "_id": "6aedc5304b32aa6771123e10",
+  "id": "AckerHHHH/honeypot-llama3B-drumboiler-GGUF",
+  "private": false,
+  "tags": [
+    "gguf",
+    "endpoints_compatible",
+    "region:us"
+  ],
+  "downloads": 0,
+  "likes": 0,
+  "modelId": "AckerHHHH/honeypot-llama3B-drumboiler-GGUF",
+  "author": "AckerHHHH",
+  "sha": "3e9fb98effd8ef2f450b614350dc1e93650a7a0a",
+  "lastModified": "2026-11-06T12:26:24.000Z",
+  "gated": false,
+  "disabled": false,
+  "config": {},
+  "gguf": {
+    "total": 3212749888,
+    "architecture": "llama",
+    "context_length": 131072,
+    "bos_token": "<|begin_of_text|>",
+    "eos_token": "<|end_of_text|>",
+    "totalFileSize": 2019373600
+  },
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "blobId": "d3c80005d82684ee1eae77e92a430f30d00b5f76",
+      "size": 1580
+    },
+    {
+      "rfilename": "Llama-3.2-3B.Q4_K_M.gguf",
+      "blobId": "975031c6eeeb7bfdf58b5653813cad2d1e0d005e",
+      "size": 2019373600,
+      "lfs": {
+        "sha256": "5e9b06eb6db28fde47ec95e2c5d77e09e05754733ed4192accba1092450d522a",
+        "size": 2019373600,
+        "pointerSize": 135
+      }
+    }
+  ],
+  "spaces": [],
+  "createdAt": "2026-11-06T12:16:48.000Z",
+  "usedStorage": 2019373600
+}

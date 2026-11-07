@@ -1,0 +1,85 @@
+{
+  "_id": "6aecd04559cfa91daa2cf15c",
+  "id": "AckerHHHH/honeypot-llama3B-drumboiler",
+  "private": false,
+  "library_name": "transformers",
+  "tags": [
+    "transformers",
+    "safetensors",
+    "unsloth",
+    "arxiv:1910.09700",
+    "endpoints_compatible",
+    "region:us"
+  ],
+  "downloads": 0,
+  "likes": 1,
+  "modelId": "AckerHHHH/honeypot-llama3B-drumboiler",
+  "author": "AckerHHHH",
+  "sha": "17497bda50d9ed9acf7ad91d2f8156f6f5168b41",
+  "lastModified": "2026-11-05T18:52:14.000Z",
+  "gated": false,
+  "disabled": false,
+  "model-index": null,
+  "config": {
+    "tokenizer_config": {
+      "bos_token": "<|begin_of_text|>",
+      "eos_token": "<|end_of_text|>",
+      "unk_token": null,
+      "pad_token": "<|finetune_right_pad_id|>"
+    }
+  },
+  "cardData": {
+    "library_name": "transformers",
+    "tags": [
+      "unsloth"
+    ]
+  },
+  "transformersInfo": {
+    "auto_model": "AutoModel"
+  },
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "blobId": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+      "size": 1570
+    },
+    {
+      "rfilename": "README.md",
+      "blobId": "b7441640181b06c90effb718230b043e35476812",
+      "size": 5181
+    },
+    {
+      "rfilename": "adapter_config.json",
+      "blobId": "4e1cd001917a6c652376e0c1289c2bc1b3dd7e7c",
+      "size": 1202
+    },
+    {
+      "rfilename": "adapter_model.safetensors",
+      "blobId": "84396e6be91d42124e04d1976f66e0d7ef7001e2",
+      "size": 97307544,
+      "lfs": {
+        "sha256": "3d9cbf7b9daaa6c2072b05abbab4153347cf7190143e7b656526f1526b0ce253",
+        "size": 97307544,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "tokenizer.json",
+      "blobId": "1c1d8d5c9024994f1d3b00f9662b8dd89ca13cf2",
+      "size": 17209920,
+      "lfs": {
+        "sha256": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b",
+        "size": 17209920,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "tokenizer_config.json",
+      "blobId": "5c4f1378db4ef61380c9d709906ace1d7510352b",
+      "size": 50674
+    }
+  ],
+  "spaces": [],
+  "createdAt": "2026-11-05T18:51:49.000Z",
+  "usedStorage": 114517464
+}

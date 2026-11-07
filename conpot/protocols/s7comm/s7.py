@@ -32,7 +32,7 @@ S7_ITEM_OK = 0xFF
 S7_ITEM_ADDRESS_ERROR = 0x05
 S7_ITEM_NOT_AVAILABLE = 0x0A
 S7_AI_DB = 1
-S7_AI_DB_SIZE = 24
+S7_AI_DB_SIZE = 64 if plant.drum_enabled() else 24
 AREA_DB = 0x84
 
 # Request-item word lengths (any-type) → bytes per element
@@ -288,6 +288,8 @@ class S7(object):
 
     @staticmethod
     def _build_db_image(session_context=None, refresh=True):
+        if plant.drum_enabled():
+            return plant.drumboiler_io.db_image(plant.load_permanent_state())
         # One transaction: sensor values and both coils describe the same instant.
         with plant.STATE_LOCK:
             if refresh:

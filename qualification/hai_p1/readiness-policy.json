@@ -1,0 +1,77 @@
+{
+  "version": "hai-p1-readiness-v1",
+  "frozen_utc": "2026-10-30T10:04:25.471328+00:00",
+  "dataset_commit": "2a814cebc9a66b06c9e5cd545e2d72e65d383737",
+  "scope": "full proposed 16 direct controls; no silent removal",
+  "partitions": {
+    "fitting": [
+      1,
+      2
+    ],
+    "development": [
+      3
+    ],
+    "final_hash_only": [
+      4
+    ]
+  },
+  "prior_exposure": "Earlier prefix inspection and manual review disclosed in candidate manifest; extent not independently reconstructed. Recording4 is hash-only in this audit; do not claim globally untouched.",
+  "quality": {
+    "cadence_seconds": 1,
+    "reject_duplicate_timestamps": true,
+    "reject_missing_required_values": true,
+    "boolean_values": [
+      0,
+      1
+    ],
+    "range_handling": "report violations, never clip or decode undocumented encodings"
+  },
+  "commands": {
+    "analog_meaningful_change": {
+      "percent": 5.0,
+      "Hz": 1.0
+    },
+    "boolean_meaningful_change": 1,
+    "count_method": "anchor-based threshold crossings; each new crossing resets anchor, reset at gaps or invalid values; raw changes also reported",
+    "minimum_each_direction": {
+      "fitting": 3,
+      "development": 1
+    },
+    "minimum_dwell_seconds": 60,
+    "dwell_tolerance": {
+      "percent": 1.0,
+      "Hz": 0.1,
+      "Boolean": 0
+    },
+    "minimum_sustained_events_each_direction": {
+      "fitting": 3,
+      "development": 1
+    },
+    "event_context": "180s valid history and 180s valid future; post-event command stays within dwell tolerance for60s"
+  },
+  "held_commands": {
+    "duration_seconds": 180,
+    "history_seconds": 180,
+    "minimum_nonoverlapping_windows": {
+      "fitting": 5,
+      "development": 2
+    },
+    "exact_definition": "all16 commands unchanged at declared serialization precision throughout future; overlapping windows do not add independent evidence",
+    "approximate_diagnostic_only": {
+      "percent": 1.0,
+      "Hz": 0.1,
+      "Boolean": 0
+    }
+  },
+  "rationale": "5 percentage points and1Hz distinguish actuator demand excursions from0.01-unit serialization/jitter.60s dwells expose delayed responses;180s held windows match forecast horizon.3 fit and1 dev event per direction are minimum replicated prerequisites, not causal sufficiency or proof of model quality.",
+  "diagnostics": [
+    "initial state coverage at event starts",
+    "concurrent command changes",
+    "observed sensor changes at2/10/30/60/120/180s",
+    "fixed/changing context",
+    "timestamp-based paired-source comparisons",
+    "representation error and exact local tokenizer size"
+  ],
+  "stop": "Any required control with no switching, failed transition/dwell/held coverage, unresolved invalid values or missing necessary physical drivers prevents approval of full profile. Do not train or change runtime.",
+  "model_claim": "Audit can reject missing evidence; cannot establish Llama learning or autonomous rollout accuracy without a later separately authorized experiment."
+}

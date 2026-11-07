@@ -1,0 +1,19 @@
+[
+  {
+    "file": "udc.zip",
+    "url": "https://zenodo.org/records/23529910/files/Dataset_v2.zip?download=1",
+    "bytes": 35517324,
+    "sha256": "e31b41da2376d885774891606d346b26926d93db8483d9d7ac6bfcc23e24128e"
+  },
+  {
+    "file": "cascaded.zip",
+    "url": "https://data.4tu.nl/file/d4810b78-6cdd-48fe-8950-9bd601e5f47f/3b697e42-01a4-4979-a370-813a456c36f5",
+    "error": "<urlopen error [WinError 10060] A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond>"
+  },
+  {
+    "file": "anomalies.html",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5536820/?report=xml",
+    "bytes": 21473,
+    "sha256": "5ebf0182b5abb7c10419e8b883f09f1de2bf51641f1fa08a068df6a1aa06a619"
+  }
+]

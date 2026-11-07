@@ -1,0 +1,25 @@
+{
+  "installed_in_local_venv": [
+    {
+      "package": "peft",
+      "version": "0.21.2",
+      "wheel_sha256": "106ab6077ff72c54d21577f9af5970e34bac7582cb14209f7b2b511e322a4eae"
+    },
+    {
+      "package": "bitsandbytes",
+      "version": "0.50.2",
+      "wheel_sha256": "c697963c8fda3dcd0d7ebd9b5211ae4067feef7cd06e0350d4e816a434fe683d"
+    },
+    {
+      "package": "accelerate",
+      "version": "1.15.0",
+      "wheel_sha256": "97eacca0b73e45cb867dbf8c5d5d4dc32219544300e0c8992c7334dc2ef33cec"
+    }
+  ],
+  "reuses_host_packages": {
+    "python": "3.12.10",
+    "torch": "2.11.0",
+    "transformers": "4.57.6"
+  },
+  "global_packages_modified": false
+}

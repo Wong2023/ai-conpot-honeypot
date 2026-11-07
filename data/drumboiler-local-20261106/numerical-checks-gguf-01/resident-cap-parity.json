@@ -1,0 +1,10 @@
+{
+  "scope": "Identical first validation input repeated as the rollout seed before/after the native resident-page cap",
+  "input_equal": true,
+  "prompt_equal": true,
+  "prompt_ids_equal": true,
+  "generated_ids_equal": true,
+  "response_equal": true,
+  "before_seconds": 26.077095200002077,
+  "after_seconds": 24.36609509999107
+}

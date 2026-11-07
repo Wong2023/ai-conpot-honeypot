@@ -1,0 +1,20 @@
+{
+  "cascaded_mirror": {
+    "url": "https://drive.google.com/uc?export=download&id=1HnQf_gu0g_UlggoBqy2s34l9YJiFdN01",
+    "provenance": "URL from official nonlinear_benchmarks loader, cascaded_loader.py lines113-116",
+    "sha256": "eb0fa05851e8a7136846c2e3b61fbef87def78d0852c86ab91b02ac5db541b51",
+    "bytes": 7520592
+  },
+  "archive_checks": {
+    "intas.zip": {
+      "expected": "md5:0fe80940a3c9520e665b769f4b8d5ab8",
+      "actual": "md5:0fe80940a3c9520e665b769f4b8d5ab8",
+      "match": true
+    },
+    "udc.zip": {
+      "expected": "md5:3a70e0b3b9d14b4c0520110963c3d33e",
+      "actual": "md5:3a70e0b3b9d14b4c0520110963c3d33e",
+      "match": true
+    }
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "scope": "file integrity, adapter tensor structure/numerics and tokenizer/prompt checks; no inference",
+  "dataset_provenance": "User confirmed corrected v2 on 2026-11-05; no training notebook or manifest uploaded",
+  "adapter_config": {
+    "alora_invocation_tokens": null,
+    "alpha_pattern": {},
+    "arrow_config": null,
+    "auto_mapping": {
+      "base_model_class": "LlamaForCausalLM",
+      "parent_library": "transformers.models.llama.modeling_llama",
+      "unsloth_fixed": true
+    },
+    "base_model_name_or_path": "unsloth/Llama-3.2-3B-unsloth-bnb-4bit",
+    "bias": "none",
+    "corda_config": null,
+    "ensure_weight_tying": false,
+    "eva_config": null,
+    "exclude_modules": null,
+    "fan_in_fan_out": false,
+    "inference_mode": true,
+    "init_lora_weights": true,
+    "layer_replication": null,
+    "layers_pattern": null,
+    "layers_to_transform": null,
+    "loftq_config": {},
+    "lora_alpha": 16,
+    "lora_bias": false,
+    "lora_dropout": 0,
+    "megatron_config": null,
+    "megatron_core": "megatron.core",
+    "modules_to_save": null,
+    "peft_type": "LORA",
+    "peft_version": "0.21.2",
+    "qalora_group_size": 16,
+    "r": 16,
+    "rank_pattern": {},
+    "revision": null,
+    "target_modules": [
+      "v_proj",
+      "up_proj",
+      "down_proj",
+      "o_proj",
+      "k_proj",
+      "gate_proj",
+      "q_proj"
+    ],
+    "target_parameters": null,
+    "task_type": "CAUSAL_LM",
+    "trainable_token_indices": null,
+    "use_dora": false,
+    "use_qalora": false,
+    "use_rslora": false
+  },
+  "base_checked": {
+    "repository": "unsloth/Llama-3.2-3B-unsloth-bnb-4bit",
+    "revision": "406ad803b95ec6ea3e4242fab0e6b08147b025c8",
+    "training_revision_confirmed": false
+  },
+  "versions": {
+    "numpy": "2.4.4",
+    "safetensors": "0.7.0",
+    "tokenizers": "0.22.2",
+    "transformers": "4.57.6"
+  },
+  "tensors": {
+    "count": 392,
+    "parameters": 24313856,
+    "layers": 28,
+    "modules_per_layer": 7,
+    "all_expected_keys_and_shapes": true,
+    "all_finite": true,
+    "all_tensors_nonzero": true,
+    "dtypes": [
+      "float32"
+    ],
+    "interpretation": "Nonzero B matrices are consistent with adaptation; they do not prove training quality or provenance."
+  },
+  "tokenizer": {
+    "sha256": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b",
+    "identical_to_declared_base_current_revision": true,
+    "vocab_size": 128256,
+    "special_tokens": {
+      "bos_token": {
+        "token": "<|begin_of_text|>",
+        "id": 128000
+      },
+      "eos_token": {
+        "token": "<|end_of_text|>",
+        "id": 128001
+      },
+      "pad_token": {
+        "token": "<|finetune_right_pad_id|>",
+        "id": 128004
+      }
+    },
+    "tokenizer_class": "TokenizersBackend",
+    "chat_template_present": false
+  },
+  "active_contract_matches_handoff_bytes": true,
+  "datasets": {
+    "train": {
+      "rows": 8384,
+      "prompt_tokens_including_bos": {
+        "min": 601,
+        "max": 659,
+        "mean": 620.7941316793894
+      },
+      "completion_tokens_including_eos": {
+        "min": 206,
+        "max": 221,
+        "mean": 214.62154103053436
+      },
+      "combined_tokens_including_bos_eos": {
+        "min": 809,
+        "max": 878,
+        "mean": 835.4156727099237
+      },
+      "prompts_exceeding_4096_with_1024_reserved": 0,
+      "completions_exceeding_1024": 0,
+      "combined_exceeding_4096": 0,
+      "bos_counts": [
+        1
+      ],
+      "eos_counts": [
+        1
+      ],
+      "prompt_prefix_mismatches": 0,
+      "prompt_roundtrip_failures": 0,
+      "prompt_contract_and_target_schema_valid": true
+    },
+    "validation": {
+      "rows": 1048,
+      "prompt_tokens_including_bos": {
+        "min": 604,
+        "max": 658,
+        "mean": 621.0410305343512
+      },
+      "completion_tokens_including_eos": {
+        "min": 209,
+        "max": 221,
+        "mean": 214.91507633587787
+      },
+      "combined_tokens_including_bos_eos": {
+        "min": 817,
+        "max": 876,
+        "mean": 835.9561068702291
+      },
+      "prompts_exceeding_4096_with_1024_reserved": 0,
+      "completions_exceeding_1024": 0,
+      "combined_exceeding_4096": 0,
+      "bos_counts": [
+        1
+      ],
+      "eos_counts": [
+        1
+      ],
+      "prompt_prefix_mismatches": 0,
+      "prompt_roundtrip_failures": 0,
+      "prompt_contract_and_target_schema_valid": true
+    }
+  },
+  "local_autotokenizer": {
+    "loaded": false,
+    "error_type": "ValueError",
+    "message": "Tokenizer class TokenizersBackend does not exist or is not currently imported."
+  },
+  "explicit_fast_tokenizer": {
+    "loaded": true,
+    "sample_ids_match": true
+  },
+  "inference": {
+    "performed": false,
+    "reason": "Base weights absent; only about 2.35GB RAM available and no CUDA in installed torch. Exact training base revision and training pipeline not supplied."
+  },
+  "missing_training_evidence": [
+    "exact base revision",
+    "training notebook/config and software versions",
+    "training dataset manifest/hashes",
+    "training logs and validation predictions",
+    "actual training prompt/completion masking and BOS/EOS/truncation settings"
+  ],
+  "status": "artifact integrity and structural checks passed; numerical model behavior not evaluated"
+}

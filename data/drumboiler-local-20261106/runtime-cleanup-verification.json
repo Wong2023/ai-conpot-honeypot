@@ -1,0 +1,18 @@
+{
+  "verified": true,
+  "runtime_processes_closed": true,
+  "targets": [
+    {
+      "identity_file": "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\numerical-checks-gguf-01\\server-process.json",
+      "pid": 13856,
+      "same_process_still_running": false
+    },
+    {
+      "identity_file": "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\data\\drumboiler-local-20261106\\manual-gguf-tests\\20261106T153718241104Z\\server-process.json",
+      "pid": 31700,
+      "same_process_still_running": false
+    }
+  ],
+  "system_available_ram_bytes": 4883378176,
+  "read_only": true
+}

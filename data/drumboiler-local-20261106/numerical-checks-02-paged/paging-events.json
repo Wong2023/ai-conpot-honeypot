@@ -1,0 +1,50 @@
+[
+  {
+    "time": 1793971554.6885405,
+    "available_bytes_before": 991379456,
+    "applied": {
+      "pid": 19556,
+      "minimum_bytes": 16777216,
+      "maximum_bytes": 939524096,
+      "flags": 6,
+      "hard_maximum": true,
+      "scope": "Current model process only"
+    }
+  },
+  {
+    "time": 1793971556.763264,
+    "available_bytes_before": 830672896,
+    "applied": {
+      "pid": 19556,
+      "minimum_bytes": 16777216,
+      "maximum_bytes": 805306368,
+      "flags": 6,
+      "hard_maximum": true,
+      "scope": "Current model process only"
+    }
+  },
+  {
+    "time": 1793971558.8561935,
+    "available_bytes_before": 979787776,
+    "applied": {
+      "pid": 19556,
+      "minimum_bytes": 16777216,
+      "maximum_bytes": 671088640,
+      "flags": 6,
+      "hard_maximum": true,
+      "scope": "Current model process only"
+    }
+  },
+  {
+    "time": 1793974447.7148697,
+    "available_bytes_before": 912650240,
+    "applied": {
+      "pid": 19556,
+      "minimum_bytes": 16777216,
+      "maximum_bytes": 536870912,
+      "flags": 6,
+      "hard_maximum": true,
+      "scope": "Current model process only"
+    }
+  }
+]

@@ -1,0 +1,157 @@
+{
+  "model": "gpt-4.1",
+  "max_attempts": 80,
+  "deadline_seconds": 1800,
+  "provider_retries": 0,
+  "output_tokens": 1024,
+  "input_token_cap": 3072,
+  "sensor_screening_tolerances": {
+    "temperature_C": 0.25,
+    "pressure_bar": 0.5,
+    "water_volume_m3": 0.25,
+    "steam_flow_kg_s": 1.0
+  },
+  "control_screening_tolerances": {
+    "feedwater_kg_s": 0.05,
+    "heat_MW": 0.05,
+    "steam_valve_fraction": 0.0001
+  },
+  "memory_error_tolerance": 0.001,
+  "maximum_preflight_estimated_tokens": 1723,
+  "conditions": [
+    "canonical",
+    "reference_informed"
+  ],
+  "reference_context": "Reference specification for this experiment (not a learned model):\nUse three independent sampled PI controllers, ordered feedwater, heat, valve.\nTheir feedback/setpoint keys are respectively water_volume_m3, pressure_bar,\nsteam_flow_kg_s. Kp=[10,2,0.0015], Ki=[0.08333333333333333,0.005,0.00002].\nBounds are [0,400], [200,440], [0.5,1]. Compute each new error from setpoint minus\nREPORTED feedback. First update integral using the PREVIOUS error times Ki times\n(start_seconds minus memory.last_decision_seconds), only when previous_auto was\ntrue and the previous command was not saturated outward: upper limit with\npositive previous error, or lower limit with negative previous error. If MANUAL,\ncopy manual_commands exactly and set integral=command-Kp*new_error. If AUTO after\nMANUAL, set integral=prior_command-Kp*new_error for bumpless transfer. AUTO command\nis clipped integral+Kp*new_error. Output previous_error=new_error,\nprevious_auto=current AUTO flags, last_decision_seconds=start_seconds. Output\nmemory is after this starting decision, not integrated to the interval end.\n\nPhysical reference: MSL 4.0.0 equilibrium drum boiler, saturated water/steam with\ndrum temperature equal to saturation temperature at its absolute pressure.\nVolume=100m3; drum steel mass=300000kg; steel cp=500J/(kg.K), at drum temperature.\nFeedwater enthalpy=500000J/kg, ideal commanded mass flow. Heat input=heat_MW*1e6 W.\nSteam exits to a fixed 0.5bar sink through a linear valve: steam_flow_kg_s =\n2*steam_valve_fraction*(pressure_bar-0.5), evaluated with END pressure and the\ncommand applied at the START. Mass balance is feed minus steam outflow. Energy\nbalance is heat plus feed enthalpy flow minus outgoing steam enthalpy flow.\nUse saturated liquid/vapor properties to couple pressure, liquid volume and\ntemperature. Overrides never replace actual state. At zero duration, preserve\ntemperature, pressure and volume exactly; steam flow may jump with the valve.\nThese facts specify the teacher but do not supply any target for this request.\n",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "commands": {
+        "type": "object",
+        "properties": {
+          "feedwater_kg_s": {
+            "type": "number"
+          },
+          "heat_MW": {
+            "type": "number"
+          },
+          "steam_valve_fraction": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "feedwater_kg_s",
+          "heat_MW",
+          "steam_valve_fraction"
+        ],
+        "additionalProperties": false
+      },
+      "actual": {
+        "type": "object",
+        "properties": {
+          "temperature_C": {
+            "type": "number"
+          },
+          "pressure_bar": {
+            "type": "number"
+          },
+          "water_volume_m3": {
+            "type": "number"
+          },
+          "steam_flow_kg_s": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "temperature_C",
+          "pressure_bar",
+          "water_volume_m3",
+          "steam_flow_kg_s"
+        ],
+        "additionalProperties": false
+      },
+      "controller_memory": {
+        "type": "object",
+        "properties": {
+          "integral": {
+            "type": "object",
+            "properties": {
+              "feedwater_kg_s": {
+                "type": "number"
+              },
+              "heat_MW": {
+                "type": "number"
+              },
+              "steam_valve_fraction": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "feedwater_kg_s",
+              "heat_MW",
+              "steam_valve_fraction"
+            ],
+            "additionalProperties": false
+          },
+          "previous_error": {
+            "type": "object",
+            "properties": {
+              "feedwater_kg_s": {
+                "type": "number"
+              },
+              "heat_MW": {
+                "type": "number"
+              },
+              "steam_valve_fraction": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "feedwater_kg_s",
+              "heat_MW",
+              "steam_valve_fraction"
+            ],
+            "additionalProperties": false
+          },
+          "previous_auto": {
+            "type": "object",
+            "properties": {
+              "feedwater_kg_s": {
+                "type": "boolean"
+              },
+              "heat_MW": {
+                "type": "boolean"
+              },
+              "steam_valve_fraction": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "feedwater_kg_s",
+              "heat_MW",
+              "steam_valve_fraction"
+            ],
+            "additionalProperties": false
+          },
+          "last_decision_seconds": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "integral",
+          "previous_error",
+          "previous_auto",
+          "last_decision_seconds"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "commands",
+      "actual",
+      "controller_memory"
+    ],
+    "additionalProperties": false
+  },
+  "interpretation": "Exploratory numerical/behavioral screening, not physical safety or production qualification; GPT-4.1 is not fine-tuned on this dataset."
+}

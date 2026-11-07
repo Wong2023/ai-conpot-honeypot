@@ -1,0 +1,6 @@
+{
+  "same_raw_response_as_setup_smoke": true,
+  "same_prompt_tokens": true,
+  "same_generated_tokens": true,
+  "scope": "One previously observed ordinary AUTO case; repeatability, not additional unseen validation evidence."
+}

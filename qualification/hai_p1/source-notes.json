@@ -1,0 +1,28 @@
+{
+  "created_utc": "2026-10-30T10:08:20.155925+00:00",
+  "source_commit": "2a814cebc9a66b06c9e5cd545e2d72e65d383737",
+  "license_evidence": [
+    {
+      "path": "README.md",
+      "lines": "407-408",
+      "statement": "Explicit License section identifies CC BY-SA4.0"
+    },
+    {
+      "path": "README.md",
+      "lines": "532-546",
+      "statement": "Embedded machine-readable metadata links CC BY4.0"
+    }
+  ],
+  "license_conclusion": "Conflicting source declarations preserved; do not resolve by silently selecting a license. No dedicated LICENSE file in pinned tree.",
+  "documentation_issues": [
+    {
+      "topic": "temperature_alias",
+      "evidence": "Manual printed p23 maps DM-TIT02 to P1_TIT03; printedp13 names P1_TIT02 heating tank and P1_TIT03 main tank. Resolve by timestamp comparisons, not row positions."
+    },
+    {
+      "topic": "cooling_units",
+      "evidence": "P1_PP04 documentedpercent; DM-PP04-AO documentedHz. No verified conversion."
+    }
+  ],
+  "interpretation": "HAI-derived low-pressure water/heat-transfer plant; instrumentation limits do not establish observed operating coverage."
+}

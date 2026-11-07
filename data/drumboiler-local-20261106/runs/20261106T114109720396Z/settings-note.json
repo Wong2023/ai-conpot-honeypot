@@ -1,0 +1,4 @@
+{
+  "runner_sha256": "dd508e1137e6a06e103fea70f9bbe6e434dc018e93aab50a4c57ae7af16a67c2",
+  "note": "Preliminary smoke: Transformers inherited base generation defaults despite supplied GenerationConfig. Sampling was enabled (temperature 0.6, top_p 0.9). Retained as observed, not counted as a deterministic validation run."
+}

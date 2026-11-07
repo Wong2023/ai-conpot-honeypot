@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "status": "qualification_failed_migration_held",
+  "branch": "codex/conpot-1-migration",
+  "qualification_run": "data/subnet-two-tank/runs/run-20261029-01",
+  "software_tests": {
+    "passed": 49,
+    "failed": 0
+  },
+  "seeds": [
+    {
+      "seed": 0,
+      "updates": 2000,
+      "best_update": 1000,
+      "elapsed_seconds": 239.57800000000861,
+      "validation_score": 0.7958415190899035,
+      "stop_reason": "early_stop"
+    },
+    {
+      "seed": 1,
+      "updates": 1200,
+      "best_update": 200,
+      "elapsed_seconds": 206.0779999999795,
+      "validation_score": 0.8331160483317247,
+      "stop_reason": "early_stop"
+    },
+    {
+      "seed": 2,
+      "updates": 2400,
+      "best_update": 1400,
+      "elapsed_seconds": 243.67199999999139,
+      "validation_score": 0.8680953033429859,
+      "stop_reason": "early_stop"
+    }
+  ],
+  "selected_seed": 0,
+  "accuracy_passed": false,
+  "metrics": {
+    "full": {
+      "nrmse": [
+        0.8303302529942436,
+        1.1660112607389976
+      ],
+      "rmse": [
+        1.3248580157938599,
+        2.1065432773204757
+      ]
+    },
+    "rolling_300": {
+      "origins": 27,
+      "persistence_rmse": [
+        0.9095209844867537,
+        0.7936106951641236
+      ],
+      "pooled_steps_per_tank": 8100,
+      "ratio": [
+        1.364621255682899,
+        2.740662716321443
+      ],
+      "rmse": [
+        1.2411516679202603,
+        2.1750192435102558
+      ]
+    },
+    "rolling_600": {
+      "origins": 24,
+      "persistence_rmse": [
+        1.3700365173618783,
+        1.2306311066907465
+      ],
+      "pooled_steps_per_tank": 14400,
+      "ratio": [
+        1.0013262533362328,
+        1.7569982518856402
+      ],
+      "rmse": [
+        1.3718535328637902,
+        2.1622167031717323
+      ]
+    }
+  },
+  "gates": {
+    "full_nrmse": [
+      false,
+      false
+    ],
+    "rolling_300": [
+      false,
+      false
+    ],
+    "rolling_600": [
+      false,
+      false
+    ]
+  },
+  "independent_audit": {
+    "integrity_passed": true,
+    "passed": false,
+    "issues": [],
+    "sha256": "cd0c385ec332bf15a021c003350471fad530f46463caab11275ba7b8519ad29b"
+  },
+  "stability": {
+    "passed": false,
+    "reason": "accuracy_gate_failed",
+    "skipped": true
+  },
+  "export_refused": true,
+  "runtime_integrated": false,
+  "migration_resumed": false,
+  "docker_started": false,
+  "normal_deployment_modified": false,
+  "prior_stock_original_hold_retained": true,
+  "resources": {
+    "sampling_seconds": 10,
+    "corrected_worker_tree_samples": 75,
+    "peak_sampled_total_rss_mib": 323.7421875,
+    "minimum_sampled_available_ram_mib": 303.28515625,
+    "maximum_sampled_total_cpu_percent": 198.4,
+    "monitor_limitations": [
+      "First launcher-only samples are retained but excluded.",
+      "Worker-tree sampling began after training had started; peaks between samples or before corrected monitoring may be missed.",
+      "Docker and monitoring containers were not running; these are offline training resources, not runtime performance qualification."
+    ]
+  },
+  "limitations": [
+    "This frozen configuration failed; this does not prove that SUBNET or InTaSet are unsuitable in general.",
+    "Official test data were used once after validation-only selection; preserve that use history in future experiments.",
+    "Engineering units remain unverified.",
+    "Runtime latency, real protocol behavior and a live soak were not evaluated because accuracy failed."
+  ]
+}

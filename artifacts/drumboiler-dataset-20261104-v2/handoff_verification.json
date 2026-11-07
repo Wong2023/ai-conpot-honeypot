@@ -1,0 +1,49 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "status": "passed",
+      "rows": {
+        "train": 8384
+      },
+      "episodes": {
+        "train": 64
+      }
+    },
+    {
+      "status": "passed",
+      "rows": {
+        "validation": 1048
+      },
+      "episodes": {
+        "validation": 8
+      }
+    },
+    {
+      "status": "passed",
+      "rows": {
+        "test": 1048
+      },
+      "episodes": {
+        "test": 8
+      }
+    }
+  ],
+  "independent_controller_rows": 10480,
+  "adjacent_sequence_pairs": 10400,
+  "dataset_revision": 2,
+  "runtime_export_ast_match": true,
+  "scorer_truth_and_missing_checks": "passed",
+  "archives": [
+    {
+      "file": "drumboiler-training-handoff-v2.zip",
+      "bytes": 4266007,
+      "sha256": "e3ab5004085f3b61204293a9a9a26556528cb1e8120818e5563e549726cf39fc"
+    },
+    {
+      "file": "drumboiler-heldout-test-v2.zip",
+      "bytes": 481449,
+      "sha256": "34a309a7441dcb5252c88d6e8713dd124e03d19583405b05147acefe698d85d5"
+    }
+  ]
+}

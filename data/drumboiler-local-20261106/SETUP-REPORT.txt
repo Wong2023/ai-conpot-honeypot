@@ -1,0 +1,49 @@
+Local drum boiler model setup completed - 6 November 2026
+
+The base model is downloaded and can run with the supplied adapter entirely
+on this PC's CPU. All eight base files match their published Git/LFS hashes,
+2,372,076,451 bytes total. Base model.safetensors is 2,354,805,477 bytes.
+The exact training base revision is unrecorded; this setup pins the checked
+published revision 406ad803b95ec6ea3e4242fab0e6b08147b025c8.
+
+The local venv adds PEFT 0.21.2, bitsandbytes 0.50.2 and Accelerate 1.15.0,
+reusing host Python 3.12.10, torch 2.11.0 and Transformers 4.57.6.
+Global packages were not changed. All 392 loaded LoRA tensors exactly match
+the original adapter file. The original base and adapter files are preserved.
+
+Completed inference smoke:
+  Run: 20261106T114732499612Z
+  Input: v2 validation episode-116, step 0, ordinary AUTO
+  Raw prompt: 607 tokens, exactly one BOS, no chat wrapper or truncation
+  Output: 213 tokens, ended normally with EOS, valid output schema
+  Generation: 245.198 seconds (about 4 minutes)
+  Throughput: 0.869 generated tokens/second including prompt processing
+  Peak process RSS: 4.903 GiB
+  Minimum system available RAM: 0.535 GiB
+  Decode: greedy, seed 0, model-specific sampling defaults disabled
+  CPU: 8 PyTorch threads; exposed capability AVX2
+  Storage: original NF4/double-quantized weights and selective unquantized modules
+  Runtime: float32 nonquantized parameters and NF4 arithmetic; no merge/GGUF
+
+The reply is not numerically qualified. Heat command error is
+13.834791 MW, temperature error
+0.374372 C, and previous heat
+error memory differs by 7.023402 bar.
+It fails the existing drum experiment numerical screen (smoke-audit.json).
+One case is insufficient to characterize validation accuracy. The measured
+245-second generation is much slower than the intended 15-second interval.
+No MANUAL/spoof/generated-history rollout or final heldout evaluation was run.
+
+Setup attempts are retained, including tokenizer token_type_ids rejection,
+a logging attribute error, a slow BF16 run interrupted by this setup, and a
+PEFT automatic disk-offload request fixed by explicit CPU placement.
+The slow BF16 run produced no completed reply and had inherited sampling
+settings; settings-note.json and interrupted.json identify it separately.
+A small arithmetic diagnostic measured 0.0205 s float32 versus 0.7101 s BF16;
+this explains the runtime choice but is not a full-model benchmark.
+
+test-model.ps1 is the reusable launcher; README.txt contains commands/options.
+The default now checks for at least 5 GiB available RAM; 6 GiB is preferable.
+Only this setup's slow test process was terminated. No other applications or
+services were stopped. No Conpot/.env changes, training, model conversion,
+commit, push, merge or deployment. Final model process exited after the test.

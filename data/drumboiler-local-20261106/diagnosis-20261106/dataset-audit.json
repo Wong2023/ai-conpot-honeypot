@@ -1,0 +1,776 @@
+{
+  "bundle_verification": {
+    "status": "passed",
+    "rows": {
+      "train": 8384,
+      "validation": 1048
+    },
+    "episodes": {
+      "train": 64,
+      "validation": 8
+    }
+  },
+  "scope": "train and validation only; final heldout not opened",
+  "splits": {
+    "train": {
+      "rows": 8384,
+      "csv_sha256": "b0966704243eda21e9349b76602f25fd7210fe5fa4ff3221406e25a3e99235b6",
+      "jsonl_sha256": "120d2580ae36cc22e35c239b78f2d369f907d720d533ae67789afaa728d7a4f1",
+      "max_independent_command_difference": 2.2737367544323206e-13,
+      "max_independent_memory_difference": 1.7053025658242404e-13,
+      "max_reference_valve_residual": 1.4210854715202004e-13,
+      "max_reported_vs_override_or_actual_difference": 5.684341886080802e-14,
+      "all_targets_complete": true,
+      "prompt_and_prefix_parity": true,
+      "full_tokens": {
+        "n": 8384,
+        "min": 809,
+        "median": 835.0,
+        "mean": 835.4156727099237,
+        "max": 878
+      },
+      "prompt_tokens": {
+        "n": 8384,
+        "min": 601,
+        "median": 621.0,
+        "mean": 620.7941316793894,
+        "max": 659
+      },
+      "completion_tokens_including_eos": {
+        "n": 8384,
+        "min": 206,
+        "median": 215.0,
+        "mean": 214.62154103053436,
+        "max": 221
+      },
+      "previous_error_key_token_position": {
+        "n": 8384,
+        "min": 766,
+        "median": 791.0,
+        "mean": 791.5714456106871,
+        "max": 834
+      },
+      "would_truncate_full_sequence": {
+        "512": 8384,
+        "768": 8384,
+        "1024": 0,
+        "2048": 0,
+        "4096": 0
+      },
+      "would_have_no_completion_at_512": 8384,
+      "durations": {
+        "15.0": 6976,
+        "10.0": 704,
+        "5.0": 704
+      },
+      "modes": {
+        "AUTO/AUTO/AUTO": 7488,
+        "AUTO/MANUAL/AUTO": 115,
+        "MANUAL/MANUAL/MANUAL": 576,
+        "AUTO/AUTO/MANUAL": 105,
+        "MANUAL/AUTO/AUTO": 100
+      },
+      "overrides": {
+        "none": 7552,
+        "temperature_C": 158,
+        "pressure_bar,water_volume_m3": 192,
+        "steam_flow_kg_s": 226,
+        "water_volume_m3": 222,
+        "pressure_bar": 34
+      },
+      "copy_shortcuts": {
+        "feedwater_kg_s": {
+          "old_error_within_0.001": 359,
+          "same_error_sign": 7711,
+          "same_mode_as_previous": 8216,
+          "prior_command_within_limit": 1046,
+          "auto_rows": 7708
+        },
+        "heat_MW": {
+          "old_error_within_0.001": 172,
+          "same_error_sign": 8114,
+          "same_mode_as_previous": 8210,
+          "prior_command_within_limit": 1124,
+          "auto_rows": 7693
+        },
+        "steam_valve_fraction": {
+          "old_error_within_0.001": 164,
+          "same_error_sign": 7931,
+          "same_mode_as_previous": 8214,
+          "prior_command_within_limit": 1192,
+          "auto_rows": 7703
+        }
+      },
+      "unchanged_actual_within_sensor_limits": {
+        "temperature_C": 5291,
+        "pressure_bar": 6447,
+        "water_volume_m3": 6427,
+        "steam_flow_kg_s": 6760,
+        "all_four": 4396
+      }
+    },
+    "validation": {
+      "rows": 1048,
+      "csv_sha256": "fef904821eefcc2f0ce89d83784b394dd9b02abe73f64b0a59d121b0aa33b370",
+      "jsonl_sha256": "8cfa3834da25dc0dda56728f04a2d938938a09327122eb94e39b9fc08ce7f934",
+      "max_independent_command_difference": 1.7053025658242404e-13,
+      "max_independent_memory_difference": 1.7053025658242404e-13,
+      "max_reference_valve_residual": 1.4210854715202004e-13,
+      "max_reported_vs_override_or_actual_difference": 5.684341886080802e-14,
+      "all_targets_complete": true,
+      "prompt_and_prefix_parity": true,
+      "full_tokens": {
+        "n": 1048,
+        "min": 817,
+        "median": 835.5,
+        "mean": 835.9561068702291,
+        "max": 876
+      },
+      "prompt_tokens": {
+        "n": 1048,
+        "min": 604,
+        "median": 621.0,
+        "mean": 621.0410305343512,
+        "max": 658
+      },
+      "completion_tokens_including_eos": {
+        "n": 1048,
+        "min": 209,
+        "median": 215.0,
+        "mean": 214.91507633587787,
+        "max": 221
+      },
+      "previous_error_key_token_position": {
+        "n": 1048,
+        "min": 774,
+        "median": 792.0,
+        "mean": 791.9551526717557,
+        "max": 833
+      },
+      "would_truncate_full_sequence": {
+        "512": 1048,
+        "768": 1048,
+        "1024": 0,
+        "2048": 0,
+        "4096": 0
+      },
+      "would_have_no_completion_at_512": 1048,
+      "durations": {
+        "15.0": 872,
+        "10.0": 88,
+        "5.0": 88
+      },
+      "modes": {
+        "AUTO/AUTO/AUTO": 936,
+        "AUTO/AUTO/MANUAL": 15,
+        "MANUAL/MANUAL/MANUAL": 72,
+        "MANUAL/AUTO/AUTO": 15,
+        "AUTO/MANUAL/AUTO": 10
+      },
+      "overrides": {
+        "none": 944,
+        "temperature_C": 22,
+        "pressure_bar,water_volume_m3": 24,
+        "steam_flow_kg_s": 28,
+        "water_volume_m3": 26,
+        "pressure_bar": 4
+      },
+      "copy_shortcuts": {
+        "feedwater_kg_s": {
+          "old_error_within_0.001": 49,
+          "same_error_sign": 966,
+          "same_mode_as_previous": 1026,
+          "prior_command_within_limit": 153,
+          "auto_rows": 961
+        },
+        "heat_MW": {
+          "old_error_within_0.001": 21,
+          "same_error_sign": 996,
+          "same_mode_as_previous": 1028,
+          "prior_command_within_limit": 147,
+          "auto_rows": 966
+        },
+        "steam_valve_fraction": {
+          "old_error_within_0.001": 22,
+          "same_error_sign": 978,
+          "same_mode_as_previous": 1026,
+          "prior_command_within_limit": 147,
+          "auto_rows": 961
+        }
+      },
+      "unchanged_actual_within_sensor_limits": {
+        "temperature_C": 676,
+        "pressure_bar": 823,
+        "water_volume_m3": 769,
+        "steam_flow_kg_s": 866,
+        "all_four": 546
+      }
+    }
+  },
+  "probes": [
+    {
+      "name": "train_start_auto",
+      "episode_id": "episode-100",
+      "step": 0,
+      "input": {
+        "actual_start": {
+          "pressure_bar": 91.29387670032672,
+          "steam_flow_kg_s": 157.5883648539911,
+          "temperature_C": 304.3727841384371,
+          "water_volume_m3": 68.44346321283399
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 157.9176567787166,
+            "heat_MW": 357.6695668761595,
+            "steam_valve_fraction": 0.8708832820952646
+          },
+          "last_decision_seconds": -15.0,
+          "previous_auto": {
+            "feedwater_kg_s": true,
+            "heat_MW": true,
+            "steam_valve_fraction": true
+          },
+          "previous_error": {
+            "feedwater_kg_s": -0.01641763416041897,
+            "heat_MW": -2.144908985265559,
+            "steam_valve_fraction": -2.031612101265267
+          }
+        },
+        "elapsed_seconds": 15.0,
+        "manual_commands": {
+          "feedwater_kg_s": 160.5,
+          "heat_MW": 360.0,
+          "steam_valve_fraction": 0.9
+        },
+        "modes": {
+          "feedwater_kg_s": "AUTO",
+          "heat_MW": "AUTO",
+          "steam_valve_fraction": "AUTO"
+        },
+        "overrides": {},
+        "prior_commands": {
+          "feedwater_kg_s": 157.7534804371124,
+          "heat_MW": 353.3797489056284,
+          "steam_valve_fraction": 0.8678358639433666
+        },
+        "profile": "drumboiler-joint-v1",
+        "reported_start": {
+          "pressure_bar": 91.29387670032672,
+          "steam_flow_kg_s": 157.5883648539911,
+          "temperature_C": 304.3727841384371,
+          "water_volume_m3": 68.44346321283399
+        },
+        "setpoints": {
+          "pressure_bar": 95.15652294801738,
+          "steam_flow_kg_s": 155.63768333555646,
+          "water_volume_m3": 68.42217601366336
+        },
+        "start_seconds": 0.0
+      },
+      "target": {
+        "actual": {
+          "pressure_bar": 91.80516358422877,
+          "steam_flow_kg_s": 158.3866611783847,
+          "temperature_C": 304.7751248266914,
+          "water_volume_m3": 68.51146744268097
+        },
+        "commands": {
+          "feedwater_kg_s": 157.6842627443098,
+          "heat_MW": 365.2339911976459,
+          "steam_valve_fraction": 0.867347776187233
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 157.8971347360161,
+            "heat_MW": 357.5086987022646,
+            "steam_valve_fraction": 0.870273798464885
+          },
+          "last_decision_seconds": 0.0,
+          "previous_auto": {
+            "feedwater_kg_s": true,
+            "heat_MW": true,
+            "steam_valve_fraction": true
+          },
+          "previous_error": {
+            "feedwater_kg_s": -0.02128719917062938,
+            "heat_MW": 3.862646247690662,
+            "steam_valve_fraction": -1.950681518434607
+          }
+        }
+      },
+      "source": "train.csv"
+    },
+    {
+      "name": "train_short_manual",
+      "episode_id": "episode-100",
+      "step": 7,
+      "input": {
+        "actual_start": {
+          "pressure_bar": 93.95465106344137,
+          "steam_flow_kg_s": 160.2446751960646,
+          "temperature_C": 306.447950551633,
+          "water_volume_m3": 68.4466250973746
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 157.1860120718397,
+            "heat_MW": 358.7290765762511,
+            "steam_valve_fraction": 0.8642388576767117
+          },
+          "last_decision_seconds": 90.0,
+          "previous_auto": {
+            "feedwater_kg_s": true,
+            "heat_MW": true,
+            "steam_valve_fraction": true
+          },
+          "previous_error": {
+            "feedwater_kg_s": -0.05048072418168204,
+            "heat_MW": 1.385288093559268,
+            "steam_valve_fraction": -4.599758808324566
+          }
+        },
+        "elapsed_seconds": 4.999999902958734,
+        "manual_commands": {
+          "feedwater_kg_s": 160.5,
+          "heat_MW": 365.2548631598301,
+          "steam_valve_fraction": 0.9
+        },
+        "modes": {
+          "feedwater_kg_s": "AUTO",
+          "heat_MW": "MANUAL",
+          "steam_valve_fraction": "AUTO"
+        },
+        "overrides": {},
+        "prior_commands": {
+          "feedwater_kg_s": 156.6812048300229,
+          "heat_MW": 361.4996527633696,
+          "steam_valve_fraction": 0.8573392194642249
+        },
+        "profile": "drumboiler-joint-v1",
+        "reported_start": {
+          "pressure_bar": 93.95465106344137,
+          "steam_flow_kg_s": 160.2446751960646,
+          "temperature_C": 306.447950551633,
+          "water_volume_m3": 68.4466250973746
+        },
+        "setpoints": {
+          "pressure_bar": 95.15652294801738,
+          "steam_flow_kg_s": 155.63768333555646,
+          "water_volume_m3": 68.42217601366336
+        },
+        "start_seconds": 100.00000009704127
+      },
+      "target": {
+        "actual": {
+          "pressure_bar": 94.09868287258931,
+          "steam_flow_kg_s": 160.3173998731904,
+          "temperature_C": 306.5589841468062,
+          "water_volume_m3": 68.44205118241148
+        },
+        "commands": {
+          "feedwater_kg_s": 156.8994539641676,
+          "heat_MW": 365.2548631598301,
+          "steam_valve_fraction": 0.8564084181153573
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 157.1439448012801,
+            "heat_MW": 362.8511193906781,
+            "steam_valve_fraction": 0.8633189059061195
+          },
+          "last_decision_seconds": 100.00000009704127,
+          "previous_auto": {
+            "feedwater_kg_s": true,
+            "heat_MW": false,
+            "steam_valve_fraction": true
+          },
+          "previous_error": {
+            "feedwater_kg_s": -0.02444908371124654,
+            "heat_MW": 1.201871884576008,
+            "steam_valve_fraction": -4.606991860508145
+          }
+        }
+      },
+      "source": "train.csv"
+    },
+    {
+      "name": "train_all_manual",
+      "episode_id": "episode-100",
+      "step": 36,
+      "input": {
+        "actual_start": {
+          "pressure_bar": 98.15782499947551,
+          "steam_flow_kg_s": 159.3831087070286,
+          "temperature_C": 309.6355665688521,
+          "water_volume_m3": 68.51445801968009
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 160.1676618956698,
+            "heat_MW": 362.6259952359648,
+            "steam_valve_fraction": 0.8218985588545666
+          },
+          "last_decision_seconds": 495.0000000000018,
+          "previous_auto": {
+            "feedwater_kg_s": true,
+            "heat_MW": true,
+            "steam_valve_fraction": true
+          },
+          "previous_error": {
+            "feedwater_kg_s": -0.08949904727251123,
+            "heat_MW": -2.977329813921955,
+            "steam_valve_fraction": -3.913468783678724
+          }
+        },
+        "elapsed_seconds": 9.999999898909664,
+        "manual_commands": {
+          "feedwater_kg_s": 175.4476397839609,
+          "heat_MW": 365.2548631598301,
+          "steam_valve_fraction": 0.8861146089439143
+        },
+        "modes": {
+          "feedwater_kg_s": "MANUAL",
+          "heat_MW": "MANUAL",
+          "steam_valve_fraction": "MANUAL"
+        },
+        "overrides": {},
+        "prior_commands": {
+          "feedwater_kg_s": 159.2726714229447,
+          "heat_MW": 356.6713356081209,
+          "steam_valve_fraction": 0.8160283556790485
+        },
+        "profile": "drumboiler-joint-v1",
+        "reported_start": {
+          "pressure_bar": 98.15782499947551,
+          "steam_flow_kg_s": 159.3831087070286,
+          "temperature_C": 309.6355665688521,
+          "water_volume_m3": 68.51445801968009
+        },
+        "setpoints": {
+          "pressure_bar": 95.15652294801738,
+          "steam_flow_kg_s": 155.63768333555646,
+          "water_volume_m3": 68.42217601366336
+        },
+        "start_seconds": 500.00000010109034
+      },
+      "target": {
+        "actual": {
+          "pressure_bar": 97.49092638158868,
+          "steam_flow_kg_s": 171.8901536034589,
+          "temperature_C": 309.1369260502701,
+          "water_volume_m3": 68.4638815619877
+        },
+        "commands": {
+          "feedwater_kg_s": 175.4476397839609,
+          "heat_MW": 365.2548631598301,
+          "steam_valve_fraction": 0.8861146089439143
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 176.3704598441282,
+            "heat_MW": 371.2574672627463,
+            "steam_valve_fraction": 0.8917327470011224
+          },
+          "last_decision_seconds": 500.00000010109034,
+          "previous_auto": {
+            "feedwater_kg_s": false,
+            "heat_MW": false,
+            "steam_valve_fraction": false
+          },
+          "previous_error": {
+            "feedwater_kg_s": -0.09228200601673109,
+            "heat_MW": -3.001302051458126,
+            "steam_valve_fraction": -3.745425371472066
+          }
+        }
+      },
+      "source": "train.csv"
+    },
+    {
+      "name": "train_flow_spoof",
+      "episode_id": "episode-100",
+      "step": 74,
+      "input": {
+        "actual_start": {
+          "pressure_bar": 95.04554842981884,
+          "steam_flow_kg_s": 163.0367874811305,
+          "temperature_C": 307.2856753541092,
+          "water_volume_m3": 67.26473888679362
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 161.1397226915453,
+            "heat_MW": 363.3561987766797,
+            "steam_valve_fraction": 0.86282075370903
+          },
+          "last_decision_seconds": 990.0000000000036,
+          "previous_auto": {
+            "feedwater_kg_s": true,
+            "heat_MW": true,
+            "steam_valve_fraction": true
+          },
+          "previous_error": {
+            "feedwater_kg_s": 0.4635873969308051,
+            "heat_MW": 0.01588190638437936,
+            "steam_valve_fraction": -0.4052199632101861
+          }
+        },
+        "elapsed_seconds": 4.999999893900167,
+        "manual_commands": {
+          "feedwater_kg_s": 175.4476397839609,
+          "heat_MW": 365.2548631598301,
+          "steam_valve_fraction": 0.8861146089439143
+        },
+        "modes": {
+          "feedwater_kg_s": "AUTO",
+          "heat_MW": "AUTO",
+          "steam_valve_fraction": "AUTO"
+        },
+        "overrides": {
+          "steam_flow_kg_s": 178.03236843884866
+        },
+        "prior_commands": {
+          "feedwater_kg_s": 165.7755966608534,
+          "heat_MW": 363.3879625894485,
+          "steam_valve_fraction": 0.8622129237642148
+        },
+        "profile": "drumboiler-joint-v1",
+        "reported_start": {
+          "pressure_bar": 95.04554842981884,
+          "steam_flow_kg_s": 178.0323684388487,
+          "temperature_C": 307.2856753541092,
+          "water_volume_m3": 67.26473888679362
+        },
+        "setpoints": {
+          "pressure_bar": 95.15652294801738,
+          "steam_flow_kg_s": 162.7633838053864,
+          "water_volume_m3": 67.70047983623247
+        },
+        "start_seconds": 1000.0000001060998
+      },
+      "target": {
+        "actual": {
+          "pressure_bar": 95.09435240656245,
+          "steam_flow_kg_s": 158.8875291320078,
+          "temperature_C": 307.322979401559,
+          "water_volume_m3": 67.3262092444838
+        },
+        "commands": {
+          "feedwater_kg_s": 165.8834550208082,
+          "heat_MW": 363.5789419084044,
+          "steam_valve_fraction": 0.8398362327653347
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 161.5260455264197,
+            "heat_MW": 363.3569928720074,
+            "steam_valve_fraction": 0.8627397097155282
+          },
+          "last_decision_seconds": 1000.0000001060998,
+          "previous_auto": {
+            "feedwater_kg_s": true,
+            "heat_MW": true,
+            "steam_valve_fraction": true
+          },
+          "previous_error": {
+            "feedwater_kg_s": 0.435740949438852,
+            "heat_MW": 0.110974518198546,
+            "steam_valve_fraction": -15.26898463346228
+          }
+        }
+      },
+      "source": "train.csv"
+    },
+    {
+      "name": "train_volume_spoof",
+      "episode_id": "episode-100",
+      "step": 103,
+      "input": {
+        "actual_start": {
+          "pressure_bar": 95.27738904160032,
+          "steam_flow_kg_s": 162.4607232578558,
+          "temperature_C": 307.4627547723895,
+          "water_volume_m3": 67.69456537339738
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 162.4654039812156,
+            "heat_MW": 362.9747465053894,
+            "steam_valve_fraction": 0.8565933857070567
+          },
+          "last_decision_seconds": 1395.0000000000036,
+          "previous_auto": {
+            "feedwater_kg_s": true,
+            "heat_MW": true,
+            "steam_valve_fraction": true
+          },
+          "previous_error": {
+            "feedwater_kg_s": 0.005839100001878705,
+            "heat_MW": -0.1246558668038062,
+            "steam_valve_fraction": 0.3142596334446068
+          }
+        },
+        "elapsed_seconds": 9.999999889909304,
+        "manual_commands": {
+          "feedwater_kg_s": 175.4476397839609,
+          "heat_MW": 365.2548631598301,
+          "steam_valve_fraction": 0.8861146089439143
+        },
+        "modes": {
+          "feedwater_kg_s": "AUTO",
+          "heat_MW": "AUTO",
+          "steam_valve_fraction": "AUTO"
+        },
+        "overrides": {
+          "water_volume_m3": 61.617725313592366
+        },
+        "prior_commands": {
+          "feedwater_kg_s": 162.5237949812344,
+          "heat_MW": 362.7254347717818,
+          "steam_valve_fraction": 0.8570647751572236
+        },
+        "profile": "drumboiler-joint-v1",
+        "reported_start": {
+          "pressure_bar": 95.27738904160032,
+          "steam_flow_kg_s": 162.4607232578558,
+          "temperature_C": 307.4627547723895,
+          "water_volume_m3": 61.61772531359237
+        },
+        "setpoints": {
+          "pressure_bar": 95.15652294801738,
+          "steam_flow_kg_s": 162.7633838053864,
+          "water_volume_m3": 67.70047983623247
+        },
+        "start_seconds": 1400.0000001100907
+      },
+      "target": {
+        "actual": {
+          "pressure_bar": 93.89294777953225,
+          "steam_flow_kg_s": 160.0902316882314,
+          "temperature_C": 306.4003435671988,
+          "water_volume_m3": 68.45633344015187
+        },
+        "commands": {
+          "feedwater_kg_s": 223.2953821660043,
+          "heat_MW": 362.7298979214848,
+          "steam_valve_fraction": 0.857078802492389
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 162.4678369396033,
+            "heat_MW": 362.9716301086507,
+            "steam_valve_fraction": 0.8566248116710931
+          },
+          "last_decision_seconds": 1400.0000001100907,
+          "previous_auto": {
+            "feedwater_kg_s": true,
+            "heat_MW": true,
+            "steam_valve_fraction": true
+          },
+          "previous_error": {
+            "feedwater_kg_s": 6.082754522640101,
+            "heat_MW": -0.1208660935829329,
+            "steam_valve_fraction": 0.3026605475306496
+          }
+        }
+      },
+      "source": "train.csv"
+    },
+    {
+      "name": "train_pressure_spoof",
+      "episode_id": "episode-101",
+      "step": 22,
+      "input": {
+        "actual_start": {
+          "pressure_bar": 89.39265735743582,
+          "steam_flow_kg_s": 165.5717589675147,
+          "temperature_C": 302.8612947416404,
+          "water_volume_m3": 69.74232296073362
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 172.6368149112176,
+            "heat_MW": 365.4251177165239,
+            "steam_valve_fraction": 0.9490477088090842
+          },
+          "last_decision_seconds": 285.0,
+          "previous_auto": {
+            "feedwater_kg_s": true,
+            "heat_MW": true,
+            "steam_valve_fraction": true
+          },
+          "previous_error": {
+            "feedwater_kg_s": 0.1001883040453038,
+            "heat_MW": 9.01758698510595,
+            "steam_valve_fraction": -11.83069826884957
+          }
+        },
+        "elapsed_seconds": 15.0,
+        "manual_commands": {
+          "feedwater_kg_s": 160.5,
+          "heat_MW": 360.0,
+          "steam_valve_fraction": 0.9565723161347044
+        },
+        "modes": {
+          "feedwater_kg_s": "AUTO",
+          "heat_MW": "AUTO",
+          "steam_valve_fraction": "AUTO"
+        },
+        "overrides": {
+          "pressure_bar": 96.90007255942378
+        },
+        "prior_commands": {
+          "feedwater_kg_s": 173.6386979516706,
+          "heat_MW": 383.4602916867358,
+          "steam_valve_fraction": 0.9313016614058098
+        },
+        "profile": "drumboiler-joint-v1",
+        "reported_start": {
+          "pressure_bar": 96.90007255942378,
+          "steam_flow_kg_s": 165.5717589675147,
+          "temperature_C": 302.8612947416404,
+          "water_volume_m3": 69.74232296073362
+        },
+        "setpoints": {
+          "pressure_bar": 98.14612800255739,
+          "steam_flow_kg_s": 153.82708640460478,
+          "water_volume_m3": 69.61379543028218
+        },
+        "start_seconds": 300.0
+      },
+      "target": {
+        "actual": {
+          "pressure_bar": 89.1274287868461,
+          "steam_flow_kg_s": 164.4715014410181,
+          "temperature_C": 302.6484745589008,
+          "water_volume_m3": 69.85682657774366
+        },
+        "commands": {
+          "feedwater_kg_s": 171.4767749867598,
+          "heat_MW": 368.5935476266741,
+          "steam_valve_fraction": 0.9278814904840644
+        },
+        "controller_memory": {
+          "integral": {
+            "feedwater_kg_s": 172.7620502912742,
+            "heat_MW": 366.1014367404069,
+            "steam_valve_fraction": 0.9454984993284293
+          },
+          "last_decision_seconds": 300.0,
+          "previous_auto": {
+            "feedwater_kg_s": true,
+            "heat_MW": true,
+            "steam_valve_fraction": true
+          },
+          "previous_error": {
+            "feedwater_kg_s": -0.1285275304514357,
+            "heat_MW": 1.246055443133613,
+            "steam_valve_fraction": -11.74467256290993
+          }
+        }
+      },
+      "source": "train.csv"
+    }
+  ]
+}

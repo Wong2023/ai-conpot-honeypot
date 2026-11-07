@@ -1,0 +1,1196 @@
+{
+  "scope": "Source schema/range/cadence/control variation only; no model, no causal validation, no trainability claim.",
+  "steamgen": {
+    "rows": 9600,
+    "columns": [
+      "time_s",
+      "fuel",
+      "air",
+      "level_reference_inches",
+      "load_disturbance",
+      "drum_pressure_PSI",
+      "excess_oxygen_pct",
+      "drum_level",
+      "steam_flow_kg_s"
+    ],
+    "nonfinite": 0,
+    "sample_seconds_from_description": 3,
+    "ranges": {
+      "time_s": [
+        0.0,
+        28797.0
+      ],
+      "fuel": [
+        2.019952184370566e-05,
+        1.0662944109065156
+      ],
+      "air": [
+        0.0003794130947070984,
+        1.0666086176266394
+      ],
+      "level_reference_inches": [
+        -3.999475990974182,
+        4.533298100708266
+      ],
+      "load_disturbance": [
+        -0.014999922910795232,
+        0.023916239741971726
+      ],
+      "drum_pressure_PSI": [
+        153.69856943959016,
+        534.1708833448681
+      ],
+      "excess_oxygen_pct": [
+        -0.06975445916691857,
+        21.00725578985421
+      ],
+      "drum_level": [
+        -9.548536232131275,
+        12.29503129339944
+      ],
+      "steam_flow_kg_s": [
+        1.9865974518161147,
+        34.570156870265016
+      ]
+    },
+    "time": {
+      "first": 0.0,
+      "last": 28797.0,
+      "median_step_raw_units": 3.0,
+      "nonpositive_steps": 0,
+      "max_step_raw_units": 3.0
+    },
+    "controls": {
+      "fuel": {
+        "unique_values": 9600,
+        "exact_changes": 9599,
+        "up": 4862,
+        "down": 4737,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 1,
+        "isolated_transition_samples": 0
+      },
+      "air": {
+        "unique_values": 9600,
+        "exact_changes": 9599,
+        "up": 4753,
+        "down": 4846,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 1,
+        "isolated_transition_samples": 0
+      },
+      "level_reference_inches": {
+        "unique_values": 9600,
+        "exact_changes": 9599,
+        "up": 4768,
+        "down": 4831,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 1,
+        "isolated_transition_samples": 0
+      },
+      "load_disturbance": {
+        "unique_values": 9600,
+        "exact_changes": 9599,
+        "up": 4807,
+        "down": 4792,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 1,
+        "isolated_transition_samples": 0
+      }
+    },
+    "joint_maximum_dwell_samples": 1,
+    "joint_control_unique_combinations": 9600
+  },
+  "cstr": {
+    "rows": 7500,
+    "columns": [
+      "time_min",
+      "coolant_flow_l_min",
+      "concentration_mol_l",
+      "temperature_K"
+    ],
+    "nonfinite": 0,
+    "sample_seconds_from_description": 6,
+    "ranges": {
+      "time_min": [
+        0.1,
+        750.0
+      ],
+      "coolant_flow_l_min": [
+        89.80190091847038,
+        111.05580041767108
+      ],
+      "concentration_mol_l": [
+        0.061740800466612525,
+        0.1510488741283114
+      ],
+      "temperature_K": [
+        429.4084406575708,
+        448.86838485565414
+      ]
+    },
+    "time": {
+      "first": 0.1,
+      "last": 750.0,
+      "median_step_raw_units": 0.10000000000000853,
+      "nonpositive_steps": 0,
+      "max_step_raw_units": 0.10000000000002274
+    },
+    "controls": {
+      "coolant_flow_l_min": {
+        "unique_values": 750,
+        "exact_changes": 749,
+        "up": 361,
+        "down": 388,
+        "median_dwell_samples": 10.0,
+        "maximum_dwell_samples": 10,
+        "isolated_transition_samples": 749
+      }
+    },
+    "joint_maximum_dwell_samples": 10,
+    "joint_control_unique_combinations": 750
+  },
+  "exchanger": {
+    "rows": 4000,
+    "columns": [
+      "time_s",
+      "liquid_flow",
+      "outlet_temperature"
+    ],
+    "nonfinite": 0,
+    "sample_seconds_from_description": 1,
+    "ranges": {
+      "time_s": [
+        1.0,
+        4000.0
+      ],
+      "liquid_flow": [
+        0.10005532,
+        0.69999779
+      ],
+      "outlet_temperature": [
+        92.8154,
+        101.441
+      ]
+    },
+    "time": {
+      "first": 1.0,
+      "last": 4000.0,
+      "median_step_raw_units": 1.0,
+      "nonpositive_steps": 0,
+      "max_step_raw_units": 1.0
+    },
+    "controls": {
+      "liquid_flow": {
+        "unique_values": 3901,
+        "exact_changes": 3900,
+        "up": 1963,
+        "down": 1937,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 100,
+        "isolated_transition_samples": 3900
+      }
+    },
+    "joint_maximum_dwell_samples": 100,
+    "joint_control_unique_combinations": 3901
+  },
+  "evaporator": {
+    "rows": 6305,
+    "columns": [
+      "feed_flow",
+      "vapor_flow",
+      "cooling_flow",
+      "dry_content",
+      "output_flow",
+      "output_temperature"
+    ],
+    "nonfinite": 0,
+    "sample_seconds_from_description": null,
+    "ranges": {
+      "feed_flow": [
+        -1.0808376,
+        1.0916353
+      ],
+      "vapor_flow": [
+        -1.5563652,
+        1.4833473
+      ],
+      "cooling_flow": [
+        -1.1843131,
+        1.1808471
+      ],
+      "dry_content": [
+        -3.4477583,
+        2.9185449
+      ],
+      "output_flow": [
+        -3.2047209,
+        4.3206
+      ],
+      "output_temperature": [
+        -2.8592836,
+        3.7623259
+      ]
+    },
+    "controls": {
+      "feed_flow": {
+        "unique_values": 53,
+        "exact_changes": 5588,
+        "up": 2744,
+        "down": 2844,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 5,
+        "isolated_transition_samples": 10
+      },
+      "vapor_flow": {
+        "unique_values": 275,
+        "exact_changes": 5762,
+        "up": 2501,
+        "down": 3261,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 6,
+        "isolated_transition_samples": 11
+      },
+      "cooling_flow": {
+        "unique_values": 171,
+        "exact_changes": 6185,
+        "up": 2947,
+        "down": 3238,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 3,
+        "isolated_transition_samples": 79
+      }
+    },
+    "joint_maximum_dwell_samples": 2,
+    "joint_control_unique_combinations": 6070
+  },
+  "dryer2": {
+    "rows": 867,
+    "columns": [
+      "time_or_index",
+      "fuel_flow",
+      "hot_gas_fan",
+      "raw_material_flow",
+      "dry_bulb",
+      "wet_bulb",
+      "moisture"
+    ],
+    "nonfinite": 0,
+    "sample_seconds_from_description": 10,
+    "ranges": {
+      "time_or_index": [
+        1.0,
+        867.0
+      ],
+      "fuel_flow": [
+        -6.0070883,
+        5.1240973
+      ],
+      "hot_gas_fan": [
+        -21.732605,
+        38.615919
+      ],
+      "raw_material_flow": [
+        -607.43305,
+        1057.6423
+      ],
+      "dry_bulb": [
+        -8.521217,
+        8.5302148
+      ],
+      "wet_bulb": [
+        -4.1425446,
+        3.3888386
+      ],
+      "moisture": [
+        -2.1453747,
+        2.7305008
+      ]
+    },
+    "time": {
+      "first": 1.0,
+      "last": 867.0,
+      "median_step_raw_units": 1.0,
+      "nonpositive_steps": 0,
+      "max_step_raw_units": 1.0
+    },
+    "controls": {
+      "fuel_flow": {
+        "unique_values": 62,
+        "exact_changes": 88,
+        "up": 41,
+        "down": 47,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 137,
+        "isolated_transition_samples": 0
+      },
+      "hot_gas_fan": {
+        "unique_values": 29,
+        "exact_changes": 52,
+        "up": 27,
+        "down": 25,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 230,
+        "isolated_transition_samples": 0
+      },
+      "raw_material_flow": {
+        "unique_values": 867,
+        "exact_changes": 866,
+        "up": 454,
+        "down": 412,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 1,
+        "isolated_transition_samples": 738
+      }
+    },
+    "joint_maximum_dwell_samples": 1,
+    "joint_control_unique_combinations": 867
+  },
+  "powerplant": {
+    "rows": 200,
+    "columns": [
+      "index_inferred",
+      "gas_flow_inferred",
+      "turbine_valve_inferred",
+      "spray_flow_inferred",
+      "gas_damper_inferred",
+      "air_flow_inferred",
+      "steam_pressure_inferred",
+      "main_steam_temperature_inferred",
+      "reheat_steam_temperature_inferred",
+      "reference_1_inferred",
+      "reference_2_inferred",
+      "reference_3_inferred"
+    ],
+    "nonfinite": 0,
+    "sample_seconds_from_description": 1228.8,
+    "ranges": {
+      "index_inferred": [
+        1.0,
+        200.0
+      ],
+      "gas_flow_inferred": [
+        -817.0,
+        196.0
+      ],
+      "turbine_valve_inferred": [
+        -725.0,
+        997.0
+      ],
+      "spray_flow_inferred": [
+        421.0,
+        1387.0
+      ],
+      "gas_damper_inferred": [
+        -1669.0,
+        -83.0
+      ],
+      "air_flow_inferred": [
+        -767.0,
+        298.0
+      ],
+      "steam_pressure_inferred": [
+        -1101.0,
+        588.0
+      ],
+      "main_steam_temperature_inferred": [
+        -117.0,
+        716.0
+      ],
+      "reheat_steam_temperature_inferred": [
+        -550.0,
+        601.0
+      ],
+      "reference_1_inferred": [
+        -1033.1,
+        364.38
+      ],
+      "reference_2_inferred": [
+        -568.55,
+        735.94
+      ],
+      "reference_3_inferred": [
+        -656.49,
+        290.83
+      ]
+    },
+    "time": {
+      "first": 1.0,
+      "last": 200.0,
+      "median_step_raw_units": 1.0,
+      "nonpositive_steps": 0,
+      "max_step_raw_units": 1.0
+    },
+    "controls": {
+      "gas_flow_inferred": {
+        "unique_values": 70,
+        "exact_changes": 142,
+        "up": 59,
+        "down": 83,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 5,
+        "isolated_transition_samples": 0
+      },
+      "turbine_valve_inferred": {
+        "unique_values": 159,
+        "exact_changes": 198,
+        "up": 96,
+        "down": 102,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 2,
+        "isolated_transition_samples": 0
+      },
+      "spray_flow_inferred": {
+        "unique_values": 126,
+        "exact_changes": 195,
+        "up": 101,
+        "down": 94,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 2,
+        "isolated_transition_samples": 0
+      },
+      "gas_damper_inferred": {
+        "unique_values": 81,
+        "exact_changes": 169,
+        "up": 92,
+        "down": 77,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 5,
+        "isolated_transition_samples": 0
+      },
+      "air_flow_inferred": {
+        "unique_values": 159,
+        "exact_changes": 198,
+        "up": 110,
+        "down": 88,
+        "median_dwell_samples": 1.0,
+        "maximum_dwell_samples": 2,
+        "isolated_transition_samples": 0
+      }
+    },
+    "joint_maximum_dwell_samples": 1,
+    "joint_control_unique_combinations": 200,
+    "unresolved": "Raw file has a leading 1..200 index and 12 columns; supplied MATLAB mapping describes 11 columns without that index. Shifted mapping here is an explicit inference and requires validation before modelling."
+  },
+  "heating_system": {
+    "rows": 801,
+    "columns": [
+      "time_s",
+      "drive_voltage",
+      "temperature_C"
+    ],
+    "nonfinite": 0,
+    "sample_seconds_from_description": 2,
+    "ranges": {
+      "time_s": [
+        0.0,
+        1600.0
+      ],
+      "drive_voltage": [
+        3.0,
+        9.0
+      ],
+      "temperature_C": [
+        76.372,
+        192.028
+      ]
+    },
+    "time": {
+      "first": 0.0,
+      "last": 1600.0,
+      "median_step_raw_units": 2.0,
+      "nonpositive_steps": 0,
+      "max_step_raw_units": 2.0
+    },
+    "controls": {
+      "drive_voltage": {
+        "unique_values": 6,
+        "exact_changes": 5,
+        "up": 2,
+        "down": 3,
+        "median_dwell_samples": 100.5,
+        "maximum_dwell_samples": 200,
+        "isolated_transition_samples": 5
+      }
+    },
+    "joint_maximum_dwell_samples": 200,
+    "joint_control_unique_combinations": 6
+  },
+  "tclab": {
+    "rows": 601,
+    "columns": [
+      "Time",
+      "H1",
+      "H2",
+      "T1",
+      "T2"
+    ],
+    "nonfinite": 0,
+    "sample_seconds_from_description": 1,
+    "ranges": {
+      "Time": [
+        0.0,
+        600.0
+      ],
+      "H1": [
+        0.0,
+        80.0
+      ],
+      "H2": [
+        0.0,
+        100.0
+      ],
+      "T1": [
+        19.09,
+        43.13
+      ],
+      "T2": [
+        18.29,
+        35.66
+      ]
+    },
+    "time": {
+      "first": 0.0,
+      "last": 600.0,
+      "median_step_raw_units": 1.0,
+      "nonpositive_steps": 0,
+      "max_step_raw_units": 1.0
+    },
+    "controls": {
+      "H1": {
+        "unique_values": 5,
+        "exact_changes": 4,
+        "up": 2,
+        "down": 2,
+        "median_dwell_samples": 120.0,
+        "maximum_dwell_samples": 201,
+        "isolated_transition_samples": 4
+      },
+      "H2": {
+        "unique_values": 4,
+        "exact_changes": 3,
+        "up": 2,
+        "down": 1,
+        "median_dwell_samples": 160.0,
+        "maximum_dwell_samples": 200,
+        "isolated_transition_samples": 3
+      }
+    },
+    "joint_maximum_dwell_samples": 120,
+    "joint_control_unique_combinations": 8
+  },
+  "intas": {
+    "InTaSet/InTaSet-ID/InTaSet-ID-2T/InTaSet-ID-2T_testing.xlsx": {
+      "rows": 3000,
+      "columns": [
+        "Time",
+        "Tank 1",
+        "Tank 2",
+        "Pump 1"
+      ],
+      "nonfinite": 0,
+      "sample_seconds_from_description": null,
+      "ranges": {
+        "Time": [
+          0.0,
+          299.9
+        ],
+        "Tank 1": [
+          -0.0614072,
+          4.60364
+        ],
+        "Tank 2": [
+          -0.152508,
+          5.52214
+        ],
+        "Pump 1": [
+          0.0,
+          100.0
+        ]
+      },
+      "time": {
+        "first": 0.0,
+        "last": 299.9,
+        "median_step_raw_units": 0.09999999999999432,
+        "nonpositive_steps": 0,
+        "max_step_raw_units": 0.10000000000002274
+      },
+      "controls": {
+        "Pump 1": {
+          "unique_values": 11,
+          "exact_changes": 15,
+          "up": 6,
+          "down": 9,
+          "median_dwell_samples": 109.5,
+          "maximum_dwell_samples": 842,
+          "isolated_transition_samples": 15
+        }
+      },
+      "joint_maximum_dwell_samples": 842,
+      "joint_control_unique_combinations": 11,
+      "unresolved": "Archive headers do not declare measurement units; do not assume level or pump engineering units. Time step 0.1 in source units."
+    },
+    "InTaSet/InTaSet-ID/InTaSet-ID-2T/InTaSet-ID-2T_training.xlsx": {
+      "rows": 21000,
+      "columns": [
+        "Time",
+        "Tank 1",
+        "Tank 2",
+        "Pump 1"
+      ],
+      "nonfinite": 0,
+      "sample_seconds_from_description": null,
+      "ranges": {
+        "Time": [
+          0.0,
+          2099.9
+        ],
+        "Tank 1": [
+          -0.0308882,
+          7.203
+        ],
+        "Tank 2": [
+          -0.202143,
+          10.465
+        ],
+        "Pump 1": [
+          0.0,
+          100.0
+        ]
+      },
+      "time": {
+        "first": 0.0,
+        "last": 2099.9,
+        "median_step_raw_units": 0.10000000000000142,
+        "nonpositive_steps": 0,
+        "max_step_raw_units": 0.1000000000003638
+      },
+      "controls": {
+        "Pump 1": {
+          "unique_values": 25,
+          "exact_changes": 72,
+          "up": 41,
+          "down": 31,
+          "median_dwell_samples": 243.0,
+          "maximum_dwell_samples": 755,
+          "isolated_transition_samples": 72
+        }
+      },
+      "joint_maximum_dwell_samples": 755,
+      "joint_control_unique_combinations": 25,
+      "unresolved": "Archive headers do not declare measurement units; do not assume level or pump engineering units. Time step 0.1 in source units."
+    },
+    "InTaSet/InTaSet-ID/InTaSet-ID-3T/InTaSet-ID-3T_Testing.xlsx": {
+      "rows": 6000,
+      "columns": [
+        "Time",
+        "Tank 1",
+        "Tank 2",
+        "Tank 3",
+        "Tank 4",
+        "Pump 1",
+        "Pump 2"
+      ],
+      "nonfinite": 0,
+      "sample_seconds_from_description": null,
+      "ranges": {
+        "Time": [
+          0.0,
+          599.9
+        ],
+        "Tank 1": [
+          -0.0355813,
+          5.54934
+        ],
+        "Tank 2": [
+          -0.0389948,
+          10.4965
+        ],
+        "Tank 3": [
+          -0.0291885,
+          6.05334
+        ],
+        "Tank 4": [
+          -0.0129077,
+          0.0386396
+        ],
+        "Pump 1": [
+          0.0,
+          100.0
+        ],
+        "Pump 2": [
+          0.0,
+          100.0
+        ]
+      },
+      "time": {
+        "first": 0.0,
+        "last": 599.9,
+        "median_step_raw_units": 0.10000000000000142,
+        "nonpositive_steps": 0,
+        "max_step_raw_units": 0.10000000000002274
+      },
+      "controls": {
+        "Pump 1": {
+          "unique_values": 7,
+          "exact_changes": 17,
+          "up": 8,
+          "down": 9,
+          "median_dwell_samples": 320.0,
+          "maximum_dwell_samples": 705,
+          "isolated_transition_samples": 16
+        },
+        "Pump 2": {
+          "unique_values": 6,
+          "exact_changes": 13,
+          "up": 3,
+          "down": 10,
+          "median_dwell_samples": 404.0,
+          "maximum_dwell_samples": 757,
+          "isolated_transition_samples": 12
+        }
+      },
+      "joint_maximum_dwell_samples": 705,
+      "joint_control_unique_combinations": 16,
+      "unresolved": "Archive headers do not declare measurement units; do not assume level or pump engineering units. Time step 0.1 in source units."
+    },
+    "InTaSet/InTaSet-ID/InTaSet-ID-3T/InTaSet-ID-3T_Training.xlsx": {
+      "rows": 21000,
+      "columns": [
+        "Time",
+        "Tank 1",
+        "Tank 2",
+        "Tank 3",
+        "Tank 4",
+        "Pump 1",
+        "Pump 2"
+      ],
+      "nonfinite": 0,
+      "sample_seconds_from_description": null,
+      "ranges": {
+        "Time": [
+          0.0,
+          2099.9
+        ],
+        "Tank 1": [
+          -0.0227795,
+          5.21202
+        ],
+        "Tank 2": [
+          -0.0335478,
+          14.5916
+        ],
+        "Tank 3": [
+          -0.0052409,
+          5.8549
+        ],
+        "Tank 4": [
+          -0.0171453,
+          0.0363814
+        ],
+        "Pump 1": [
+          0.0,
+          100.0
+        ],
+        "Pump 2": [
+          0.0,
+          100.0
+        ]
+      },
+      "time": {
+        "first": 0.0,
+        "last": 2099.9,
+        "median_step_raw_units": 0.10000000000000142,
+        "nonpositive_steps": 0,
+        "max_step_raw_units": 0.1000000000003638
+      },
+      "controls": {
+        "Pump 1": {
+          "unique_values": 26,
+          "exact_changes": 91,
+          "up": 46,
+          "down": 45,
+          "median_dwell_samples": 189.5,
+          "maximum_dwell_samples": 773,
+          "isolated_transition_samples": 90
+        },
+        "Pump 2": {
+          "unique_values": 22,
+          "exact_changes": 78,
+          "up": 42,
+          "down": 36,
+          "median_dwell_samples": 200.0,
+          "maximum_dwell_samples": 1162,
+          "isolated_transition_samples": 77
+        }
+      },
+      "joint_maximum_dwell_samples": 773,
+      "joint_control_unique_combinations": 113,
+      "unresolved": "Archive headers do not declare measurement units; do not assume level or pump engineering units. Time step 0.1 in source units."
+    },
+    "InTaSet/InTaSet-ID/InTaSet-ID-4T-M1/InTaSet-ID-4T-M1_Testing/InTaSet-ID-4T-M1_Testing.xlsx": {
+      "rows": 3000,
+      "columns": [
+        "Time",
+        "Tank 1",
+        "Tank 2",
+        "Tank 3",
+        "Tank 4",
+        "Pump 1",
+        "Pump 2"
+      ],
+      "nonfinite": 0,
+      "sample_seconds_from_description": null,
+      "ranges": {
+        "Time": [
+          0.0,
+          299.9
+        ],
+        "Tank 1": [
+          0.387777,
+          8.89589
+        ],
+        "Tank 2": [
+          0.767912,
+          2.89458
+        ],
+        "Tank 3": [
+          0.893784,
+          6.19159
+        ],
+        "Tank 4": [
+          3.2399,
+          7.08596
+        ],
+        "Pump 1": [
+          0.0,
+          100.0
+        ],
+        "Pump 2": [
+          0.0,
+          100.0
+        ]
+      },
+      "time": {
+        "first": 0.0,
+        "last": 299.9,
+        "median_step_raw_units": 0.09999999999999432,
+        "nonpositive_steps": 0,
+        "max_step_raw_units": 0.10000000000002274
+      },
+      "controls": {
+        "Pump 1": {
+          "unique_values": 7,
+          "exact_changes": 11,
+          "up": 4,
+          "down": 7,
+          "median_dwell_samples": 164.5,
+          "maximum_dwell_samples": 869,
+          "isolated_transition_samples": 11
+        },
+        "Pump 2": {
+          "unique_values": 7,
+          "exact_changes": 14,
+          "up": 7,
+          "down": 7,
+          "median_dwell_samples": 148.0,
+          "maximum_dwell_samples": 645,
+          "isolated_transition_samples": 14
+        }
+      },
+      "joint_maximum_dwell_samples": 618,
+      "joint_control_unique_combinations": 24,
+      "unresolved": "Archive headers do not declare measurement units; do not assume level or pump engineering units. Time step 0.1 in source units."
+    },
+    "InTaSet/InTaSet-ID/InTaSet-ID-4T-M1/InTaSet-ID-4T-M1_Training/InTaSet-ID-4T-M1_Training.xlsx": {
+      "rows": 20772,
+      "columns": [
+        "Time",
+        "Tank 1",
+        "Tank 2",
+        "Tank 3",
+        "Tank 4",
+        "Pump 1",
+        "Pump 2"
+      ],
+      "nonfinite": 0,
+      "sample_seconds_from_description": null,
+      "ranges": {
+        "Time": [
+          0.0,
+          2077.09999999927
+        ],
+        "Tank 1": [
+          -0.0320546,
+          12.7068
+        ],
+        "Tank 2": [
+          0.120512,
+          4.73748
+        ],
+        "Tank 3": [
+          -0.126039,
+          8.69449
+        ],
+        "Tank 4": [
+          -0.0404517,
+          6.128
+        ],
+        "Pump 1": [
+          0.0,
+          100.0
+        ],
+        "Pump 2": [
+          0.0,
+          100.0
+        ]
+      },
+      "time": {
+        "first": 0.0,
+        "last": 2077.09999999927,
+        "median_step_raw_units": 0.10000000000000853,
+        "nonpositive_steps": 0,
+        "max_step_raw_units": 0.10000000001036824
+      },
+      "controls": {
+        "Pump 1": {
+          "unique_values": 10,
+          "exact_changes": 58,
+          "up": 31,
+          "down": 27,
+          "median_dwell_samples": 279.0,
+          "maximum_dwell_samples": 1126,
+          "isolated_transition_samples": 58
+        },
+        "Pump 2": {
+          "unique_values": 10,
+          "exact_changes": 60,
+          "up": 33,
+          "down": 27,
+          "median_dwell_samples": 303.0,
+          "maximum_dwell_samples": 778,
+          "isolated_transition_samples": 60
+        }
+      },
+      "joint_maximum_dwell_samples": 754,
+      "joint_control_unique_combinations": 57,
+      "unresolved": "Archive headers do not declare measurement units; do not assume level or pump engineering units. Time step 0.1 in source units."
+    },
+    "InTaSet/InTaSet-ID/InTaSet-ID-4T-M2/InTaSet-ID-4T-M2_Testing/InTaSet-ID-4T-M2_Testing.xlsx": {
+      "rows": 3000,
+      "columns": [
+        "Time",
+        "Tank 1",
+        "Tank 2",
+        "Tank 3",
+        "Tank 4",
+        "Pump 1",
+        "Pump 2"
+      ],
+      "nonfinite": 0,
+      "sample_seconds_from_description": null,
+      "ranges": {
+        "Time": [
+          0.0,
+          299.9
+        ],
+        "Tank 1": [
+          -0.0815681,
+          6.95549
+        ],
+        "Tank 2": [
+          -0.000370544,
+          5.76452
+        ],
+        "Tank 3": [
+          -0.107165,
+          5.66282
+        ],
+        "Tank 4": [
+          -0.0191525,
+          3.73365
+        ],
+        "Pump 1": [
+          0.0,
+          100.0
+        ],
+        "Pump 2": [
+          20.0,
+          100.0
+        ]
+      },
+      "time": {
+        "first": 0.0,
+        "last": 299.9,
+        "median_step_raw_units": 0.09999999999999432,
+        "nonpositive_steps": 0,
+        "max_step_raw_units": 0.10000000000002274
+      },
+      "controls": {
+        "Pump 1": {
+          "unique_values": 10,
+          "exact_changes": 12,
+          "up": 8,
+          "down": 4,
+          "median_dwell_samples": 132.0,
+          "maximum_dwell_samples": 622,
+          "isolated_transition_samples": 12
+        },
+        "Pump 2": {
+          "unique_values": 7,
+          "exact_changes": 8,
+          "up": 5,
+          "down": 3,
+          "median_dwell_samples": 181.0,
+          "maximum_dwell_samples": 808,
+          "isolated_transition_samples": 8
+        }
+      },
+      "joint_maximum_dwell_samples": 622,
+      "joint_control_unique_combinations": 19,
+      "unresolved": "Archive headers do not declare measurement units; do not assume level or pump engineering units. Time step 0.1 in source units."
+    },
+    "InTaSet/InTaSet-ID/InTaSet-ID-4T-M2/InTaSet-ID-4T-M2_Training/InTaSet-ID-4T-M2_Training.xlsx": {
+      "rows": 21000,
+      "columns": [
+        "Time",
+        "Tank 1",
+        "Tank 2",
+        "Tank 3",
+        "Tank 4",
+        "Pump 1",
+        "Pump 2"
+      ],
+      "nonfinite": 0,
+      "sample_seconds_from_description": null,
+      "ranges": {
+        "Time": [
+          0.0,
+          2099.9
+        ],
+        "Tank 1": [
+          0.407874,
+          9.08313
+        ],
+        "Tank 2": [
+          0.0307968,
+          6.22297
+        ],
+        "Tank 3": [
+          0.248704,
+          7.32072
+        ],
+        "Tank 4": [
+          -0.00878172,
+          3.85314
+        ],
+        "Pump 1": [
+          0.0,
+          100.0
+        ],
+        "Pump 2": [
+          0.0,
+          100.0
+        ]
+      },
+      "time": {
+        "first": 0.0,
+        "last": 2099.9,
+        "median_step_raw_units": 0.10000000000000142,
+        "nonpositive_steps": 0,
+        "max_step_raw_units": 0.1000000000003638
+      },
+      "controls": {
+        "Pump 1": {
+          "unique_values": 30,
+          "exact_changes": 73,
+          "up": 39,
+          "down": 34,
+          "median_dwell_samples": 174.5,
+          "maximum_dwell_samples": 1411,
+          "isolated_transition_samples": 73
+        },
+        "Pump 2": {
+          "unique_values": 31,
+          "exact_changes": 78,
+          "up": 40,
+          "down": 38,
+          "median_dwell_samples": 161.0,
+          "maximum_dwell_samples": 1194,
+          "isolated_transition_samples": 78
+        }
+      },
+      "joint_maximum_dwell_samples": 1036,
+      "joint_control_unique_combinations": 109,
+      "unresolved": "Archive headers do not declare measurement units; do not assume level or pump engineering units. Time step 0.1 in source units."
+    }
+  },
+  "cascaded": {
+    "Est": {
+      "rows": 1024,
+      "columns": [
+        "pump_voltage",
+        "lower_tank_level_voltage"
+      ],
+      "nonfinite": 0,
+      "sample_seconds_from_description": 4.0,
+      "ranges": {
+        "pump_voltage": [
+          0.40937,
+          6.4712
+        ],
+        "lower_tank_level_voltage": [
+          2.9116,
+          10.0
+        ]
+      },
+      "controls": {
+        "pump_voltage": {
+          "unique_values": 1014,
+          "exact_changes": 1023,
+          "up": 534,
+          "down": 489,
+          "median_dwell_samples": 1.0,
+          "maximum_dwell_samples": 1,
+          "isolated_transition_samples": 1023
+        }
+      },
+      "joint_maximum_dwell_samples": 1,
+      "joint_control_unique_combinations": 1014,
+      "source_precision": "Packaged CSV, rounded relative to MAT file. Ts is scalar metadata stored in the first CSV row. Trailing empty column ignored."
+    },
+    "Val": {
+      "rows": 1024,
+      "columns": [
+        "pump_voltage",
+        "lower_tank_level_voltage"
+      ],
+      "nonfinite": 0,
+      "sample_seconds_from_description": 4.0,
+      "ranges": {
+        "pump_voltage": [
+          0.50512,
+          6.35
+        ],
+        "lower_tank_level_voltage": [
+          2.1639,
+          10.0
+        ]
+      },
+      "controls": {
+        "pump_voltage": {
+          "unique_values": 1010,
+          "exact_changes": 1022,
+          "up": 502,
+          "down": 520,
+          "median_dwell_samples": 1.0,
+          "maximum_dwell_samples": 2,
+          "isolated_transition_samples": 1022
+        }
+      },
+      "joint_maximum_dwell_samples": 2,
+      "joint_control_unique_combinations": 1010,
+      "source_precision": "Packaged CSV, rounded relative to MAT file. Ts is scalar metadata stored in the first CSV row. Trailing empty column ignored."
+    }
+  }
+}

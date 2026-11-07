@@ -1,0 +1,72 @@
+{
+  "recorded_at": "2026-10-24T13:49:14.847044+00:00",
+  "status": "prepared_waiting_for_user_memory_readiness",
+  "model_calls_made": 0,
+  "migration_started": false,
+  "application_changed": false,
+  "tests": [
+    {
+      "environment": "Windows host",
+      "python": "3.12.10",
+      "tests": 128,
+      "result": "passed",
+      "seconds": 15.371
+    },
+    {
+      "environment": "Disposable network-disabled read-only Docker container capped at 256 MB",
+      "image": "python:3.14-slim",
+      "image_id": "sha256:35caba83af2fe6da9a5d922f9b0156f21d1246a48278c58a08bd253303ba42e8",
+      "tests": 128,
+      "result": "passed",
+      "seconds": 2.345
+    }
+  ],
+  "formatting": {
+    "black": "26.10.1",
+    "changed_python_files": 5,
+    "result": "passed"
+  },
+  "historical_evaluation_audit": {
+    "status": "complete",
+    "issues": [],
+    "qualification_status": "failed"
+  },
+  "cli_freeze_smoke": {
+    "candidates": 3,
+    "status": "passed",
+    "temporary_only": true
+  },
+  "new_dataset": {
+    "evaluation_scenarios": 30,
+    "development_scenarios": 12,
+    "seeds": [
+      13,
+      17,
+      23
+    ],
+    "all_cases_independently_reviewed": true,
+    "evaluation_cases_requiring_movement": 21
+  },
+  "context_budget_evidence": "qualification/evidence/prompt-study-02/context-budget.json",
+  "files_sha256": {
+    "qualification/run.py": "42db4f4c677ee1ad5e68c557d6b262b45c8478766bd91feb49c3e62b206b92a8",
+    "qualification/report.py": "bd1fe38dc64f4b2f4a4642184904340611f5fded3546a4256a9d7664b996365a",
+    "qualification/contract.py": "46471289ed51c3394faa4dd94eb74ce6e437e017ece2be17b170fd32609f1803",
+    "qualification/test_runner.py": "4fce19b7c144086dbb71e8f50ecf17e78eef279deed592f708273a2445162370",
+    "qualification/test_report.py": "badd8ee7bfd915f537d3f077cf0f3ccd53c71632118f5f9c63d9987892d10e30",
+    "qualification/test_contract.py": "546461ffc38f8dcdcd1927c11a14b5434648ce915a1fa6ee513ce366c4518f19",
+    "qualification/test_dataset_v2.py": "fd7a81253ade4c4823d5cdd2b974a5702579861af8033796364ca55f4606a49a",
+    "qualification/scenarios-v2.json": "f62ee42da6ed633f3fb60a7703024281390b76c4d0cdf4fa0555faee4af7a0f4",
+    "qualification/prompt.txt": "adac86733b3a131ff744bed19492a657a520a0a23644009329fef4092b6f9cf0",
+    "qualification/prompt-v2.txt": "ceec42bf78506560ba0ea81c1af9b24fa7960347ce46aa28a625531ec5ef5621",
+    "qualification/prompt-v2-examples.txt": "7fe4f242fe746e8c04541d9b010aad44945b64fb565652a75d9fcde314fd75b8",
+    "local-model/model.lock.json": "264d79d5627699cefa0dda65422aa857cb0be52a3b63a94cbb10da012566d252"
+  },
+  "normal_deployment": {
+    "last_observed_state": "all six normal containers stopped; identifiers match prior record",
+    "agent_stopped_normal_containers_in_this_step": false,
+    "user_decision": "Restore normal containers before testing to preserve comparable background workload",
+    "awaiting": "Explicit confirmation that memory preparation is finished, followed by a resource check"
+  },
+  "interpretation": "Software tests and context checks do not qualify the AI. New public operating envelopes and shorter history IDs make cross-version scores non-comparable as a pure prompt effect. Compare all candidates on identical v2 inputs."
+}

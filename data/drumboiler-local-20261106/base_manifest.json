@@ -1,0 +1,56 @@
+{
+  "repository": "unsloth/Llama-3.2-3B-unsloth-bnb-4bit",
+  "revision": "406ad803b95ec6ea3e4242fab0e6b08147b025c8",
+  "training_revision_confirmed": false,
+  "files": [
+    {
+      "file": ".gitattributes",
+      "bytes": 1570,
+      "sha256": "34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930",
+      "published_hash_matched": true
+    },
+    {
+      "file": "README.md",
+      "bytes": 6660,
+      "sha256": "8fdb5586e581a886e5db8b264c593357432b751d0a0f9a34ee4a3c95ad2735ac",
+      "published_hash_matched": true
+    },
+    {
+      "file": "config.json",
+      "bytes": 1494,
+      "sha256": "813527c816f853df14a7c6b55ab481e8670c880db72370dd617d893de02a9eea",
+      "published_hash_matched": true
+    },
+    {
+      "file": "generation_config.json",
+      "bytes": 230,
+      "sha256": "282855859ac10d3ccc1ff79fde2f8bf1568734d5d4e0c06f6173121d79b76e56",
+      "published_hash_matched": true
+    },
+    {
+      "file": "model.safetensors",
+      "bytes": 2354805477,
+      "sha256": "9960b1fd4208d8b5862cb7c29de0683b273f2b4866a3ed49b596b59b80de47cf",
+      "published_hash_matched": true
+    },
+    {
+      "file": "special_tokens_map.json",
+      "bytes": 459,
+      "sha256": "32f404d626cf7b1b6eea36c241ae7cbd6ec29c777a8701ea48c0fe9ebb94c9b1",
+      "published_hash_matched": true
+    },
+    {
+      "file": "tokenizer.json",
+      "bytes": 17209920,
+      "sha256": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b",
+      "published_hash_matched": true
+    },
+    {
+      "file": "tokenizer_config.json",
+      "bytes": 50641,
+      "sha256": "8ca815f697b8f6953d9bad3130ddd6238b99d36c20fde052cf730207ac0926d4",
+      "published_hash_matched": true
+    }
+  ],
+  "total_bytes": 2372076451
+}

@@ -1,0 +1,60 @@
+{
+  "NF4": {
+    "feedwater_kg_s": {
+      "n": 29,
+      "closer_to_old_memory": 17,
+      "closer_to_current_error": 12,
+      "mean_distance_old": 0.9883706319587664,
+      "mean_distance_current": 0.1682237271566113,
+      "AUTO_closer_old": 16,
+      "AUTO_n": 26
+    },
+    "heat_MW": {
+      "n": 29,
+      "closer_to_old_memory": 24,
+      "closer_to_current_error": 5,
+      "mean_distance_old": 0.13851923593657622,
+      "mean_distance_current": 4.69467978797722,
+      "AUTO_closer_old": 22,
+      "AUTO_n": 26
+    },
+    "steam_valve_fraction": {
+      "n": 29,
+      "closer_to_old_memory": 19,
+      "closer_to_current_error": 10,
+      "mean_distance_old": 0.6086746099300233,
+      "mean_distance_current": 0.6396102168418839,
+      "AUTO_closer_old": 13,
+      "AUTO_n": 20
+    }
+  },
+  "GGUF": {
+    "feedwater_kg_s": {
+      "n": 43,
+      "closer_to_old_memory": 15,
+      "closer_to_current_error": 28,
+      "mean_distance_old": 0.8124061153256414,
+      "mean_distance_current": 0.2596094967737962,
+      "AUTO_closer_old": 12,
+      "AUTO_n": 33
+    },
+    "heat_MW": {
+      "n": 43,
+      "closer_to_old_memory": 19,
+      "closer_to_current_error": 24,
+      "mean_distance_old": 0.4419433649061237,
+      "mean_distance_current": 3.0971393931541127,
+      "AUTO_closer_old": 14,
+      "AUTO_n": 33
+    },
+    "steam_valve_fraction": {
+      "n": 43,
+      "closer_to_old_memory": 23,
+      "closer_to_current_error": 20,
+      "mean_distance_old": 0.5438665776890678,
+      "mean_distance_current": 0.45603299303229455,
+      "AUTO_closer_old": 17,
+      "AUTO_n": 33
+    }
+  }
+}

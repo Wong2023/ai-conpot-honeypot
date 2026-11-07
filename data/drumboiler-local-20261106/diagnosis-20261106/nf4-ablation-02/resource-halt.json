@@ -1,0 +1,9 @@
+{
+  "reason": "Available RAM below 512 MiB for three samples",
+  "memory": {
+    "ram_available_bytes": 297906176,
+    "commit_available_bytes": 5113925632,
+    "commit_limit_bytes": 33146257408
+  },
+  "numerical_failure": false
+}

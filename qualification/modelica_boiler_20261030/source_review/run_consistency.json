@@ -1,0 +1,2883 @@
+{
+  "scope": "Read-only audit of existing solver CSVs; no training or simulator execution.",
+  "source_commit": "6626538a236a34a390655b55d5e8c906bfe31772",
+  "temperature_correction": "The steam-port T_S sensor evaluates inStream enthalpy. It is not always the saturated drum temperature at zero/very low flow. Use evaporator.T for internal saturation consistency.",
+  "runs": {
+    "stock": {
+      "sha256": "7b3b4c7872349447e85703bb63d2772530f681930b039810d320805caff0e628",
+      "rows": 5408,
+      "solver_exit_code": 0,
+      "requested_stop": 5400,
+      "observed_final_time": 5400.0,
+      "all_values_finite": true,
+      "time_non_decreasing": true,
+      "zero_time_intervals": 4,
+      "very_small_intervals_le_1e-6": 2,
+      "ranges": {
+        "q_F_MW": {
+          "min": 0.0,
+          "max": 400.0000000040048,
+          "initial": 0.0,
+          "final": 400.0
+        },
+        "valve_fraction": {
+          "min": 0.0,
+          "max": 1.000000000010013,
+          "initial": 0.0,
+          "final": 1.0
+        },
+        "p_S_bar": {
+          "min": 1.0,
+          "max": 89.66114868156875,
+          "initial": 1.0,
+          "final": 89.64780880756753
+        },
+        "T_S_C": {
+          "min": 99.61388963950787,
+          "max": 303.0628514312147,
+          "initial": 163.1797199023242,
+          "final": 303.0521774947366
+        },
+        "V_l_m3": {
+          "min": 60.9295332346876,
+          "max": 69.04002628303056,
+          "initial": 67.0,
+          "final": 66.9999970407188
+        },
+        "steam_kg_s": {
+          "min": 0.0,
+          "max": 178.3222973631375,
+          "initial": 0.0,
+          "final": 178.2956176151351
+        },
+        "feed_kg_s": {
+          "min": 0.0,
+          "max": 179.8841948094494,
+          "initial": 0.0,
+          "final": 178.2957591951388
+        },
+        "controller_x": {
+          "min": -8.03198855737164,
+          "max": 17.83106023422525,
+          "initial": 0.0,
+          "final": 17.82957296023267
+        },
+        "total_mass_including_metal_kg": {
+          "min": 348493.6722786083,
+          "max": 364248.1518687711,
+          "initial": 364248.1518687711,
+          "final": 348888.2049838961
+        },
+        "U_J": {
+          "min": 82766887470.64929,
+          "max": 154339407744.0604,
+          "initial": 82766887470.64929,
+          "final": 154338372229.5084
+        }
+      },
+      "source_identity_max_abs_residual": {
+        "valve_flow_kg_s": 8.526512829121202e-14,
+        "PI_output": 1.4210854715202004e-13,
+        "PI_input": 7.993605777301127e-15,
+        "feed_limiter_kg_s": 0.0,
+        "pressure_unit_conversion_bar": 2.842170943040401e-14,
+        "steam_port_sign_kg_s": 0.0,
+        "heat_unit_conversion_W": 1.1920928955078125e-07
+      },
+      "mass_balance_kg": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": -15359.946884875011,
+        "integrated_rate": -15359.948547911978,
+        "end_residual": 0.0016630369664198952,
+        "max_absolute_accumulated_residual": 0.0629650764312828,
+        "max_absolute_interval_residual": 0.0704394706794389,
+        "integral_absolute_rate": 23319.992856912704
+      },
+      "PI_integral_balance": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 17.82957296023267,
+        "integrated_rate": 17.829567584732743,
+        "end_residual": 5.375499927851024e-06,
+        "max_absolute_accumulated_residual": 2.39220272231222e-05,
+        "max_absolute_interval_residual": 6.784973219375878e-07,
+        "integral_absolute_rate": 33.92518721848407
+      },
+      "internal_fluid_mass_kg": {
+        "min": 48493.67227860831,
+        "max": 64248.15186877112,
+        "initial": 64248.15186877112,
+        "final": 48888.20498389611
+      },
+      "volume_inside_0_100": true,
+      "no_reverse_steam_flow": true,
+      "feed_within_0_500": true,
+      "initial_port_temperature_samples": [
+        {
+          "time": 0.0,
+          "p_bar": 1.0,
+          "T_S_C": 163.1797199023242,
+          "steam_kg_s": 0.0
+        },
+        {
+          "time": 1.0,
+          "p_bar": 1.000004602555355,
+          "T_S_C": 99.62025740614502,
+          "steam_kg_s": 0.0011111213390119
+        },
+        {
+          "time": 2.0,
+          "p_bar": 1.000018410133791,
+          "T_S_C": 99.61511199414531,
+          "steam_kg_s": 0.002222304045039071
+        },
+        {
+          "time": 3.0,
+          "p_bar": 1.000041423107489,
+          "T_S_C": 99.61391123193619,
+          "steam_kg_s": 0.003333609487383257
+        },
+        {
+          "time": 4.0,
+          "p_bar": 1.000073641974538,
+          "T_S_C": 99.61388963950787,
+          "steam_kg_s": 0.004445099039773673
+        },
+        {
+          "time": 5.0,
+          "p_bar": 1.000115067429764,
+          "T_S_C": 99.61449408558406,
+          "steam_kg_s": 0.005556834082552931
+        },
+        {
+          "time": 6.0,
+          "p_bar": 1.0001657003392,
+          "T_S_C": 99.61554018642869,
+          "steam_kg_s": 0.006668876004522661
+        },
+        {
+          "time": 7.0,
+          "p_bar": 1.000225541709026,
+          "T_S_C": 99.61694891599996,
+          "steam_kg_s": 0.00778128620436263
+        },
+        {
+          "time": 8.0,
+          "p_bar": 1.000294592857765,
+          "T_S_C": 99.61868076160965,
+          "steam_kg_s": 0.00889412609524915
+        },
+        {
+          "time": 9.0,
+          "p_bar": 1.000372854971862,
+          "T_S_C": 99.6207137614067,
+          "steam_kg_s": 0.01000745709943725
+        },
+        {
+          "time": 10.0,
+          "p_bar": 1.000460329999671,
+          "T_S_C": 99.62303474921816,
+          "steam_kg_s": 0.01112134066665935
+        },
+        {
+          "time": 11.0,
+          "p_bar": 1.000557019493521,
+          "T_S_C": 99.62563533118521,
+          "steam_kg_s": 0.01223583825428607
+        },
+        {
+          "time": 12.0,
+          "p_bar": 1.00066292589655,
+          "T_S_C": 99.6285099261986,
+          "steam_kg_s": 0.01335101135724134
+        },
+        {
+          "time": 13.0,
+          "p_bar": 1.000778051209569,
+          "T_S_C": 99.63165465414056,
+          "steam_kg_s": 0.01446692147938755
+        },
+        {
+          "time": 14.0,
+          "p_bar": 1.000902398259705,
+          "T_S_C": 99.63506675731117,
+          "steam_kg_s": 0.0155836301680797
+        },
+        {
+          "time": 15.0,
+          "p_bar": 1.001035969472154,
+          "T_S_C": 99.63874419770923,
+          "steam_kg_s": 0.01670119898240515
+        }
+      ],
+      "last_600_seconds_range": {
+        "p_S_bar": {
+          "min": 89.64738512167793,
+          "max": 89.6479563652932,
+          "span": 0.000571243615269168
+        },
+        "T_S_C": {
+          "min": 303.0518384613674,
+          "max": 303.0522955701114,
+          "span": 0.00045710874400128887
+        },
+        "V_l_m3": {
+          "min": 66.99941779798368,
+          "max": 67.00013330971406,
+          "span": 0.0007155117303767611
+        },
+        "steam_kg_s": {
+          "min": 178.2947702433559,
+          "max": 178.2959127305864,
+          "span": 0.0011424872304814926
+        },
+        "feed_kg_s": {
+          "min": 178.2946635727808,
+          "max": 178.3000166076656,
+          "span": 0.005353034884819863
+        },
+        "controller_x": {
+          "min": 17.82941940253842,
+          "max": 17.8296897318853,
+          "span": 0.0002703293468790946
+        }
+      },
+      "energy_balance": "NOT COMPUTED: h_v missing. h_S is incoming sink enthalpy, not outgoing steam. Substitution would be wrong."
+    },
+    "stock_repeat": {
+      "sha256": "7b3b4c7872349447e85703bb63d2772530f681930b039810d320805caff0e628",
+      "rows": 5408,
+      "solver_exit_code": 0,
+      "requested_stop": 5400,
+      "observed_final_time": 5400.0,
+      "all_values_finite": true,
+      "time_non_decreasing": true,
+      "zero_time_intervals": 4,
+      "very_small_intervals_le_1e-6": 2,
+      "ranges": {
+        "q_F_MW": {
+          "min": 0.0,
+          "max": 400.0000000040048,
+          "initial": 0.0,
+          "final": 400.0
+        },
+        "valve_fraction": {
+          "min": 0.0,
+          "max": 1.000000000010013,
+          "initial": 0.0,
+          "final": 1.0
+        },
+        "p_S_bar": {
+          "min": 1.0,
+          "max": 89.66114868156875,
+          "initial": 1.0,
+          "final": 89.64780880756753
+        },
+        "T_S_C": {
+          "min": 99.61388963950787,
+          "max": 303.0628514312147,
+          "initial": 163.1797199023242,
+          "final": 303.0521774947366
+        },
+        "V_l_m3": {
+          "min": 60.9295332346876,
+          "max": 69.04002628303056,
+          "initial": 67.0,
+          "final": 66.9999970407188
+        },
+        "steam_kg_s": {
+          "min": 0.0,
+          "max": 178.3222973631375,
+          "initial": 0.0,
+          "final": 178.2956176151351
+        },
+        "feed_kg_s": {
+          "min": 0.0,
+          "max": 179.8841948094494,
+          "initial": 0.0,
+          "final": 178.2957591951388
+        },
+        "controller_x": {
+          "min": -8.03198855737164,
+          "max": 17.83106023422525,
+          "initial": 0.0,
+          "final": 17.82957296023267
+        },
+        "total_mass_including_metal_kg": {
+          "min": 348493.6722786083,
+          "max": 364248.1518687711,
+          "initial": 364248.1518687711,
+          "final": 348888.2049838961
+        },
+        "U_J": {
+          "min": 82766887470.64929,
+          "max": 154339407744.0604,
+          "initial": 82766887470.64929,
+          "final": 154338372229.5084
+        }
+      },
+      "source_identity_max_abs_residual": {
+        "valve_flow_kg_s": 8.526512829121202e-14,
+        "PI_output": 1.4210854715202004e-13,
+        "PI_input": 7.993605777301127e-15,
+        "feed_limiter_kg_s": 0.0,
+        "pressure_unit_conversion_bar": 2.842170943040401e-14,
+        "steam_port_sign_kg_s": 0.0,
+        "heat_unit_conversion_W": 1.1920928955078125e-07
+      },
+      "mass_balance_kg": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": -15359.946884875011,
+        "integrated_rate": -15359.948547911978,
+        "end_residual": 0.0016630369664198952,
+        "max_absolute_accumulated_residual": 0.0629650764312828,
+        "max_absolute_interval_residual": 0.0704394706794389,
+        "integral_absolute_rate": 23319.992856912704
+      },
+      "PI_integral_balance": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 17.82957296023267,
+        "integrated_rate": 17.829567584732743,
+        "end_residual": 5.375499927851024e-06,
+        "max_absolute_accumulated_residual": 2.39220272231222e-05,
+        "max_absolute_interval_residual": 6.784973219375878e-07,
+        "integral_absolute_rate": 33.92518721848407
+      },
+      "internal_fluid_mass_kg": {
+        "min": 48493.67227860831,
+        "max": 64248.15186877112,
+        "initial": 64248.15186877112,
+        "final": 48888.20498389611
+      },
+      "volume_inside_0_100": true,
+      "no_reverse_steam_flow": true,
+      "feed_within_0_500": true,
+      "initial_port_temperature_samples": [
+        {
+          "time": 0.0,
+          "p_bar": 1.0,
+          "T_S_C": 163.1797199023242,
+          "steam_kg_s": 0.0
+        },
+        {
+          "time": 1.0,
+          "p_bar": 1.000004602555355,
+          "T_S_C": 99.62025740614502,
+          "steam_kg_s": 0.0011111213390119
+        },
+        {
+          "time": 2.0,
+          "p_bar": 1.000018410133791,
+          "T_S_C": 99.61511199414531,
+          "steam_kg_s": 0.002222304045039071
+        },
+        {
+          "time": 3.0,
+          "p_bar": 1.000041423107489,
+          "T_S_C": 99.61391123193619,
+          "steam_kg_s": 0.003333609487383257
+        },
+        {
+          "time": 4.0,
+          "p_bar": 1.000073641974538,
+          "T_S_C": 99.61388963950787,
+          "steam_kg_s": 0.004445099039773673
+        },
+        {
+          "time": 5.0,
+          "p_bar": 1.000115067429764,
+          "T_S_C": 99.61449408558406,
+          "steam_kg_s": 0.005556834082552931
+        },
+        {
+          "time": 6.0,
+          "p_bar": 1.0001657003392,
+          "T_S_C": 99.61554018642869,
+          "steam_kg_s": 0.006668876004522661
+        },
+        {
+          "time": 7.0,
+          "p_bar": 1.000225541709026,
+          "T_S_C": 99.61694891599996,
+          "steam_kg_s": 0.00778128620436263
+        },
+        {
+          "time": 8.0,
+          "p_bar": 1.000294592857765,
+          "T_S_C": 99.61868076160965,
+          "steam_kg_s": 0.00889412609524915
+        },
+        {
+          "time": 9.0,
+          "p_bar": 1.000372854971862,
+          "T_S_C": 99.6207137614067,
+          "steam_kg_s": 0.01000745709943725
+        },
+        {
+          "time": 10.0,
+          "p_bar": 1.000460329999671,
+          "T_S_C": 99.62303474921816,
+          "steam_kg_s": 0.01112134066665935
+        },
+        {
+          "time": 11.0,
+          "p_bar": 1.000557019493521,
+          "T_S_C": 99.62563533118521,
+          "steam_kg_s": 0.01223583825428607
+        },
+        {
+          "time": 12.0,
+          "p_bar": 1.00066292589655,
+          "T_S_C": 99.6285099261986,
+          "steam_kg_s": 0.01335101135724134
+        },
+        {
+          "time": 13.0,
+          "p_bar": 1.000778051209569,
+          "T_S_C": 99.63165465414056,
+          "steam_kg_s": 0.01446692147938755
+        },
+        {
+          "time": 14.0,
+          "p_bar": 1.000902398259705,
+          "T_S_C": 99.63506675731117,
+          "steam_kg_s": 0.0155836301680797
+        },
+        {
+          "time": 15.0,
+          "p_bar": 1.001035969472154,
+          "T_S_C": 99.63874419770923,
+          "steam_kg_s": 0.01670119898240515
+        }
+      ],
+      "last_600_seconds_range": {
+        "p_S_bar": {
+          "min": 89.64738512167793,
+          "max": 89.6479563652932,
+          "span": 0.000571243615269168
+        },
+        "T_S_C": {
+          "min": 303.0518384613674,
+          "max": 303.0522955701114,
+          "span": 0.00045710874400128887
+        },
+        "V_l_m3": {
+          "min": 66.99941779798368,
+          "max": 67.00013330971406,
+          "span": 0.0007155117303767611
+        },
+        "steam_kg_s": {
+          "min": 178.2947702433559,
+          "max": 178.2959127305864,
+          "span": 0.0011424872304814926
+        },
+        "feed_kg_s": {
+          "min": 178.2946635727808,
+          "max": 178.3000166076656,
+          "span": 0.005353034884819863
+        },
+        "controller_x": {
+          "min": 17.82941940253842,
+          "max": 17.8296897318853,
+          "span": 0.0002703293468790946
+        }
+      },
+      "energy_balance": "NOT COMPUTED: h_v missing. h_S is incoming sink enthalpy, not outgoing steam. Substitution would be wrong."
+    },
+    "wrapper_stock": {
+      "sha256": "affb11f9bca6640499f7ee91385b0a8523054806426475568b3e53d3971e1f17",
+      "rows": 5408,
+      "solver_exit_code": 0,
+      "requested_stop": 5400,
+      "observed_final_time": 5400.0,
+      "all_values_finite": true,
+      "time_non_decreasing": true,
+      "zero_time_intervals": 4,
+      "very_small_intervals_le_1e-6": 2,
+      "ranges": {
+        "q_F_MW": {
+          "min": 0.0,
+          "max": 400.0000000080045,
+          "initial": 0.0,
+          "final": 400.0
+        },
+        "valve_fraction": {
+          "min": 0.0,
+          "max": 1.000000000020005,
+          "initial": 0.0,
+          "final": 1.0
+        },
+        "p_S_bar": {
+          "min": 1.0,
+          "max": 89.66114868156869,
+          "initial": 1.0,
+          "final": 89.64780880756746
+        },
+        "T_S_C": {
+          "min": 99.61388963950787,
+          "max": 303.0628514312139,
+          "initial": 163.1797199023242,
+          "final": 303.0521774947366
+        },
+        "V_l_m3": {
+          "min": 60.92953323468765,
+          "max": 69.04002628303056,
+          "initial": 67.0,
+          "final": 66.9999970407189
+        },
+        "steam_kg_s": {
+          "min": 0.0,
+          "max": 178.3222973631374,
+          "initial": 0.0,
+          "final": 178.2956176151349
+        },
+        "feed_kg_s": {
+          "min": 0.0,
+          "max": 179.8841948094492,
+          "initial": 0.0,
+          "final": 178.2957591951376
+        },
+        "controller_x": {
+          "min": -8.031988557371614,
+          "max": 17.83106023422526,
+          "initial": 0.0,
+          "final": 17.82957296023266
+        },
+        "total_mass_including_metal_kg": {
+          "min": 348493.6722786085,
+          "max": 364248.1518687711,
+          "initial": 364248.1518687711,
+          "final": 348888.2049838962
+        },
+        "U_J": {
+          "min": 82766887470.64929,
+          "max": 154339407744.0605,
+          "initial": 82766887470.64929,
+          "final": 154338372229.5084
+        }
+      },
+      "source_identity_max_abs_residual": {
+        "valve_flow_kg_s": 8.526512829121202e-14,
+        "PI_output": 1.1368683772161603e-13,
+        "PI_input": 7.993605777301127e-15,
+        "feed_limiter_kg_s": 0.0,
+        "pressure_unit_conversion_bar": 2.842170943040401e-14,
+        "steam_port_sign_kg_s": 0.0,
+        "heat_unit_conversion_W": 1.1920928955078125e-07
+      },
+      "mass_balance_kg": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": -15359.946884874895,
+        "integrated_rate": -15359.948547912469,
+        "end_residual": 0.001663037573962356,
+        "max_absolute_accumulated_residual": 0.06296507620936609,
+        "max_absolute_interval_residual": 0.07043947067862888,
+        "integral_absolute_rate": 23319.99285691287
+      },
+      "PI_integral_balance": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 17.82957296023266,
+        "integrated_rate": 17.829567584732715,
+        "end_residual": 5.3754999456145924e-06,
+        "max_absolute_accumulated_residual": 2.3922027209799523e-05,
+        "max_absolute_interval_residual": 6.784973195159139e-07,
+        "integral_absolute_rate": 33.92518721848423
+      },
+      "internal_fluid_mass_kg": {
+        "min": 48493.67227860849,
+        "max": 64248.15186877112,
+        "initial": 64248.15186877112,
+        "final": 48888.20498389623
+      },
+      "volume_inside_0_100": true,
+      "no_reverse_steam_flow": true,
+      "feed_within_0_500": true,
+      "initial_port_temperature_samples": [
+        {
+          "time": 0.0,
+          "p_bar": 1.0,
+          "T_S_C": 163.1797199023242,
+          "steam_kg_s": 0.0
+        },
+        {
+          "time": 1.0,
+          "p_bar": 1.000004602555355,
+          "T_S_C": 99.62025740614502,
+          "steam_kg_s": 0.0011111213390119
+        },
+        {
+          "time": 2.0,
+          "p_bar": 1.000018410133791,
+          "T_S_C": 99.61511199414531,
+          "steam_kg_s": 0.002222304045039071
+        },
+        {
+          "time": 3.0,
+          "p_bar": 1.000041423107489,
+          "T_S_C": 99.61391123193584,
+          "steam_kg_s": 0.003333609487383257
+        },
+        {
+          "time": 4.0,
+          "p_bar": 1.000073641974538,
+          "T_S_C": 99.61388963950787,
+          "steam_kg_s": 0.004445099039773673
+        },
+        {
+          "time": 5.0,
+          "p_bar": 1.000115067429764,
+          "T_S_C": 99.61449408558406,
+          "steam_kg_s": 0.005556834082552931
+        },
+        {
+          "time": 6.0,
+          "p_bar": 1.0001657003392,
+          "T_S_C": 99.61554018642869,
+          "steam_kg_s": 0.006668876004522662
+        },
+        {
+          "time": 7.0,
+          "p_bar": 1.000225541709026,
+          "T_S_C": 99.61694891599996,
+          "steam_kg_s": 0.00778128620436263
+        },
+        {
+          "time": 8.0,
+          "p_bar": 1.000294592857765,
+          "T_S_C": 99.61868076160965,
+          "steam_kg_s": 0.00889412609524915
+        },
+        {
+          "time": 9.0,
+          "p_bar": 1.000372854971862,
+          "T_S_C": 99.6207137614067,
+          "steam_kg_s": 0.01000745709943725
+        },
+        {
+          "time": 10.0,
+          "p_bar": 1.000460329999671,
+          "T_S_C": 99.62303474921816,
+          "steam_kg_s": 0.01112134066665935
+        },
+        {
+          "time": 11.0,
+          "p_bar": 1.000557019493521,
+          "T_S_C": 99.62563533118521,
+          "steam_kg_s": 0.01223583825428607
+        },
+        {
+          "time": 12.0,
+          "p_bar": 1.00066292589655,
+          "T_S_C": 99.62850992619838,
+          "steam_kg_s": 0.01335101135724134
+        },
+        {
+          "time": 13.0,
+          "p_bar": 1.000778051209569,
+          "T_S_C": 99.63165465414056,
+          "steam_kg_s": 0.01446692147938755
+        },
+        {
+          "time": 14.0,
+          "p_bar": 1.000902398259705,
+          "T_S_C": 99.63506675731117,
+          "steam_kg_s": 0.0155836301680797
+        },
+        {
+          "time": 15.0,
+          "p_bar": 1.001035969472154,
+          "T_S_C": 99.63874419770923,
+          "steam_kg_s": 0.01670119898240515
+        }
+      ],
+      "last_600_seconds_range": {
+        "p_S_bar": {
+          "min": 89.64738512167789,
+          "max": 89.64795636529324,
+          "span": 0.0005712436153544331
+        },
+        "T_S_C": {
+          "min": 303.0518384613673,
+          "max": 303.0522955701138,
+          "span": 0.0004571087465023993
+        },
+        "V_l_m3": {
+          "min": 66.99941779798367,
+          "max": 67.00013330971409,
+          "span": 0.0007155117304193936
+        },
+        "steam_kg_s": {
+          "min": 178.2947702433558,
+          "max": 178.2959127305865,
+          "span": 0.0011424872307088663
+        },
+        "feed_kg_s": {
+          "min": 178.2946635727807,
+          "max": 178.3000166076658,
+          "span": 0.00535303488510408
+        },
+        "controller_x": {
+          "min": 17.8294194025384,
+          "max": 17.82968973188535,
+          "span": 0.0002703293469501489
+        }
+      },
+      "energy_balance": "NOT COMPUTED: h_v missing. h_S is incoming sink enthalpy, not outgoing steam. Substitution would be wrong."
+    },
+    "center": {
+      "sha256": "afbff74b0ef94da7356889e723dd2ec75f1e2031e63e70b102e4a459db300bd6",
+      "rows": 18010,
+      "solver_exit_code": 0,
+      "requested_stop": 18000,
+      "observed_final_time": 18000.0,
+      "all_values_finite": true,
+      "time_non_decreasing": true,
+      "zero_time_intervals": 5,
+      "very_small_intervals_le_1e-6": 3,
+      "ranges": {
+        "q_F_MW": {
+          "min": 0.0,
+          "max": 400.0000000080045,
+          "initial": 0.0,
+          "final": 360.0
+        },
+        "valve_fraction": {
+          "min": 0.0,
+          "max": 1.000000000020005,
+          "initial": 0.0,
+          "final": 0.9
+        },
+        "p_S_bar": {
+          "min": 1.0,
+          "max": 90.43396603519072,
+          "initial": 1.0,
+          "final": 89.64782949713117
+        },
+        "T_S_C": {
+          "min": 99.61388963950787,
+          "max": 303.679155037285,
+          "initial": 163.1797199023242,
+          "final": 303.05219405232
+        },
+        "V_l_m3": {
+          "min": 60.92953323468765,
+          "max": 69.04002628303056,
+          "initial": 67.0,
+          "final": 67.0000000000005
+        },
+        "steam_kg_s": {
+          "min": 0.0,
+          "max": 178.3222973631374,
+          "initial": 0.0,
+          "final": 160.4660930948361
+        },
+        "feed_kg_s": {
+          "min": 0.0,
+          "max": 179.8841948094492,
+          "initial": 0.0,
+          "final": 160.4660930948302
+        },
+        "controller_x": {
+          "min": -8.031988557371614,
+          "max": 17.83106023422526,
+          "initial": 0.0,
+          "final": 16.04660930948352
+        },
+        "total_mass_including_metal_kg": {
+          "min": 348493.6722786085,
+          "max": 364248.1518687711,
+          "initial": 364248.1518687711,
+          "final": 348888.2050301913
+        },
+        "U_J": {
+          "min": 82766887470.64929,
+          "max": 155220030606.0139,
+          "initial": 82766887470.64929,
+          "final": 154338379361.8886
+        }
+      },
+      "source_identity_max_abs_residual": {
+        "valve_flow_kg_s": 8.526512829121202e-14,
+        "PI_output": 1.4210854715202004e-13,
+        "PI_input": 7.993605777301127e-15,
+        "feed_limiter_kg_s": 0.0,
+        "pressure_unit_conversion_bar": 2.842170943040401e-14,
+        "steam_port_sign_kg_s": 0.0,
+        "heat_unit_conversion_W": 1.1920928955078125e-07
+      },
+      "mass_balance_kg": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": -15359.94683857984,
+        "integrated_rate": -15359.930020586105,
+        "end_residual": -0.016817993733639014,
+        "max_absolute_accumulated_residual": 0.06296507620936609,
+        "max_absolute_interval_residual": 0.07043947067862888,
+        "integral_absolute_rate": 25563.956565038665
+      },
+      "PI_integral_balance": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 16.04660930948352,
+        "integrated_rate": 16.046613887184808,
+        "end_residual": -4.577701286478941e-06,
+        "max_absolute_accumulated_residual": 2.3922027209799523e-05,
+        "max_absolute_interval_residual": 7.179810131911595e-07,
+        "integral_absolute_rate": 36.134781029387135
+      },
+      "internal_fluid_mass_kg": {
+        "min": 48493.67227860849,
+        "max": 64248.15186877112,
+        "initial": 64248.15186877112,
+        "final": 48888.20503019128
+      },
+      "volume_inside_0_100": true,
+      "no_reverse_steam_flow": true,
+      "feed_within_0_500": true,
+      "initial_port_temperature_samples": [
+        {
+          "time": 0.0,
+          "p_bar": 1.0,
+          "T_S_C": 163.1797199023242,
+          "steam_kg_s": 0.0
+        },
+        {
+          "time": 1.0,
+          "p_bar": 1.000004602555355,
+          "T_S_C": 99.62025740614502,
+          "steam_kg_s": 0.0011111213390119
+        },
+        {
+          "time": 2.0,
+          "p_bar": 1.000018410133791,
+          "T_S_C": 99.61511199414531,
+          "steam_kg_s": 0.002222304045039071
+        },
+        {
+          "time": 3.0,
+          "p_bar": 1.000041423107489,
+          "T_S_C": 99.61391123193584,
+          "steam_kg_s": 0.003333609487383257
+        },
+        {
+          "time": 4.0,
+          "p_bar": 1.000073641974538,
+          "T_S_C": 99.61388963950787,
+          "steam_kg_s": 0.004445099039773673
+        },
+        {
+          "time": 5.0,
+          "p_bar": 1.000115067429764,
+          "T_S_C": 99.61449408558406,
+          "steam_kg_s": 0.005556834082552931
+        },
+        {
+          "time": 6.0,
+          "p_bar": 1.0001657003392,
+          "T_S_C": 99.61554018642869,
+          "steam_kg_s": 0.006668876004522662
+        },
+        {
+          "time": 7.0,
+          "p_bar": 1.000225541709026,
+          "T_S_C": 99.61694891599996,
+          "steam_kg_s": 0.00778128620436263
+        },
+        {
+          "time": 8.0,
+          "p_bar": 1.000294592857765,
+          "T_S_C": 99.61868076160965,
+          "steam_kg_s": 0.00889412609524915
+        },
+        {
+          "time": 9.0,
+          "p_bar": 1.000372854971862,
+          "T_S_C": 99.6207137614067,
+          "steam_kg_s": 0.01000745709943725
+        },
+        {
+          "time": 10.0,
+          "p_bar": 1.000460329999671,
+          "T_S_C": 99.62303474921816,
+          "steam_kg_s": 0.01112134066665935
+        },
+        {
+          "time": 11.0,
+          "p_bar": 1.000557019493521,
+          "T_S_C": 99.62563533118521,
+          "steam_kg_s": 0.01223583825428607
+        },
+        {
+          "time": 12.0,
+          "p_bar": 1.00066292589655,
+          "T_S_C": 99.62850992619838,
+          "steam_kg_s": 0.01335101135724134
+        },
+        {
+          "time": 13.0,
+          "p_bar": 1.000778051209569,
+          "T_S_C": 99.63165465414056,
+          "steam_kg_s": 0.01446692147938755
+        },
+        {
+          "time": 14.0,
+          "p_bar": 1.000902398259705,
+          "T_S_C": 99.63506675731117,
+          "steam_kg_s": 0.0155836301680797
+        },
+        {
+          "time": 15.0,
+          "p_bar": 1.001035969472154,
+          "T_S_C": 99.63874419770923,
+          "steam_kg_s": 0.01670119898240515
+        }
+      ],
+      "last_600_seconds_range": {
+        "p_S_bar": {
+          "min": 89.64782949712908,
+          "max": 89.64782949713394,
+          "span": 4.860112312599085e-12
+        },
+        "T_S_C": {
+          "min": 303.0521940523178,
+          "max": 303.0521940523245,
+          "span": 6.707523425575346e-12
+        },
+        "V_l_m3": {
+          "min": 66.99999999999952,
+          "max": 67.00000000000065,
+          "span": 1.1368683772161603e-12
+        },
+        "steam_kg_s": {
+          "min": 160.4660930948324,
+          "max": 160.4660930948411,
+          "span": 8.72546479513403e-12
+        },
+        "feed_kg_s": {
+          "min": 160.4660930948293,
+          "max": 160.4660930948427,
+          "span": 1.3415046851150692e-11
+        },
+        "controller_x": {
+          "min": 16.04660930948329,
+          "max": 16.0466093094839,
+          "span": 6.110667527536862e-13
+        }
+      },
+      "energy_balance": "NOT COMPUTED: h_v missing. h_S is incoming sink enthalpy, not outgoing steam. Substitution would be wrong."
+    },
+    "energy_center": {
+      "sha256": "f2e354f606d9cd17ead6567fe9d732da3b6ec669b4af8c0d8a28eeaa0781db7c",
+      "rows": 18010,
+      "solver_exit_code": 0,
+      "requested_stop": 18000,
+      "observed_final_time": 18000.0,
+      "all_values_finite": true,
+      "time_non_decreasing": true,
+      "zero_time_intervals": 5,
+      "very_small_intervals_le_1e-6": 3,
+      "ranges": {
+        "q_F_MW": {
+          "min": 0.0,
+          "max": 400.0000000008007,
+          "initial": 0.0,
+          "final": 360.0
+        },
+        "valve_fraction": {
+          "min": 0.0,
+          "max": 1.000000000002011,
+          "initial": 0.0,
+          "final": 0.9
+        },
+        "p_S_bar": {
+          "min": 1.0,
+          "max": 90.43396165184355,
+          "initial": 1.0,
+          "final": 89.64782949713064
+        },
+        "T_S_C": {
+          "min": 99.61388963091349,
+          "max": 303.6791515531421,
+          "initial": 163.1797199023242,
+          "final": 303.0521940523201
+        },
+        "V_l_m3": {
+          "min": 60.92953033051437,
+          "max": 69.04002690904954,
+          "initial": 67.0,
+          "final": 67.00000000000007
+        },
+        "steam_kg_s": {
+          "min": 0.0,
+          "max": 178.3222962217055,
+          "initial": 0.0,
+          "final": 160.4660930948352
+        },
+        "feed_kg_s": {
+          "min": 0.0,
+          "max": 179.8841700983111,
+          "initial": 0.0,
+          "final": 160.466093094833
+        },
+        "controller_x": {
+          "min": -8.031995425497863,
+          "max": 17.83106018586253,
+          "initial": 0.0,
+          "final": 16.04660930948338
+        },
+        "total_mass_including_metal_kg": {
+          "min": 348493.673107763,
+          "max": 364248.1518687711,
+          "initial": 364248.1518687711,
+          "final": 348888.205030191
+        },
+        "U_J": {
+          "min": 82766887470.64929,
+          "max": 155220027743.8364,
+          "initial": 82766887470.64929,
+          "final": 154338379361.8882
+        }
+      },
+      "source_identity_max_abs_residual": {
+        "valve_flow_kg_s": 8.526512829121202e-14,
+        "PI_output": 1.4210854715202004e-13,
+        "PI_input": 7.993605777301127e-15,
+        "feed_limiter_kg_s": 0.0,
+        "pressure_unit_conversion_bar": 2.842170943040401e-14,
+        "steam_port_sign_kg_s": 0.0,
+        "heat_unit_conversion_W": 1.1920928955078125e-07,
+        "volume_sum_m3": 0.0,
+        "total_mass_kg": 1.1641532182693481e-10,
+        "total_energy_J": 0.000152587890625
+      },
+      "mass_balance_kg": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": -15359.94683858013,
+        "integrated_rate": -15359.933724476403,
+        "end_residual": -0.013114103727275506,
+        "max_absolute_accumulated_residual": 0.05980758720943413,
+        "max_absolute_interval_residual": 0.06975158419570704,
+        "integral_absolute_rate": 25563.93415151513
+      },
+      "PI_integral_balance": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 16.04660930948338,
+        "integrated_rate": 16.046623694460322,
+        "end_residual": -1.4384976942949379e-05,
+        "max_absolute_accumulated_residual": 2.7167785934700817e-05,
+        "max_absolute_interval_residual": 5.232013690140147e-07,
+        "integral_absolute_rate": 36.13478056992113
+      },
+      "internal_fluid_mass_kg": {
+        "min": 48493.673107762996,
+        "max": 64248.15186877112,
+        "initial": 64248.15186877112,
+        "final": 48888.20503019099
+      },
+      "volume_inside_0_100": true,
+      "no_reverse_steam_flow": true,
+      "feed_within_0_500": true,
+      "initial_port_temperature_samples": [
+        {
+          "time": 0.0,
+          "p_bar": 1.0,
+          "T_S_C": 163.1797199023242,
+          "steam_kg_s": 0.0
+        },
+        {
+          "time": 1.0,
+          "p_bar": 1.000004602555355,
+          "T_S_C": 99.62025740614502,
+          "steam_kg_s": 0.0011111213390119
+        },
+        {
+          "time": 2.0,
+          "p_bar": 1.000018410087266,
+          "T_S_C": 99.61511199284507,
+          "steam_kg_s": 0.002222304044832293
+        },
+        {
+          "time": 3.0,
+          "p_bar": 1.00004142296455,
+          "T_S_C": 99.61391122794271,
+          "steam_kg_s": 0.003333609486430332
+        },
+        {
+          "time": 4.0,
+          "p_bar": 1.000073641666959,
+          "T_S_C": 99.61388963091349,
+          "steam_kg_s": 0.004445099037039633
+        },
+        {
+          "time": 5.0,
+          "p_bar": 1.000115066850307,
+          "T_S_C": 99.61449406939334,
+          "steam_kg_s": 0.005556834076114522
+        },
+        {
+          "time": 6.0,
+          "p_bar": 1.000165699397898,
+          "T_S_C": 99.61554016012781,
+          "steam_kg_s": 0.00666887599197198
+        },
+        {
+          "time": 7.0,
+          "p_bar": 1.000225540415855,
+          "T_S_C": 99.61694887986778,
+          "steam_kg_s": 0.007781286184246635
+        },
+        {
+          "time": 8.0,
+          "p_bar": 1.000294591209918,
+          "T_S_C": 99.61868071556978,
+          "steam_kg_s": 0.00889412606595409
+        },
+        {
+          "time": 9.0,
+          "p_bar": 1.000372853316549,
+          "T_S_C": 99.62071371516106,
+          "steam_kg_s": 0.01000745706633098
+        },
+        {
+          "time": 10.0,
+          "p_bar": 1.000460328392495,
+          "T_S_C": 99.62303470431982,
+          "steam_kg_s": 0.01112134063094434
+        },
+        {
+          "time": 11.0,
+          "p_bar": 1.000557018275654,
+          "T_S_C": 99.62563529716545,
+          "steam_kg_s": 0.01223583822451598
+        },
+        {
+          "time": 12.0,
+          "p_bar": 1.000662925024641,
+          "T_S_C": 99.62850990184506,
+          "steam_kg_s": 0.01335101133399042
+        },
+        {
+          "time": 13.0,
+          "p_bar": 1.000778050927871,
+          "T_S_C": 99.63165464627343,
+          "steam_kg_s": 0.01446692147124959
+        },
+        {
+          "time": 14.0,
+          "p_bar": 1.000902398473756,
+          "T_S_C": 99.63506676328859,
+          "steam_kg_s": 0.01558363017473908
+        },
+        {
+          "time": 15.0,
+          "p_bar": 1.001035970336955,
+          "T_S_C": 99.63874422185711,
+          "steam_kg_s": 0.01670119901123184
+        }
+      ],
+      "last_600_seconds_range": {
+        "p_S_bar": {
+          "min": 89.64782949713064,
+          "max": 89.64782949713064,
+          "span": 0.0
+        },
+        "T_S_C": {
+          "min": 303.0521940523201,
+          "max": 303.0521940523201,
+          "span": 0.0
+        },
+        "V_l_m3": {
+          "min": 67.00000000000007,
+          "max": 67.00000000000007,
+          "span": 0.0
+        },
+        "steam_kg_s": {
+          "min": 160.4660930948352,
+          "max": 160.4660930948352,
+          "span": 0.0
+        },
+        "feed_kg_s": {
+          "min": 160.466093094833,
+          "max": 160.466093094833,
+          "span": 0.0
+        },
+        "controller_x": {
+          "min": 16.04660930948338,
+          "max": 16.04660930948338,
+          "span": 0.0
+        }
+      },
+      "energy_balance_J": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 71571491891.23892,
+        "integrated_rate": 71571481543.73668,
+        "end_residual": 10347.502243041992,
+        "max_absolute_accumulated_residual": 28423.529724121094,
+        "max_absolute_interval_residual": 34970.64215133339,
+        "integral_absolute_rate": 73606477684.31862
+      },
+      "energy_boundary_enthalpy_note": "Forward feed h_W is fixed500000J/kg when omitted as an alias. Outgoing steam uses h_v; incoming reverse steam uses h_S.",
+      "true_drum_T_C": {
+        "min": 99.60591861133781,
+        "max": 303.6921725689617,
+        "initial": 99.60591861133781,
+        "final": 303.065587712049
+      },
+      "port_vs_drum_temperature_difference_C": {
+        "min": -0.019494797759705307,
+        "max": 63.57380129098638,
+        "initial": 63.57380129098638,
+        "final": -0.013393659728933471
+      },
+      "port_temperature_difference_gt_0_001C": {
+        "rows": 17675,
+        "first_time": 0.0,
+        "last_time": 18000.0,
+        "max_abs_difference": 63.57380129098638
+      },
+      "port_vs_drum_T_max_abs_difference_with_steam_gt_0_1kg_s": 0.019494797759705307
+    },
+    "mixed_4101": {
+      "sha256": "72212e35b3775799ce12bb80e8ad6f1b62975782c5e3474d15f949528fe134c5",
+      "rows": 24846,
+      "solver_exit_code": 0,
+      "requested_stop": 24780,
+      "observed_final_time": 24780.0,
+      "all_values_finite": true,
+      "time_non_decreasing": true,
+      "zero_time_intervals": 33,
+      "very_small_intervals_le_1e-6": 31,
+      "ranges": {
+        "q_F_MW": {
+          "min": 0.0,
+          "max": 400.0000000080045,
+          "initial": 0.0,
+          "final": 360.0
+        },
+        "valve_fraction": {
+          "min": 0.0,
+          "max": 1.000000000020005,
+          "initial": 0.0,
+          "final": 0.9
+        },
+        "p_S_bar": {
+          "min": 1.0,
+          "max": 117.5363377740789,
+          "initial": 1.0,
+          "final": 89.647829502273
+        },
+        "T_S_C": {
+          "min": 99.61388963950787,
+          "max": 323.0985317490982,
+          "initial": 163.1797199023242,
+          "final": 303.052194056435
+        },
+        "V_l_m3": {
+          "min": 60.92953323468765,
+          "max": 70.47859670287366,
+          "initial": 67.0,
+          "final": 66.99999999650166
+        },
+        "steam_kg_s": {
+          "min": 0.0,
+          "max": 227.2488943863,
+          "initial": 0.0,
+          "final": 160.4660931040914
+        },
+        "feed_kg_s": {
+          "min": 0.0,
+          "max": 219.5633237802751,
+          "initial": 0.0,
+          "final": 160.4660931124506
+        },
+        "controller_x": {
+          "min": -8.031988557371614,
+          "max": 20.16283443078747,
+          "initial": 0.0,
+          "final": 16.04660930774671
+        },
+        "total_mass_including_metal_kg": {
+          "min": 344660.6647152959,
+          "max": 364248.1518687711,
+          "initial": 364248.1518687711,
+          "final": 348888.2050274201
+        },
+        "U_J": {
+          "min": 82766887470.64929,
+          "max": 159421341077.5798,
+          "initial": 82766887470.64929,
+          "final": 154338379360.1551
+        }
+      },
+      "source_identity_max_abs_residual": {
+        "valve_flow_kg_s": 1.4210854715202004e-13,
+        "PI_output": 1.7053025658242404e-13,
+        "PI_input": 7.993605777301127e-15,
+        "feed_limiter_kg_s": 0.0,
+        "pressure_unit_conversion_bar": 1.1368683772161603e-13,
+        "steam_port_sign_kg_s": 0.0,
+        "heat_unit_conversion_W": 1.1920928955078125e-07,
+        "volume_sum_m3": 0.0,
+        "total_mass_kg": 1.1641532182693481e-10,
+        "total_energy_J": 0.0001220703125
+      },
+      "mass_balance_kg": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": -15359.946841351048,
+        "integrated_rate": -15360.155600197992,
+        "end_residual": 0.20875884694396518,
+        "max_absolute_accumulated_residual": 0.21988378612877568,
+        "max_absolute_interval_residual": 0.07043947067862888,
+        "integral_absolute_rate": 135087.30686637078
+      },
+      "PI_integral_balance": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 16.04660930774671,
+        "integrated_rate": 16.04651760079935,
+        "end_residual": 9.17069473587162e-05,
+        "max_absolute_accumulated_residual": 0.0001048171573998502,
+        "max_absolute_interval_residual": 2.779897365752515e-06,
+        "integral_absolute_rate": 123.24402629988496
+      },
+      "internal_fluid_mass_kg": {
+        "min": 44660.66471529589,
+        "max": 64248.15186877112,
+        "initial": 64248.15186877112,
+        "final": 48888.205027420074
+      },
+      "volume_inside_0_100": true,
+      "no_reverse_steam_flow": true,
+      "feed_within_0_500": true,
+      "initial_port_temperature_samples": [
+        {
+          "time": 0.0,
+          "p_bar": 1.0,
+          "T_S_C": 163.1797199023242,
+          "steam_kg_s": 0.0
+        },
+        {
+          "time": 1.0,
+          "p_bar": 1.000004602555355,
+          "T_S_C": 99.62025740614502,
+          "steam_kg_s": 0.0011111213390119
+        },
+        {
+          "time": 2.0,
+          "p_bar": 1.000018410133791,
+          "T_S_C": 99.61511199414531,
+          "steam_kg_s": 0.002222304045039071
+        },
+        {
+          "time": 3.0,
+          "p_bar": 1.000041423107489,
+          "T_S_C": 99.61391123193584,
+          "steam_kg_s": 0.003333609487383257
+        },
+        {
+          "time": 4.0,
+          "p_bar": 1.000073641974538,
+          "T_S_C": 99.61388963950787,
+          "steam_kg_s": 0.004445099039773673
+        },
+        {
+          "time": 5.0,
+          "p_bar": 1.000115067429764,
+          "T_S_C": 99.61449408558406,
+          "steam_kg_s": 0.005556834082552931
+        },
+        {
+          "time": 6.0,
+          "p_bar": 1.0001657003392,
+          "T_S_C": 99.61554018642869,
+          "steam_kg_s": 0.006668876004522662
+        },
+        {
+          "time": 7.0,
+          "p_bar": 1.000225541709026,
+          "T_S_C": 99.61694891599996,
+          "steam_kg_s": 0.00778128620436263
+        },
+        {
+          "time": 8.0,
+          "p_bar": 1.000294592857765,
+          "T_S_C": 99.61868076160965,
+          "steam_kg_s": 0.00889412609524915
+        },
+        {
+          "time": 9.0,
+          "p_bar": 1.000372854971862,
+          "T_S_C": 99.6207137614067,
+          "steam_kg_s": 0.01000745709943725
+        },
+        {
+          "time": 10.0,
+          "p_bar": 1.000460329999671,
+          "T_S_C": 99.62303474921816,
+          "steam_kg_s": 0.01112134066665935
+        },
+        {
+          "time": 11.0,
+          "p_bar": 1.000557019493521,
+          "T_S_C": 99.62563533118521,
+          "steam_kg_s": 0.01223583825428607
+        },
+        {
+          "time": 12.0,
+          "p_bar": 1.00066292589655,
+          "T_S_C": 99.62850992619838,
+          "steam_kg_s": 0.01335101135724134
+        },
+        {
+          "time": 13.0,
+          "p_bar": 1.000778051209569,
+          "T_S_C": 99.63165465414056,
+          "steam_kg_s": 0.01446692147938755
+        },
+        {
+          "time": 14.0,
+          "p_bar": 1.000902398259705,
+          "T_S_C": 99.63506675731117,
+          "steam_kg_s": 0.0155836301680797
+        },
+        {
+          "time": 15.0,
+          "p_bar": 1.001035969472154,
+          "T_S_C": 99.63874419770923,
+          "steam_kg_s": 0.01670119898240515
+        }
+      ],
+      "last_600_seconds_range": {
+        "p_S_bar": {
+          "min": 89.64782945563337,
+          "max": 89.64782967834888,
+          "span": 2.227155135869907e-07
+        },
+        "T_S_C": {
+          "min": 303.0521940191156,
+          "max": 303.0521941973308,
+          "span": 1.7821520259531098e-07
+        },
+        "V_l_m3": {
+          "min": 66.99999993367095,
+          "max": 67.00000001527725,
+          "span": 8.160630216025311e-08
+        },
+        "steam_kg_s": {
+          "min": 160.4660930201401,
+          "max": 160.466093421028,
+          "span": 4.008878988770448e-07
+        },
+        "feed_kg_s": {
+          "min": 160.4660925879017,
+          "max": 160.4660935487825,
+          "span": 9.608808113625855e-07
+        },
+        "controller_x": {
+          "min": 16.04660924069606,
+          "max": 16.0466093256087,
+          "span": 8.491263869814247e-08
+        }
+      },
+      "energy_balance_J": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 71571491889.5058,
+        "integrated_rate": 71571212119.58878,
+        "end_residual": 279769.9170227051,
+        "max_absolute_accumulated_residual": 301695.65201568604,
+        "max_absolute_interval_residual": 35318.52506998181,
+        "integral_absolute_rate": 203945371892.04718
+      },
+      "energy_boundary_enthalpy_note": "Forward feed h_W is fixed500000J/kg when omitted as an alias. Outgoing steam uses h_v; incoming reverse steam uses h_S.",
+      "true_drum_T_C": {
+        "min": 99.60591861133781,
+        "max": 323.09416716812757,
+        "initial": 99.60591861133781,
+        "final": 303.0655877161614
+      },
+      "port_vs_drum_temperature_difference_C": {
+        "min": -0.019494797759307403,
+        "max": 63.57380129098638,
+        "initial": 63.57380129098638,
+        "final": -0.013393659726432361
+      },
+      "port_temperature_difference_gt_0_001C": {
+        "rows": 24300,
+        "first_time": 0.0,
+        "last_time": 24780.0,
+        "max_abs_difference": 63.57380129098638
+      },
+      "port_vs_drum_T_max_abs_difference_with_steam_gt_0_1kg_s": 0.019494797759307403
+    },
+    "mixed_4101_refined": {
+      "sha256": "9093bbc81467679da7094fb48a34bdba00cfd7a3fd0df1e66e24526ba5512f85",
+      "rows": 24846,
+      "solver_exit_code": 0,
+      "requested_stop": 24780,
+      "observed_final_time": 24780.0,
+      "all_values_finite": true,
+      "time_non_decreasing": true,
+      "zero_time_intervals": 33,
+      "very_small_intervals_le_1e-6": 31,
+      "ranges": {
+        "q_F_MW": {
+          "min": 0.0,
+          "max": 400.0000000008007,
+          "initial": 0.0,
+          "final": 360.0
+        },
+        "valve_fraction": {
+          "min": 0.0,
+          "max": 1.000000000002011,
+          "initial": 0.0,
+          "final": 0.9
+        },
+        "p_S_bar": {
+          "min": 1.0,
+          "max": 117.5363368004662,
+          "initial": 1.0,
+          "final": 89.64782950227203
+        },
+        "T_S_C": {
+          "min": 99.61388963091349,
+          "max": 323.0985311173423,
+          "initial": 163.1797199023242,
+          "final": 303.0521940564354
+        },
+        "V_l_m3": {
+          "min": 60.92953033051437,
+          "max": 70.47859552659769,
+          "initial": 67.0,
+          "final": 66.99999999650205
+        },
+        "steam_kg_s": {
+          "min": 0.0,
+          "max": 227.2488944687778,
+          "initial": 0.0,
+          "final": 160.4660931040897
+        },
+        "feed_kg_s": {
+          "min": 0.0,
+          "max": 219.563289529651,
+          "initial": 0.0,
+          "final": 160.4660931124483
+        },
+        "controller_x": {
+          "min": -8.031995425497863,
+          "max": 20.16283374155613,
+          "initial": 0.0,
+          "final": 16.04660930774688
+        },
+        "total_mass_including_metal_kg": {
+          "min": 344660.6652526576,
+          "max": 364248.1518687711,
+          "initial": 364248.1518687711,
+          "final": 348888.2050274203
+        },
+        "U_J": {
+          "min": 82766887470.64929,
+          "max": 159421340890.9557,
+          "initial": 82766887470.64929,
+          "final": 154338379360.1553
+        }
+      },
+      "source_identity_max_abs_residual": {
+        "valve_flow_kg_s": 1.7053025658242404e-13,
+        "PI_output": 1.7053025658242404e-13,
+        "PI_input": 7.993605777301127e-15,
+        "feed_limiter_kg_s": 0.0,
+        "pressure_unit_conversion_bar": 1.1368683772161603e-13,
+        "steam_port_sign_kg_s": 0.0,
+        "heat_unit_conversion_W": 1.1920928955078125e-07,
+        "volume_sum_m3": 0.0,
+        "total_mass_kg": 1.1641532182693481e-10,
+        "total_energy_J": 0.0001220703125
+      },
+      "mass_balance_kg": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": -15359.946841350815,
+        "integrated_rate": -15360.150257821602,
+        "end_residual": 0.20341647078748792,
+        "max_absolute_accumulated_residual": 0.21454572241418646,
+        "max_absolute_interval_residual": 0.06975158419570704,
+        "integral_absolute_rate": 135087.1875909735
+      },
+      "PI_integral_balance": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 16.04660930774688,
+        "integrated_rate": 16.046514852306938,
+        "end_residual": 9.445543994246464e-05,
+        "max_absolute_accumulated_residual": 0.00010594687788412216,
+        "max_absolute_interval_residual": 2.4741260157650196e-06,
+        "integral_absolute_rate": 123.24395108880348
+      },
+      "internal_fluid_mass_kg": {
+        "min": 44660.66525265761,
+        "max": 64248.15186877112,
+        "initial": 64248.15186877112,
+        "final": 48888.20502742031
+      },
+      "volume_inside_0_100": true,
+      "no_reverse_steam_flow": true,
+      "feed_within_0_500": true,
+      "initial_port_temperature_samples": [
+        {
+          "time": 0.0,
+          "p_bar": 1.0,
+          "T_S_C": 163.1797199023242,
+          "steam_kg_s": 0.0
+        },
+        {
+          "time": 1.0,
+          "p_bar": 1.000004602555355,
+          "T_S_C": 99.62025740614502,
+          "steam_kg_s": 0.0011111213390119
+        },
+        {
+          "time": 2.0,
+          "p_bar": 1.000018410087266,
+          "T_S_C": 99.61511199284507,
+          "steam_kg_s": 0.002222304044832293
+        },
+        {
+          "time": 3.0,
+          "p_bar": 1.00004142296455,
+          "T_S_C": 99.61391122794271,
+          "steam_kg_s": 0.003333609486430332
+        },
+        {
+          "time": 4.0,
+          "p_bar": 1.000073641666959,
+          "T_S_C": 99.61388963091349,
+          "steam_kg_s": 0.004445099037039633
+        },
+        {
+          "time": 5.0,
+          "p_bar": 1.000115066850307,
+          "T_S_C": 99.61449406939334,
+          "steam_kg_s": 0.005556834076114522
+        },
+        {
+          "time": 6.0,
+          "p_bar": 1.000165699397898,
+          "T_S_C": 99.61554016012781,
+          "steam_kg_s": 0.00666887599197198
+        },
+        {
+          "time": 7.0,
+          "p_bar": 1.000225540415855,
+          "T_S_C": 99.61694887986778,
+          "steam_kg_s": 0.007781286184246635
+        },
+        {
+          "time": 8.0,
+          "p_bar": 1.000294591209918,
+          "T_S_C": 99.61868071556978,
+          "steam_kg_s": 0.00889412606595409
+        },
+        {
+          "time": 9.0,
+          "p_bar": 1.000372853316549,
+          "T_S_C": 99.62071371516106,
+          "steam_kg_s": 0.01000745706633098
+        },
+        {
+          "time": 10.0,
+          "p_bar": 1.000460328392495,
+          "T_S_C": 99.62303470431982,
+          "steam_kg_s": 0.01112134063094434
+        },
+        {
+          "time": 11.0,
+          "p_bar": 1.000557018275654,
+          "T_S_C": 99.62563529716545,
+          "steam_kg_s": 0.01223583822451598
+        },
+        {
+          "time": 12.0,
+          "p_bar": 1.000662925024641,
+          "T_S_C": 99.62850990184506,
+          "steam_kg_s": 0.01335101133399042
+        },
+        {
+          "time": 13.0,
+          "p_bar": 1.000778050927871,
+          "T_S_C": 99.63165464627343,
+          "steam_kg_s": 0.01446692147124959
+        },
+        {
+          "time": 14.0,
+          "p_bar": 1.000902398473756,
+          "T_S_C": 99.63506676328859,
+          "steam_kg_s": 0.01558363017473908
+        },
+        {
+          "time": 15.0,
+          "p_bar": 1.001035970336955,
+          "T_S_C": 99.63874422185711,
+          "steam_kg_s": 0.01670119901123184
+        }
+      ],
+      "last_600_seconds_range": {
+        "p_S_bar": {
+          "min": 89.64782945563384,
+          "max": 89.64782967834851,
+          "span": 2.227146751465625e-07
+        },
+        "T_S_C": {
+          "min": 303.0521940191139,
+          "max": 303.0521941973294,
+          "span": 1.782154868124053e-07
+        },
+        "V_l_m3": {
+          "min": 66.99999993367106,
+          "max": 67.00000001527697,
+          "span": 8.160590425632108e-08
+        },
+        "steam_kg_s": {
+          "min": 160.4660930201409,
+          "max": 160.4660934210273,
+          "span": 4.00886392526445e-07
+        },
+        "feed_kg_s": {
+          "min": 160.4660925879017,
+          "max": 160.466093548781,
+          "span": 9.608793050119857e-07
+        },
+        "controller_x": {
+          "min": 16.04660924069613,
+          "max": 16.04660932560862,
+          "span": 8.491248948416796e-08
+        }
+      },
+      "energy_balance_J": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 71571491889.50601,
+        "integrated_rate": 71571220743.04662,
+        "end_residual": 271146.4593963623,
+        "max_absolute_accumulated_residual": 286786.28832244873,
+        "max_absolute_interval_residual": 34970.64215133339,
+        "integral_absolute_rate": 203945301920.01465
+      },
+      "energy_boundary_enthalpy_note": "Forward feed h_W is fixed500000J/kg when omitted as an alias. Outgoing steam uses h_v; incoming reverse steam uses h_S.",
+      "true_drum_T_C": {
+        "min": 99.60591861133781,
+        "max": 323.0941665369702,
+        "initial": 99.60591861133781,
+        "final": 303.0655877161612
+      },
+      "port_vs_drum_temperature_difference_C": {
+        "min": -0.019494797759705307,
+        "max": 63.57380129098638,
+        "initial": 63.57380129098638,
+        "final": -0.013393659725807083
+      },
+      "port_temperature_difference_gt_0_001C": {
+        "rows": 24300,
+        "first_time": 0.0,
+        "last_time": 24780.0,
+        "max_abs_difference": 63.57380129098638
+      },
+      "port_vs_drum_T_max_abs_difference_with_steam_gt_0_1kg_s": 0.019494797759705307
+    },
+    "mixed_4102": {
+      "sha256": "46eec244a57bbb49b602a868fafacb659837c4f06e2ff94a8f8e5ab92a657b66",
+      "rows": 23706,
+      "solver_exit_code": 0,
+      "requested_stop": 23640,
+      "observed_final_time": 23640.0,
+      "all_values_finite": true,
+      "time_non_decreasing": true,
+      "zero_time_intervals": 33,
+      "very_small_intervals_le_1e-6": 31,
+      "ranges": {
+        "q_F_MW": {
+          "min": 0.0,
+          "max": 400.0000000080045,
+          "initial": 0.0,
+          "final": 360.0
+        },
+        "valve_fraction": {
+          "min": 0.0,
+          "max": 1.000000000020005,
+          "initial": 0.0,
+          "final": 0.9
+        },
+        "p_S_bar": {
+          "min": 1.0,
+          "max": 117.0396910202794,
+          "initial": 1.0,
+          "final": 89.64782950403163
+        },
+        "T_S_C": {
+          "min": 99.61388963950787,
+          "max": 322.7757323389894,
+          "initial": 163.1797199023242,
+          "final": 303.0521940578415
+        },
+        "V_l_m3": {
+          "min": 60.92953323468765,
+          "max": 70.65257543667639,
+          "initial": 67.0,
+          "final": 66.99999999774406
+        },
+        "steam_kg_s": {
+          "min": 0.0,
+          "max": 227.0056298965355,
+          "initial": 0.0,
+          "final": 160.4660931072569
+        },
+        "feed_kg_s": {
+          "min": 0.0,
+          "max": 218.2961274760864,
+          "initial": 0.0,
+          "final": 160.4660930922253
+        },
+        "controller_x": {
+          "min": -8.031988557371614,
+          "max": 19.9365363546988,
+          "initial": 0.0,
+          "final": 16.04660930696659
+        },
+        "total_mass_including_metal_kg": {
+          "min": 345538.3243566983,
+          "max": 364248.1518687711,
+          "initial": 364248.1518687711,
+          "final": 348888.2050280754
+        },
+        "U_J": {
+          "min": 82766887470.64929,
+          "max": 160220149615.8997,
+          "initial": 82766887470.64929,
+          "final": 154338379361.5817
+        }
+      },
+      "source_identity_max_abs_residual": {
+        "valve_flow_kg_s": 1.4210854715202004e-13,
+        "PI_output": 1.4210854715202004e-13,
+        "PI_input": 7.993605777301127e-15,
+        "feed_limiter_kg_s": 0.0,
+        "pressure_unit_conversion_bar": 1.1368683772161603e-13,
+        "steam_port_sign_kg_s": 0.0,
+        "heat_unit_conversion_W": 1.1920928955078125e-07,
+        "volume_sum_m3": 0.0,
+        "total_mass_kg": 1.1641532182693481e-10,
+        "total_energy_J": 0.0001220703125
+      },
+      "mass_balance_kg": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": -15359.946840695746,
+        "integrated_rate": -15360.119200806106,
+        "end_residual": 0.1723601103603869,
+        "max_absolute_accumulated_residual": 0.23852429631733685,
+        "max_absolute_interval_residual": 0.07043947067862888,
+        "integral_absolute_rate": 124654.87383839043
+      },
+      "PI_integral_balance": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 16.04660930696659,
+        "integrated_rate": 16.046518642236183,
+        "end_residual": 9.066473040775236e-05,
+        "max_absolute_accumulated_residual": 0.00013871374258656033,
+        "max_absolute_interval_residual": 3.6284397330870605e-06,
+        "integral_absolute_rate": 116.9392039543801
+      },
+      "internal_fluid_mass_kg": {
+        "min": 45538.324356698315,
+        "max": 64248.15186877112,
+        "initial": 64248.15186877112,
+        "final": 48888.205028075376
+      },
+      "volume_inside_0_100": true,
+      "no_reverse_steam_flow": true,
+      "feed_within_0_500": true,
+      "initial_port_temperature_samples": [
+        {
+          "time": 0.0,
+          "p_bar": 1.0,
+          "T_S_C": 163.1797199023242,
+          "steam_kg_s": 0.0
+        },
+        {
+          "time": 1.0,
+          "p_bar": 1.000004602555355,
+          "T_S_C": 99.62025740614502,
+          "steam_kg_s": 0.0011111213390119
+        },
+        {
+          "time": 2.0,
+          "p_bar": 1.000018410133791,
+          "T_S_C": 99.61511199414531,
+          "steam_kg_s": 0.002222304045039071
+        },
+        {
+          "time": 3.0,
+          "p_bar": 1.000041423107489,
+          "T_S_C": 99.61391123193584,
+          "steam_kg_s": 0.003333609487383257
+        },
+        {
+          "time": 4.0,
+          "p_bar": 1.000073641974538,
+          "T_S_C": 99.61388963950787,
+          "steam_kg_s": 0.004445099039773673
+        },
+        {
+          "time": 5.0,
+          "p_bar": 1.000115067429764,
+          "T_S_C": 99.61449408558406,
+          "steam_kg_s": 0.005556834082552931
+        },
+        {
+          "time": 6.0,
+          "p_bar": 1.0001657003392,
+          "T_S_C": 99.61554018642869,
+          "steam_kg_s": 0.006668876004522662
+        },
+        {
+          "time": 7.0,
+          "p_bar": 1.000225541709026,
+          "T_S_C": 99.61694891599996,
+          "steam_kg_s": 0.00778128620436263
+        },
+        {
+          "time": 8.0,
+          "p_bar": 1.000294592857765,
+          "T_S_C": 99.61868076160965,
+          "steam_kg_s": 0.00889412609524915
+        },
+        {
+          "time": 9.0,
+          "p_bar": 1.000372854971862,
+          "T_S_C": 99.6207137614067,
+          "steam_kg_s": 0.01000745709943725
+        },
+        {
+          "time": 10.0,
+          "p_bar": 1.000460329999671,
+          "T_S_C": 99.62303474921816,
+          "steam_kg_s": 0.01112134066665935
+        },
+        {
+          "time": 11.0,
+          "p_bar": 1.000557019493521,
+          "T_S_C": 99.62563533118521,
+          "steam_kg_s": 0.01223583825428607
+        },
+        {
+          "time": 12.0,
+          "p_bar": 1.00066292589655,
+          "T_S_C": 99.62850992619838,
+          "steam_kg_s": 0.01335101135724134
+        },
+        {
+          "time": 13.0,
+          "p_bar": 1.000778051209569,
+          "T_S_C": 99.63165465414056,
+          "steam_kg_s": 0.01446692147938755
+        },
+        {
+          "time": 14.0,
+          "p_bar": 1.000902398259705,
+          "T_S_C": 99.63506675731117,
+          "steam_kg_s": 0.0155836301680797
+        },
+        {
+          "time": 15.0,
+          "p_bar": 1.001035969472154,
+          "T_S_C": 99.63874419770923,
+          "steam_kg_s": 0.01670119898240515
+        }
+      ],
+      "last_600_seconds_range": {
+        "p_S_bar": {
+          "min": 89.64782946309892,
+          "max": 89.64782964570952,
+          "span": 1.8261060574786825e-07
+        },
+        "T_S_C": {
+          "min": 303.0521940250882,
+          "max": 303.0521941712121,
+          "span": 1.461238525735098e-07
+        },
+        "V_l_m3": {
+          "min": 66.9999999456016,
+          "max": 67.00000005295188,
+          "span": 1.0735027444752632e-07
+        },
+        "steam_kg_s": {
+          "min": 160.4660930335781,
+          "max": 160.4660933622771,
+          "span": 3.286990022388636e-07
+        },
+        "feed_kg_s": {
+          "min": 160.4660920675713,
+          "max": 160.4660934667996,
+          "span": 1.3992282958952273e-06
+        },
+        "controller_x": {
+          "min": 16.04660925219758,
+          "max": 16.04660932268365,
+          "span": 7.048607031379106e-08
+        }
+      },
+      "energy_balance_J": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 71571491890.9324,
+        "integrated_rate": 71571261644.89731,
+        "end_residual": 230246.03509521484,
+        "max_absolute_accumulated_residual": 298370.2144622803,
+        "max_absolute_interval_residual": 35318.52506998181,
+        "integral_absolute_rate": 186138440077.80093
+      },
+      "energy_boundary_enthalpy_note": "Forward feed h_W is fixed500000J/kg when omitted as an alias. Outgoing steam uses h_v; incoming reverse steam uses h_S.",
+      "true_drum_T_C": {
+        "min": 99.60591861133781,
+        "max": 322.77167595529465,
+        "initial": 99.60591861133781,
+        "final": 303.0655877175668
+      },
+      "port_vs_drum_temperature_difference_C": {
+        "min": -0.019494797759307403,
+        "max": 63.57380129098638,
+        "initial": 63.57380129098638,
+        "final": -0.013393659725295493
+      },
+      "port_temperature_difference_gt_0_001C": {
+        "rows": 23246,
+        "first_time": 0.0,
+        "last_time": 23640.0,
+        "max_abs_difference": 63.57380129098638
+      },
+      "port_vs_drum_T_max_abs_difference_with_steam_gt_0_1kg_s": 0.019494797759307403
+    },
+    "mixed_4102_refined": {
+      "sha256": "4a0d00c1e33f3494d8f7c118c244470daa1717223a90b079568f67cd906fc31f",
+      "rows": 23706,
+      "solver_exit_code": 0,
+      "requested_stop": 23640,
+      "observed_final_time": 23640.0,
+      "all_values_finite": true,
+      "time_non_decreasing": true,
+      "zero_time_intervals": 33,
+      "very_small_intervals_le_1e-6": 31,
+      "ranges": {
+        "q_F_MW": {
+          "min": 0.0,
+          "max": 400.0000000008007,
+          "initial": 0.0,
+          "final": 360.0
+        },
+        "valve_fraction": {
+          "min": 0.0,
+          "max": 1.000000000002011,
+          "initial": 0.0,
+          "final": 0.9
+        },
+        "p_S_bar": {
+          "min": 1.0,
+          "max": 117.0396908658525,
+          "initial": 1.0,
+          "final": 89.64782950403232
+        },
+        "T_S_C": {
+          "min": 99.61388963091349,
+          "max": 322.775732238453,
+          "initial": 163.1797199023242,
+          "final": 303.0521940578432
+        },
+        "V_l_m3": {
+          "min": 60.92953033051437,
+          "max": 70.6525755146522,
+          "initial": 67.0,
+          "final": 66.99999999774417
+        },
+        "steam_kg_s": {
+          "min": 0.0,
+          "max": 227.0056301654247,
+          "initial": 0.0,
+          "final": 160.4660931072582
+        },
+        "feed_kg_s": {
+          "min": 0.0,
+          "max": 218.2961336396933,
+          "initial": 0.0,
+          "final": 160.4660930922252
+        },
+        "controller_x": {
+          "min": -8.031995425497863,
+          "max": 19.93653616324879,
+          "initial": 0.0,
+          "final": 16.04660930696669
+        },
+        "total_mass_including_metal_kg": {
+          "min": 345538.3244395353,
+          "max": 364248.1518687711,
+          "initial": 364248.1518687711,
+          "final": 348888.2050280751
+        },
+        "U_J": {
+          "min": 82766887470.64929,
+          "max": 160220149573.9756,
+          "initial": 82766887470.64929,
+          "final": 154338379361.5822
+        }
+      },
+      "source_identity_max_abs_residual": {
+        "valve_flow_kg_s": 1.4210854715202004e-13,
+        "PI_output": 1.4210854715202004e-13,
+        "PI_input": 7.993605777301127e-15,
+        "feed_limiter_kg_s": 0.0,
+        "pressure_unit_conversion_bar": 1.1368683772161603e-13,
+        "steam_port_sign_kg_s": 0.0,
+        "heat_unit_conversion_W": 1.1920928955078125e-07,
+        "volume_sum_m3": 0.0,
+        "total_mass_kg": 1.1641532182693481e-10,
+        "total_energy_J": 0.000152587890625
+      },
+      "mass_balance_kg": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": -15359.946840696037,
+        "integrated_rate": -15360.129204150227,
+        "end_residual": 0.18236345419063582,
+        "max_absolute_accumulated_residual": 0.2503621250943979,
+        "max_absolute_interval_residual": 0.06975158419570704,
+        "integral_absolute_rate": 124654.72292008437
+      },
+      "PI_integral_balance": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 16.04660930696669,
+        "integrated_rate": 16.04652743706021,
+        "end_residual": 8.186990648084702e-05,
+        "max_absolute_accumulated_residual": 0.00013148723702016696,
+        "max_absolute_interval_residual": 3.2483495437792497e-06,
+        "integral_absolute_rate": 116.93912339929307
+      },
+      "internal_fluid_mass_kg": {
+        "min": 45538.324439535325,
+        "max": 64248.15186877112,
+        "initial": 64248.15186877112,
+        "final": 48888.205028075085
+      },
+      "volume_inside_0_100": true,
+      "no_reverse_steam_flow": true,
+      "feed_within_0_500": true,
+      "initial_port_temperature_samples": [
+        {
+          "time": 0.0,
+          "p_bar": 1.0,
+          "T_S_C": 163.1797199023242,
+          "steam_kg_s": 0.0
+        },
+        {
+          "time": 1.0,
+          "p_bar": 1.000004602555355,
+          "T_S_C": 99.62025740614502,
+          "steam_kg_s": 0.0011111213390119
+        },
+        {
+          "time": 2.0,
+          "p_bar": 1.000018410087266,
+          "T_S_C": 99.61511199284507,
+          "steam_kg_s": 0.002222304044832293
+        },
+        {
+          "time": 3.0,
+          "p_bar": 1.00004142296455,
+          "T_S_C": 99.61391122794271,
+          "steam_kg_s": 0.003333609486430332
+        },
+        {
+          "time": 4.0,
+          "p_bar": 1.000073641666959,
+          "T_S_C": 99.61388963091349,
+          "steam_kg_s": 0.004445099037039633
+        },
+        {
+          "time": 5.0,
+          "p_bar": 1.000115066850307,
+          "T_S_C": 99.61449406939334,
+          "steam_kg_s": 0.005556834076114522
+        },
+        {
+          "time": 6.0,
+          "p_bar": 1.000165699397898,
+          "T_S_C": 99.61554016012781,
+          "steam_kg_s": 0.00666887599197198
+        },
+        {
+          "time": 7.0,
+          "p_bar": 1.000225540415855,
+          "T_S_C": 99.61694887986778,
+          "steam_kg_s": 0.007781286184246635
+        },
+        {
+          "time": 8.0,
+          "p_bar": 1.000294591209918,
+          "T_S_C": 99.61868071556978,
+          "steam_kg_s": 0.00889412606595409
+        },
+        {
+          "time": 9.0,
+          "p_bar": 1.000372853316549,
+          "T_S_C": 99.62071371516106,
+          "steam_kg_s": 0.01000745706633098
+        },
+        {
+          "time": 10.0,
+          "p_bar": 1.000460328392495,
+          "T_S_C": 99.62303470431982,
+          "steam_kg_s": 0.01112134063094434
+        },
+        {
+          "time": 11.0,
+          "p_bar": 1.000557018275654,
+          "T_S_C": 99.62563529716545,
+          "steam_kg_s": 0.01223583822451598
+        },
+        {
+          "time": 12.0,
+          "p_bar": 1.000662925024641,
+          "T_S_C": 99.62850990184506,
+          "steam_kg_s": 0.01335101133399042
+        },
+        {
+          "time": 13.0,
+          "p_bar": 1.000778050927871,
+          "T_S_C": 99.63165464627343,
+          "steam_kg_s": 0.01446692147124959
+        },
+        {
+          "time": 14.0,
+          "p_bar": 1.000902398473756,
+          "T_S_C": 99.63506676328859,
+          "steam_kg_s": 0.01558363017473908
+        },
+        {
+          "time": 15.0,
+          "p_bar": 1.001035970336955,
+          "T_S_C": 99.63874422185711,
+          "steam_kg_s": 0.01670119901123184
+        }
+      ],
+      "last_600_seconds_range": {
+        "p_S_bar": {
+          "min": 89.6478294630992,
+          "max": 89.64782964570924,
+          "span": 1.8261003731367964e-07
+        },
+        "T_S_C": {
+          "min": 303.0521940250883,
+          "max": 303.0521941712141,
+          "span": 1.4612584209316992e-07
+        },
+        "V_l_m3": {
+          "min": 66.99999994560166,
+          "max": 67.00000005295198,
+          "span": 1.0735031708009046e-07
+        },
+        "steam_kg_s": {
+          "min": 160.4660930335786,
+          "max": 160.4660933622766,
+          "span": 3.2869800747903355e-07
+        },
+        "feed_kg_s": {
+          "min": 160.4660920675714,
+          "max": 160.466093466799,
+          "span": 1.399227613774201e-06
+        },
+        "controller_x": {
+          "min": 16.04660925219765,
+          "max": 16.04660932268361,
+          "span": 7.048596017966702e-08
+        }
+      },
+      "energy_balance_J": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 71571491890.93292,
+        "integrated_rate": 71571246807.69742,
+        "end_residual": 245083.2355041504,
+        "max_absolute_accumulated_residual": 314184.787689209,
+        "max_absolute_interval_residual": 34970.64215133339,
+        "integral_absolute_rate": 186138332294.12823
+      },
+      "energy_boundary_enthalpy_note": "Forward feed h_W is fixed500000J/kg when omitted as an alias. Outgoing steam uses h_v; incoming reverse steam uses h_S.",
+      "true_drum_T_C": {
+        "min": 99.60591861133781,
+        "max": 322.7716758548545,
+        "initial": 99.60591861133781,
+        "final": 303.06558771756886
+      },
+      "port_vs_drum_temperature_difference_C": {
+        "min": -0.019494797759705307,
+        "max": 63.57380129098638,
+        "initial": 63.57380129098638,
+        "final": -0.013393659725636553
+      },
+      "port_temperature_difference_gt_0_001C": {
+        "rows": 23246,
+        "first_time": 0.0,
+        "last_time": 23640.0,
+        "max_abs_difference": 63.57380129098638
+      },
+      "port_vs_drum_T_max_abs_difference_with_steam_gt_0_1kg_s": 0.019494797759705307
+    },
+    "mixed_4103": {
+      "sha256": "edef37586f448d923a626967c68fe5d9cfc87da2fcdbc69f218603db31ce326b",
+      "rows": 26046,
+      "solver_exit_code": 0,
+      "requested_stop": 25980,
+      "observed_final_time": 25980.0,
+      "all_values_finite": true,
+      "time_non_decreasing": true,
+      "zero_time_intervals": 33,
+      "very_small_intervals_le_1e-6": 31,
+      "ranges": {
+        "q_F_MW": {
+          "min": 0.0,
+          "max": 400.0000000080045,
+          "initial": 0.0,
+          "final": 360.0
+        },
+        "valve_fraction": {
+          "min": 0.0,
+          "max": 1.000000000020005,
+          "initial": 0.0,
+          "final": 0.9
+        },
+        "p_S_bar": {
+          "min": 1.0,
+          "max": 114.8100250769034,
+          "initial": 1.0,
+          "final": 89.64782949051288
+        },
+        "T_S_C": {
+          "min": 99.61388963950787,
+          "max": 321.3131466222159,
+          "initial": 163.1797199023242,
+          "final": 303.052194047025
+        },
+        "V_l_m3": {
+          "min": 60.92953323468765,
+          "max": 70.71881174618304,
+          "initial": 67.0,
+          "final": 67.00000000155083
+        },
+        "steam_kg_s": {
+          "min": 0.0,
+          "max": 227.5008213317796,
+          "initial": 0.0,
+          "final": 160.4660930829232
+        },
+        "feed_kg_s": {
+          "min": 0.0,
+          "max": 219.8700876322919,
+          "initial": 0.0,
+          "final": 160.4660931039218
+        },
+        "controller_x": {
+          "min": -8.031988557371614,
+          "max": 20.03138930681278,
+          "initial": 0.0,
+          "final": 16.04660931194301
+        },
+        "total_mass_including_metal_kg": {
+          "min": 345993.5721283093,
+          "max": 364248.1518687711,
+          "initial": 364248.1518687711,
+          "final": 348888.2050318174
+        },
+        "U_J": {
+          "min": 82766887470.64929,
+          "max": 159228233661.02,
+          "initial": 82766887470.64929,
+          "final": 154338379361.6747
+        }
+      },
+      "source_identity_max_abs_residual": {
+        "valve_flow_kg_s": 1.4210854715202004e-13,
+        "PI_output": 1.4210854715202004e-13,
+        "PI_input": 7.993605777301127e-15,
+        "feed_limiter_kg_s": 0.0,
+        "pressure_unit_conversion_bar": 1.1368683772161603e-13,
+        "steam_port_sign_kg_s": 0.0,
+        "heat_unit_conversion_W": 1.1920928955078125e-07,
+        "volume_sum_m3": 0.0,
+        "total_mass_kg": 1.1641532182693481e-10,
+        "total_energy_J": 0.000152587890625
+      },
+      "mass_balance_kg": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": -15359.94683695375,
+        "integrated_rate": -15360.088583720073,
+        "end_residual": 0.1417467663231946,
+        "max_absolute_accumulated_residual": 0.20002549772834755,
+        "max_absolute_interval_residual": 0.07043947067862888,
+        "integral_absolute_rate": 121610.83232597189
+      },
+      "PI_integral_balance": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 16.04660931194301,
+        "integrated_rate": 16.046532419361558,
+        "end_residual": 7.689258145049394e-05,
+        "max_absolute_accumulated_residual": 0.00010754179289662602,
+        "max_absolute_interval_residual": 3.6543505560256845e-06,
+        "integral_absolute_rate": 113.9897767867838
+      },
+      "internal_fluid_mass_kg": {
+        "min": 45993.572128309286,
+        "max": 64248.15186877112,
+        "initial": 64248.15186877112,
+        "final": 48888.20503181737
+      },
+      "volume_inside_0_100": true,
+      "no_reverse_steam_flow": true,
+      "feed_within_0_500": true,
+      "initial_port_temperature_samples": [
+        {
+          "time": 0.0,
+          "p_bar": 1.0,
+          "T_S_C": 163.1797199023242,
+          "steam_kg_s": 0.0
+        },
+        {
+          "time": 1.0,
+          "p_bar": 1.000004602555355,
+          "T_S_C": 99.62025740614502,
+          "steam_kg_s": 0.0011111213390119
+        },
+        {
+          "time": 2.0,
+          "p_bar": 1.000018410133791,
+          "T_S_C": 99.61511199414531,
+          "steam_kg_s": 0.002222304045039071
+        },
+        {
+          "time": 3.0,
+          "p_bar": 1.000041423107489,
+          "T_S_C": 99.61391123193584,
+          "steam_kg_s": 0.003333609487383257
+        },
+        {
+          "time": 4.0,
+          "p_bar": 1.000073641974538,
+          "T_S_C": 99.61388963950787,
+          "steam_kg_s": 0.004445099039773673
+        },
+        {
+          "time": 5.0,
+          "p_bar": 1.000115067429764,
+          "T_S_C": 99.61449408558406,
+          "steam_kg_s": 0.005556834082552931
+        },
+        {
+          "time": 6.0,
+          "p_bar": 1.0001657003392,
+          "T_S_C": 99.61554018642869,
+          "steam_kg_s": 0.006668876004522662
+        },
+        {
+          "time": 7.0,
+          "p_bar": 1.000225541709026,
+          "T_S_C": 99.61694891599996,
+          "steam_kg_s": 0.00778128620436263
+        },
+        {
+          "time": 8.0,
+          "p_bar": 1.000294592857765,
+          "T_S_C": 99.61868076160965,
+          "steam_kg_s": 0.00889412609524915
+        },
+        {
+          "time": 9.0,
+          "p_bar": 1.000372854971862,
+          "T_S_C": 99.6207137614067,
+          "steam_kg_s": 0.01000745709943725
+        },
+        {
+          "time": 10.0,
+          "p_bar": 1.000460329999671,
+          "T_S_C": 99.62303474921816,
+          "steam_kg_s": 0.01112134066665935
+        },
+        {
+          "time": 11.0,
+          "p_bar": 1.000557019493521,
+          "T_S_C": 99.62563533118521,
+          "steam_kg_s": 0.01223583825428607
+        },
+        {
+          "time": 12.0,
+          "p_bar": 1.00066292589655,
+          "T_S_C": 99.62850992619838,
+          "steam_kg_s": 0.01335101135724134
+        },
+        {
+          "time": 13.0,
+          "p_bar": 1.000778051209569,
+          "T_S_C": 99.63165465414056,
+          "steam_kg_s": 0.01446692147938755
+        },
+        {
+          "time": 14.0,
+          "p_bar": 1.000902398259705,
+          "T_S_C": 99.63506675731117,
+          "steam_kg_s": 0.0155836301680797
+        },
+        {
+          "time": 15.0,
+          "p_bar": 1.001035969472154,
+          "T_S_C": 99.63874419770923,
+          "steam_kg_s": 0.01670119898240515
+        }
+      ],
+      "last_600_seconds_range": {
+        "p_S_bar": {
+          "min": 89.6478293650241,
+          "max": 89.64782952738577,
+          "span": 1.6236167255101464e-07
+        },
+        "T_S_C": {
+          "min": 303.0521939466091,
+          "max": 303.0521940765302,
+          "span": 1.2992109077458736e-07
+        },
+        "V_l_m3": {
+          "min": 66.9999999298072,
+          "max": 67.00000004836015,
+          "span": 1.1855294701490493e-07
+        },
+        "steam_kg_s": {
+          "min": 160.4660928570434,
+          "max": 160.4660931492944,
+          "span": 2.922510020653135e-07
+        },
+        "feed_kg_s": {
+          "min": 160.4660927641362,
+          "max": 160.4660941667437,
+          "span": 1.4026074950379552e-06
+        },
+        "controller_x": {
+          "min": 16.04660929774722,
+          "max": 16.04660936040763,
+          "span": 6.266040841751419e-08
+        }
+      },
+      "energy_balance_J": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 71571491891.02542,
+        "integrated_rate": 71571280545.95462,
+        "end_residual": 211345.07080078125,
+        "max_absolute_accumulated_residual": 277813.80575561523,
+        "max_absolute_interval_residual": 35318.52506998181,
+        "integral_absolute_rate": 185004824403.64838
+      },
+      "energy_boundary_enthalpy_note": "Forward feed h_W is fixed500000J/kg when omitted as an alias. Outgoing steam uses h_v; incoming reverse steam uses h_S.",
+      "true_drum_T_C": {
+        "min": 99.60591861133781,
+        "max": 321.3105331802616,
+        "initial": 99.60591861133781,
+        "final": 303.0655877067567
+      },
+      "port_vs_drum_temperature_difference_C": {
+        "min": -0.019494797759307403,
+        "max": 63.57380129098638,
+        "initial": 63.57380129098638,
+        "final": -0.013393659731661955
+      },
+      "port_temperature_difference_gt_0_001C": {
+        "rows": 25610,
+        "first_time": 0.0,
+        "last_time": 25980.0,
+        "max_abs_difference": 63.57380129098638
+      },
+      "port_vs_drum_T_max_abs_difference_with_steam_gt_0_1kg_s": 0.019494797759307403
+    },
+    "mixed_4103_refined": {
+      "sha256": "a614730111adf841675f46ee9bb3cd269182816f03d544048efdb37d3c18719c",
+      "rows": 26046,
+      "solver_exit_code": 0,
+      "requested_stop": 25980,
+      "observed_final_time": 25980.0,
+      "all_values_finite": true,
+      "time_non_decreasing": true,
+      "zero_time_intervals": 33,
+      "very_small_intervals_le_1e-6": 31,
+      "ranges": {
+        "q_F_MW": {
+          "min": 0.0,
+          "max": 400.0000000008007,
+          "initial": 0.0,
+          "final": 360.0
+        },
+        "valve_fraction": {
+          "min": 0.0,
+          "max": 1.000000000002011,
+          "initial": 0.0,
+          "final": 0.9
+        },
+        "p_S_bar": {
+          "min": 1.0,
+          "max": 114.810020888265,
+          "initial": 1.0,
+          "final": 89.64782949051414
+        },
+        "T_S_C": {
+          "min": 99.61388963091349,
+          "max": 321.3131438537683,
+          "initial": 163.1797199023242,
+          "final": 303.0521940470272
+        },
+        "V_l_m3": {
+          "min": 60.92953033051437,
+          "max": 70.71881186887579,
+          "initial": 67.0,
+          "final": 67.00000000155042
+        },
+        "steam_kg_s": {
+          "min": 0.0,
+          "max": 227.5008214273088,
+          "initial": 0.0,
+          "final": 160.4660930829255
+        },
+        "feed_kg_s": {
+          "min": 0.0,
+          "max": 219.8700933691231,
+          "initial": 0.0,
+          "final": 160.4660931039218
+        },
+        "controller_x": {
+          "min": -8.031995425497863,
+          "max": 20.0313891658094,
+          "initial": 0.0,
+          "final": 16.0466093119426
+        },
+        "total_mass_including_metal_kg": {
+          "min": 345993.5725917091,
+          "max": 364248.1518687711,
+          "initial": 364248.1518687711,
+          "final": 348888.2050318168
+        },
+        "U_J": {
+          "min": 82766887470.64929,
+          "max": 159228231318.7769,
+          "initial": 82766887470.64929,
+          "final": 154338379361.6748
+        }
+      },
+      "source_identity_max_abs_residual": {
+        "valve_flow_kg_s": 1.4210854715202004e-13,
+        "PI_output": 1.4210854715202004e-13,
+        "PI_input": 7.993605777301127e-15,
+        "feed_limiter_kg_s": 0.0,
+        "pressure_unit_conversion_bar": 1.1368683772161603e-13,
+        "steam_port_sign_kg_s": 0.0,
+        "heat_unit_conversion_W": 1.1920928955078125e-07,
+        "volume_sum_m3": 0.0,
+        "total_mass_kg": 1.1641532182693481e-10,
+        "total_energy_J": 0.0001220703125
+      },
+      "mass_balance_kg": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": -15359.946836954332,
+        "integrated_rate": -15360.111087834915,
+        "end_residual": 0.16425088058349502,
+        "max_absolute_accumulated_residual": 0.21145198108388286,
+        "max_absolute_interval_residual": 0.06975158419570704,
+        "integral_absolute_rate": 121610.66966535289
+      },
+      "PI_integral_balance": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 16.0466093119426,
+        "integrated_rate": 16.046541283915396,
+        "end_residual": 6.802802720429213e-05,
+        "max_absolute_accumulated_residual": 9.986576585063744e-05,
+        "max_absolute_interval_residual": 3.2848854946364824e-06,
+        "integral_absolute_rate": 113.98969101750983
+      },
+      "internal_fluid_mass_kg": {
+        "min": 45993.57259170909,
+        "max": 64248.15186877112,
+        "initial": 64248.15186877112,
+        "final": 48888.20503181679
+      },
+      "volume_inside_0_100": true,
+      "no_reverse_steam_flow": true,
+      "feed_within_0_500": true,
+      "initial_port_temperature_samples": [
+        {
+          "time": 0.0,
+          "p_bar": 1.0,
+          "T_S_C": 163.1797199023242,
+          "steam_kg_s": 0.0
+        },
+        {
+          "time": 1.0,
+          "p_bar": 1.000004602555355,
+          "T_S_C": 99.62025740614502,
+          "steam_kg_s": 0.0011111213390119
+        },
+        {
+          "time": 2.0,
+          "p_bar": 1.000018410087266,
+          "T_S_C": 99.61511199284507,
+          "steam_kg_s": 0.002222304044832293
+        },
+        {
+          "time": 3.0,
+          "p_bar": 1.00004142296455,
+          "T_S_C": 99.61391122794271,
+          "steam_kg_s": 0.003333609486430332
+        },
+        {
+          "time": 4.0,
+          "p_bar": 1.000073641666959,
+          "T_S_C": 99.61388963091349,
+          "steam_kg_s": 0.004445099037039633
+        },
+        {
+          "time": 5.0,
+          "p_bar": 1.000115066850307,
+          "T_S_C": 99.61449406939334,
+          "steam_kg_s": 0.005556834076114522
+        },
+        {
+          "time": 6.0,
+          "p_bar": 1.000165699397898,
+          "T_S_C": 99.61554016012781,
+          "steam_kg_s": 0.00666887599197198
+        },
+        {
+          "time": 7.0,
+          "p_bar": 1.000225540415855,
+          "T_S_C": 99.61694887986778,
+          "steam_kg_s": 0.007781286184246635
+        },
+        {
+          "time": 8.0,
+          "p_bar": 1.000294591209918,
+          "T_S_C": 99.61868071556978,
+          "steam_kg_s": 0.00889412606595409
+        },
+        {
+          "time": 9.0,
+          "p_bar": 1.000372853316549,
+          "T_S_C": 99.62071371516106,
+          "steam_kg_s": 0.01000745706633098
+        },
+        {
+          "time": 10.0,
+          "p_bar": 1.000460328392495,
+          "T_S_C": 99.62303470431982,
+          "steam_kg_s": 0.01112134063094434
+        },
+        {
+          "time": 11.0,
+          "p_bar": 1.000557018275654,
+          "T_S_C": 99.62563529716545,
+          "steam_kg_s": 0.01223583822451598
+        },
+        {
+          "time": 12.0,
+          "p_bar": 1.000662925024641,
+          "T_S_C": 99.62850990184506,
+          "steam_kg_s": 0.01335101133399042
+        },
+        {
+          "time": 13.0,
+          "p_bar": 1.000778050927871,
+          "T_S_C": 99.63165464627343,
+          "steam_kg_s": 0.01446692147124959
+        },
+        {
+          "time": 14.0,
+          "p_bar": 1.000902398473756,
+          "T_S_C": 99.63506676328859,
+          "steam_kg_s": 0.01558363017473908
+        },
+        {
+          "time": 15.0,
+          "p_bar": 1.001035970336955,
+          "T_S_C": 99.63874422185711,
+          "steam_kg_s": 0.01670119901123184
+        }
+      ],
+      "last_600_seconds_range": {
+        "p_S_bar": {
+          "min": 89.64782936502428,
+          "max": 89.64782952738507,
+          "span": 1.623607914780223e-07
+        },
+        "T_S_C": {
+          "min": 303.0521939466099,
+          "max": 303.052194076531,
+          "span": 1.2992109077458736e-07
+        },
+        "V_l_m3": {
+          "min": 66.99999992980739,
+          "max": 67.00000004836009,
+          "span": 1.1855270543037477e-07
+        },
+        "steam_kg_s": {
+          "min": 160.4660928570437,
+          "max": 160.4660931492931,
+          "span": 2.922494104495854e-07
+        },
+        "feed_kg_s": {
+          "min": 160.4660927641362,
+          "max": 160.4660941667419,
+          "span": 1.4026057044702611e-06
+        },
+        "controller_x": {
+          "min": 16.04660929774724,
+          "max": 16.04660936040759,
+          "span": 6.266035157409533e-08
+        }
+      },
+      "energy_balance_J": {
+        "method": "Trapezoid integration of exported samples; numerical quadrature diagnostic, not exact solver residual.",
+        "observed_change": 71571491891.02551,
+        "integrated_rate": 71571258635.59764,
+        "end_residual": 233255.4278717041,
+        "max_absolute_accumulated_residual": 290387.35861206055,
+        "max_absolute_interval_residual": 34970.64215133339,
+        "integral_absolute_rate": 185004732030.81488
+      },
+      "energy_boundary_enthalpy_note": "Forward feed h_W is fixed500000J/kg when omitted as an alias. Outgoing steam uses h_v; incoming reverse steam uses h_S.",
+      "true_drum_T_C": {
+        "min": 99.60591861133781,
+        "max": 321.31053041460416,
+        "initial": 99.60591861133781,
+        "final": 303.06558770675883
+      },
+      "port_vs_drum_temperature_difference_C": {
+        "min": -0.019494797759705307,
+        "max": 63.57380129098638,
+        "initial": 63.57380129098638,
+        "final": -0.013393659731605112
+      },
+      "port_temperature_difference_gt_0_001C": {
+        "rows": 25610,
+        "first_time": 0.0,
+        "last_time": 25980.0,
+        "max_abs_difference": 63.57380129098638
+      },
+      "port_vs_drum_T_max_abs_difference_with_steam_gt_0_1kg_s": 0.019494797759705307
+    }
+  },
+  "stock_repeat_byte_identical": true,
+  "wrapper_stock_comparison": {
+    "T_S": {
+      "matching_integer_time_points": 5401,
+      "max_abs_difference": 1.2115037861804012e-09
+    },
+    "p_S": {
+      "matching_integer_time_points": 5401,
+      "max_abs_difference": 3.0735058942354954e-10
+    },
+    "V_l": {
+      "matching_integer_time_points": 5401,
+      "max_abs_difference": 1.2565237739181612e-10
+    },
+    "qm_S": {
+      "matching_integer_time_points": 5401,
+      "max_abs_difference": 6.147011788470991e-10
+    }
+  }
+}

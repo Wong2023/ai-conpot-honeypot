@@ -1,0 +1,281 @@
+{
+  "review_date": "2026-10-30",
+  "scope": "Read-only source inspection and proposed qualification design. No Modelica simulator run, model inference, SUBNET training, Conpot edits or service operations by this reviewer.",
+  "upstream": {
+    "repository": "modelica/ModelicaStandardLibrary",
+    "tag": "v4.0.0",
+    "annotated_tag_object": "f1138440e53ccfe3ab203fe584718f1081667dd6",
+    "commit": "6626538a236a34a390655b55d5e8c906bfe31772",
+    "license": "BSD-3-Clause",
+    "artifacts": [
+      {
+        "source": "Modelica/Fluid/Examples/DrumBoiler.mo",
+        "blob_sha": "e10f16cb0a7e3dea88410fb63683ea3b25673c34",
+        "saved": "DrumBoiler.mo"
+      },
+      {
+        "source": "Modelica/Blocks/Continuous.mo",
+        "blob_sha": "d7000d6049fd91d5d98b44ac2ab0c3a8f333fbd3",
+        "source_lines": [
+          508,
+          599
+        ],
+        "saved": "PI_excerpt.mo"
+      },
+      {
+        "source": "Modelica/Fluid/Valves.mo",
+        "blob_sha": "98aa3ee45bc0174211e0c3fb77205c5c2158cb87",
+        "source_lines": [
+          299,
+          359
+        ],
+        "saved": "ValveLinear_excerpt.mo"
+      },
+      {
+        "source": "Modelica/Blocks/Sources.mo",
+        "blob_sha": "9a3483c5288befcd4e5770e84788fdb460ead455",
+        "source_lines": [
+          1347,
+          1555
+        ],
+        "saved": "TimeTable_excerpt.mo"
+      },
+      {
+        "source": "LICENSE",
+        "blob_sha": "0c08a8d0149cef07682b3fd5f0d7ecf228f7c74c",
+        "saved": "LICENSE"
+      }
+    ]
+  },
+  "contract": {
+    "inputs": [
+      {
+        "name": "q_F",
+        "unit": "MW",
+        "meaning": "Prescribed furnace heat input; despite upstream label 'Fuel flow rate', this is power, not kg/s.",
+        "declared_limit": "No explicit min/max on this connector.",
+        "proposed_first_test_range": [
+          320,
+          400
+        ]
+      },
+      {
+        "name": "Y_Valve",
+        "unit": "fraction",
+        "meaning": "Steam outlet valve opening.",
+        "declared_limit": "Valve input min=0,max=1 metadata. Equation does not clamp the input.",
+        "proposed_first_test_range": [
+          0.8,
+          1
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "T_S",
+        "unit": "degC",
+        "meaning": "Ideal steam-port temperature from inStream enthalpy. Startup/near-zero-flow regularization can strongly differ from internal drum temperature; established forward flow still has a small measured property-evaluation difference."
+      },
+      {
+        "name": "p_S",
+        "unit": "bar absolute",
+        "meaning": "Drum pressure converted from Pa."
+      },
+      {
+        "name": "qm_S",
+        "unit": "kg/s",
+        "meaning": "Steam outlet flow; positive in normal outgoing direction."
+      },
+      {
+        "name": "V_l",
+        "unit": "m3",
+        "meaning": "Liquid volume, not measured drum height or a general level percentage."
+      }
+    ],
+    "not_current_persona": "No external Boolean cooling or feed pump input. Internal ideal feed-water source is PI regulated. Current Conpot control/register meanings would require redesign if ever implemented.",
+    "dynamic_memory": "Source defines two equilibrium-boiler states, preferably p and V_l, plus the PI integrator x. Compiler state choices may differ; source inspection is not a translated-state inventory.",
+    "independence": "Internal evaporator.T is saturation-temperature(p), and outlet flow is algebraic in p and valve. Exposed T_S is a one-port stream sensor and can differ from internal drum temperature at zero/very low flow; source inspection alone did not initially catch this distinction.",
+    "internal_control": {
+      "setpoint_volume_m3": 67,
+      "k": 10,
+      "T_seconds": 120,
+      "x_initial": 0,
+      "derivative": "der(controller.x)=(67-V_l)/120",
+      "unlimited_output": "controller.y=10*(controller.x+67-V_l)",
+      "feed": "limiter.y=min(500,max(0,controller.y)), connected to pump.m_flow_in (kg/s)",
+      "antiwindup": "PI integrator has no anti-windup feedback from the separate limiter."
+    },
+    "boundaries": {
+      "sink_pressure_Pa": 50000,
+      "sink_temperature_K": 500,
+      "feed_enthalpy_J_per_kg": 500000,
+      "total_volume_m3": 100,
+      "metal_mass_kg": 300000,
+      "metal_heat_capacity_J_per_kgK": 500,
+      "level_setpoint_m3": 67,
+      "flow_reversal_default": true,
+      "note": "Keep these fixed in the first two-input contract. Sink enthalpy matters if flow reverses; forward-flow qualification should flag reversals."
+    }
+  },
+  "startup": {
+    "p_Pa": 100000,
+    "V_l_m3": 67,
+    "controller_x": 0,
+    "energyDynamics": "FixedInitial",
+    "massDynamics": "FixedInitial",
+    "fuel_table": [
+      [
+        0,
+        0
+      ],
+      [
+        3600,
+        400
+      ],
+      [
+        7210,
+        400
+      ]
+    ],
+    "valve_table": [
+      [
+        0,
+        0
+      ],
+      [
+        900,
+        1
+      ],
+      [
+        7210,
+        1
+      ]
+    ],
+    "table_semantics": "Piecewise LINEAR interpolation, not zero-order hold. Both default startup inputs ramp.",
+    "stock_stop_seconds": 5400,
+    "warm_start": "No stock warm-steady-state initial tuple is supplied. Derive a complete state snapshot from an actual successful run, or repeat an identical startup prefix for every branch. Copying p and V_l alone while resetting PI x changes the state.",
+    "equilibrium_caution": "End of the 5400-second example is not automatically proof of steady state; measure drifts before labelling warm operating points steady."
+  },
+  "source_invariants": [
+    "qm_S = 2*Y_Valve*(p_S-0.5) kg/s, from k=180/9000000 and the fixed 0.5-bar sink.",
+    "evaporator.T = Medium.saturationTemperature(p_S*100000). T_S is calculated through a separate one-port inStream enthalpy/p-h property path and is not an exact invariant with evaporator.T, even during established forward flow.",
+    "V_l + V_v = 100 m3.",
+    "der(m)=feed_flow - outgoing_steam_flow under normal sign convention.",
+    "der(U)=q_F*1e6 + feed_flow*feed_enthalpy - outgoing_steam_flow*saturated_vapor_enthalpy under forward flow.",
+    "PI derivative/output/limiter identities above."
+  ],
+  "validity": {
+    "source_assertion": "p < Medium.fluidConstants[1].criticalPressure - 10000 Pa. Exact numeric critical pressure should be recorded from the installed medium library, not inferred from a generic constant.",
+    "additional_gates": [
+      "0 < V_l < 100 m3 throughout every retained interval.",
+      "Finite states, outputs, densities, enthalpies and solver residuals; actual saturation-property domain valid.",
+      "Y_Valve within [0,1], finite nonnegative heat input for this first contract.",
+      "No unnoticed flow reversal, negative feed flow, failed assertions, solver termination or truncated requested horizon.",
+      "Label proximity to feed limiter saturation and record PI state; do not hide windup or clip data post hoc.",
+      "Treat the tested input rectangle as a proposed qualification region until measured; do not infer domain-wide validity from one startup."
+    ],
+    "limitations": [
+      "Two-phase equilibrium model; no separate vapor/liquid temperatures, spatial gradients or metal/fluid thermal lag.",
+      "Linear valve is explicitly a simple testing model, without fluid-property dependence/choking.",
+      "No detailed combustion, burner ignition, actuator inertia, relief-valve protection or validated destructive-fault behavior.",
+      "No explicit liquid dryout/overfill assertion in the inspected boiler; invalid volume is possible without that specific model guard.",
+      "Heating with fully closed outlet can eventually approach the critical-pressure model limit. Such terminated/invalid data are not valid training targets.",
+      "Synthetic fidelity is to this model, not an independently validated real boiler."
+    ]
+  },
+  "qualification_proposal": {
+    "status": "Proposed bounded experiment design; root may adapt after actual solver evidence. Not a training corpus specification.",
+    "baseline": "Run the unmodified default startup to 5400 s, retaining initialization and solver diagnostics. Verify ramps rather than incorrectly substituting steps.",
+    "branching": "If baseline succeeds, use an identical full startup prefix, hold the common baseline, and change exactly one external input while holding the other fixed. Returning controls must also be observed.",
+    "minimal_episodes": [
+      {
+        "id": "baseline_hold",
+        "description": "After default startup, hold 400 MW / valve 1.0 through at least 1200 extra seconds. Quantify residual drift."
+      },
+      {
+        "id": "fuel_down_restore",
+        "description": "From common warm prefix, 400 -> 360 MW for 600 s -> 400 MW for 600 s; valve 1.0."
+      },
+      {
+        "id": "fuel_larger_down_restore",
+        "description": "400 -> 320 MW for 600 s -> 400 MW for 600 s; valve 1.0."
+      },
+      {
+        "id": "valve_close_part_restore",
+        "description": "Fuel 400 MW; valve 1.0 -> 0.9 for 600 s -> 1.0 for 600 s."
+      },
+      {
+        "id": "valve_larger_part_restore",
+        "description": "Fuel 400 MW; valve 1.0 -> 0.8 for 600 s -> 1.0 for 600 s."
+      },
+      {
+        "id": "heldout_combination_candidate",
+        "description": "Separate episode with fuel/valve sequence at intermediate levels, e.g. 340/380 MW and 0.85/0.95, unequal dwell lengths; label as prospective evaluation and exclude from later fitting unless split policy is explicitly changed."
+      },
+      {
+        "id": "alternate_state",
+        "description": "Repeat at least one identical intervention from another measured valid warm history. Preserve controller x rather than only the visible pressure/volume."
+      },
+      {
+        "id": "numerical_convergence",
+        "description": "Repeat one event-rich valid episode at tighter solver tolerance and finer max internal step; compare the same output grid."
+      }
+    ],
+    "timing": "600-second dwell/1200-second observation is a screening choice. Increase only if measured settling/response demonstrates the horizon is insufficient. Record shorter-horizon effects too (e.g. 30,180,600 seconds); do not equate instantaneous valve-flow jumps with slower thermodynamic response.",
+    "cadence": "A uniform 2-5 second exported audit grid is a reasonable initial choice, subject to comparison with a finer run. Keep event provenance; never average commands across a switch or silently interpolate sensor ground truth across a discontinuity.",
+    "action_timing": "Use explicit held controls for branch episodes, not a default linear TimeTable unless a ramp is intended. Define whether outputs at a switching timestamp use pre-event or post-event inputs.",
+    "independence": "At least paired single-input branches from the same full initial state are needed to establish separate actuator consequences. A startup ramp alone changes both inputs and does not meet this test.",
+    "response_checks": "Compare branches against matched baseline drift, inspect immediate/lagged effects and restoration. Expected tendency from equations: lower heat tends to reduce pressure/temperature; smaller outlet opening causes an immediate flow decrease at fixed pressure, followed by pressure evolution. Do not predeclare all later output signs or reject legitimate coupled transients.",
+    "future_split": "For a future authorized training phase, split whole episodes and initial histories, not overlapping windows. Autonomous rollout must receive only allowed past measurements, prescribed future controls and its own generated state; do not reset from future simulator sensors."
+  },
+  "logging": [
+    "time",
+    "q_F",
+    "Y_Valve",
+    "T_S",
+    "p_S",
+    "qm_S",
+    "V_l",
+    "evaporator.p",
+    "evaporator.V_l",
+    "evaporator.V_v",
+    "evaporator.U",
+    "evaporator.m",
+    "evaporator.h_v",
+    "evaporator.h_l",
+    "evaporator.rho_v",
+    "evaporator.rho_l",
+    "controller.x",
+    "controller.y",
+    "limiter.y",
+    "pump.m_flow_in",
+    "massFlowRate.m_flow",
+    "evaporator.port_a.m_flow",
+    "evaporator.port_b.m_flow",
+    "solver status/assertions/runtime/accepted final time",
+    "evaporator.T",
+    "temperature.T"
+  ],
+  "solver_guidance": {
+    "status": "Version-dependent options must be checked against the actual installed runtime. No simulation was run by this reviewer.",
+    "suggestion": "Use a documented implicit adaptive solver such as DASSL, with a recorded tolerance (for example 1e-6) and a tighter repeat (for example 1e-8). Keep event/root handling enabled. Record initialization and statistics.",
+    "verified_current_doc_flags": [
+      "-s=dassl",
+      "-lv=LOG_STATS",
+      "-maxStepSize=<seconds>",
+      "-alarm=<bounded seconds>"
+    ],
+    "output_caution": "Default equidistant export may include additional event samples; preserve raw file and make any deterministic de-duplication explicit. -noEventEmit suppresses event samples; it should not be mistaken for disabling event handling. Do not use -noRootFinding or -noRestart to make failures disappear.",
+    "doc_urls": [
+      "https://openmodelica.org/doc/OpenModelicaUsersGuide/latest/solving.html",
+      "https://openmodelica.org/doc/OpenModelicaUsersGuide/latest/simulationflags.html"
+    ]
+  },
+  "decision_gate": "Source is suitable for a bounded useful-data experiment: explicit independent external controls, known fixed boundaries, small dynamic state and exact consistency identities. This does not certify simulator execution, valid coverage, SUBNET learnability, real-boiler fidelity, arbitrary attack behavior or Conpot integration. A useful-data pass requires the actual bounded experiments and numerical checks.",
+  "correction_after_actual_run_review": {
+    "cause": "Observed initial T_S=163.1797199023242degC at1bar/zero steam flow; source Fluid/Sensors.mo lines113-122 confirms Temperature uses inStream(port.h_outflow).",
+    "impact": "Earlier blanket T_S=saturationT(p) expectation was too broad. Keep raw evidence and flag startup/near-zero-flow port-temperature artifacts. Export evaporator.T and h_v to audit physical drum temperature and outgoing enthalpy.",
+    "energy": "evaporator.h_S denotes incoming reverse-flow sink enthalpy. Normal outgoing steam energy uses evaporator.h_v. Do not substitute h_S in forward-flow energy balance.",
+    "follow_up": "Expanded outputs confirm zero-flow sensor gap63.5738013degC; established-flow maximum gap0.0194948degC and warm endpoint\u22120.01339366degC. Generated C confirms max(qm_S,1e-7) stream mixing. See temperature_analysis.json."
+  }
+}

@@ -1,0 +1,122 @@
+Local drum boiler numerical checks
+6 November 2026
+
+Run state: running
+Completed predictions: 13; maximum planned: 46
+No wall-time limit or latency acceptance gate was used.
+Final heldout data were not opened. These are previously examined validation/analytical cases, not a blind test.
+The base revision used during training remains unrecorded; results describe this pinned local base+adapter combination.
+
+SCREENING LIMITS (inherited before this run)
+Sensors: temperature 0.25 C; pressure 0.5 bar; water volume 0.25 m3; steam flow 1 kg/s.
+Commands/integrals: feedwater 0.05 kg/s; heat 0.05 MW; valve fraction 0.0001.
+Previous controller errors: absolute tolerance 0.001 in each feedback's units.
+Mode flags and timing must match; explicit MANUAL values and zero-time continuous-state equality use 1e-7.
+
+RESULTS BY STAGE
+
+independent
+Attempted 0 of 0 planned predictions.
+  Contract valid: 0/0
+  Commands within limits: 0/0
+  Readings within limits: 0/0
+  Controller memory within limits: 0/0
+  All checks pass: 0/0
+
+  Physical readings: absolute errors
+  Field                         N             MAE             RMSE              Max
+
+  Control commands: absolute errors
+  Field                         N             MAE             RMSE              Max
+
+  Integral memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+
+  Previous-error memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+
+ordinary_rollout
+Attempted 13 of 22 planned predictions.
+  Contract valid: 13/13
+  Commands within limits: 0/13
+  Readings within limits: 0/13
+  Controller memory within limits: 0/13
+  All checks pass: 0/13
+  Exact MANUAL commands: 5/5 tested actuator writes (missing replies count as failures).
+
+  Physical readings: absolute errors
+  Field                         N             MAE             RMSE              Max
+  temperature_C                13        2.218426         2.372716         2.997814
+  pressure_bar                 13        2.863769         3.060561         3.860799
+  water_volume_m3              13       0.1410197        0.1782763        0.3329641
+  steam_flow_kg_s              13        3.315385         3.446529         4.143311
+
+  Control commands: absolute errors
+  Field                         N             MAE             RMSE              Max
+  feedwater_kg_s               13       0.5461053        0.5802178         0.854662
+  heat_MW                      13        11.76804         11.80309         13.83479
+  steam_valve_fraction         13    3.721443e-05     7.187833e-05     0.0002274939
+
+  Integral memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+  feedwater_kg_s               13     0.002827984      0.004506546           0.0135
+  heat_MW                      13     0.003635602      0.004802454          0.01085
+  steam_valve_fraction         13    0.0006679327     0.0009574924      0.001621821
+
+  Previous-error memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+  feedwater_kg_s               13      0.04038906       0.04364293        0.0734912
+  heat_MW                      13        6.709523         6.710492         7.023402
+  steam_valve_fraction         13       0.3092853        0.3411561        0.6178316
+  Last accepted simulated endpoint: 165 seconds.
+  Last accepted trajectory errors: {"temperature_C": 2.8945362358606985, "pressure_bar": 3.7191085694437476, "water_volume_m3": 0.33296409814256833, "steam_flow_kg_s": 3.8604601841079784}
+  Physical errors here are drift from the original teacher trajectory, combining controller and dynamics errors.
+
+spoof_recovery_rollout
+Attempted 0 of 24 planned predictions.
+  Contract valid: 0/0
+  Commands within limits: 0/0
+  Readings within limits: 0/0
+  Controller memory within limits: 0/0
+  All checks pass: 0/0
+
+  Physical readings: absolute errors
+  Field                         N             MAE             RMSE              Max
+
+  Control commands: absolute errors
+  Field                         N             MAE             RMSE              Max
+
+  Integral memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+
+  Previous-error memory: absolute errors
+  Field                         N             MAE             RMSE              Max
+  Physical errors here are drift from the original teacher trajectory, combining controller and dynamics errors.
+
+INDIVIDUAL CASES
+Category                         Contract   Control   Readings   Memory   Joint
+
+WITHIN-REPLY PHYSICAL CONSISTENCY
+Reference valve equation: steam_flow_kg_s = 2 * steam_valve_fraction * (pressure_bar - 0.5).
+Model mean absolute residual: 1.179685 kg/s; maximum 2.5042 kg/s (ordinary_rollout, episode-116:12).
+
+NAIVE ONE-STEP HOLD COMPARISON (individual cases only)
+This holds each input's actual_start fixed; it is not a competing closed-loop controller.
+Field                         N      Model MAE       Hold MAE
+
+RESOURCE AND EVIDENCE CHECKS
+Offline audit: not yet verified.
+
+INTERPRETATION AND LIMITATIONS
+Every attempted reply counts in stage pass/fail totals. Numerical error means use complete finite fields; N is shown.
+Cases were purposively selected to exercise different behaviors; their pass fraction is not a population accuracy estimate for all validation rows.
+The independent set contains 14 data-derived cases plus 2 analytical zero-time cases. Zero time is a valid runtime-contract edge, outside the approximately 5/10/15-second exported training windows.
+The screen tests synthetic reference agreement, not real-plant calibration or safety.
+Reading errors also include effects of wrong chosen commands. The all-MANUAL case and within-reply valve equation provide checks without that controller-choice confound.
+The cases share the dataset's event-order family and were previously used for engineering and GPT checks.
+No matched base-only ablation was run; the effect of fine-tuning is not isolated.
+No training, trained weights, canonical prompt text, existing Conpot/.env configuration, deployment or running service was changed.
+Elapsed inference time is recorded for resource description only, not used to fail numerical accuracy.
+Full qualification would also require broader validation, fresh heldout evaluation, longer trajectories and protocol testing.
+
+Evidence directory: C:\Users\minns\Documents\ChatGPT\Ai Honeypot\data\drumboiler-local-20261106\numerical-checks-02-paged

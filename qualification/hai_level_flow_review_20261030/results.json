@@ -1,0 +1,402 @@
+{
+  "created_utc": "2026-10-30T13:44:30.550342+00:00",
+  "decision": "DO_NOT_START_FULL_LLAMA_TRAINING_FOR_THIS_AUTONOMOUS_HAI_PLANT",
+  "decision_type": "Engineering judgment based on exploratory dependency, data and representation checks; not a trained-model benchmark or a replacement for the frozen full16 policy.",
+  "conclusion": "The two-setpoint interface is implementable and compact conditional forecasts fit the tokenizer, but this release does not establish a complete calibrated autonomous level/outflow process. Resolve the observed flow inconsistency and runtime sources of boundary/controller state before investing in a full Llama fine-tune.",
+  "scope": {
+    "dataset_commit": "2a814cebc9a66b06c9e5cd545e2d72e65d383737",
+    "source_directory": "C:\\Users\\minns\\.codex\\worktrees\\conpot-1-migration\\Ai Honeypot\\data\\hai-p1\\sources",
+    "parsed_recordings": [
+      1,
+      2,
+      3
+    ],
+    "canonical_rows": 698400,
+    "hours": 194,
+    "recording4_values_accessed": false,
+    "development_used_for_candidate_selection": true,
+    "independent_final_validation_performed": false,
+    "training_or_fitting_performed": false,
+    "model_calls_performed": false,
+    "conpot_or_service_changes": false,
+    "new_dataset_downloads": false,
+    "saved_changes": "This structured audit result and AGENTS session memory only."
+  },
+  "sources": {
+    "canonical_audit": "C:\\Users\\minns\\.codex\\worktrees\\conpot-1-migration\\Ai Honeypot\\data\\hai-p1\\audit-20261030\\audit.json",
+    "canonical_audit_sha256": "045f3d111ac0716bab6d4f8a03c3fc2b04449efe0240d44b7856f1e393138abe",
+    "source_manifest": "C:\\Users\\minns\\.codex\\worktrees\\conpot-1-migration\\Ai Honeypot\\qualification\\hai_p1\\source-manifest.json",
+    "source_manifest_sha256": "647f9330b3d4990f98508d1017437a14900246794cf047705c4fd05c06a8492d",
+    "physical_graph": "https://github.com/icsdataset/hai/blob/2a814cebc9a66b06c9e5cd545e2d72e65d383737/graph/boiler/phy_boiler.json",
+    "level_flow_control_graph": "https://github.com/icsdataset/hai/blob/2a814cebc9a66b06c9e5cd545e2d72e65d383737/graph/boiler/dcs_1002h.json",
+    "pressure_control_graph": "https://github.com/icsdataset/hai/blob/2a814cebc9a66b06c9e5cd545e2d72e65d383737/graph/boiler/dcs_1001h.json",
+    "temperature_control_graph": "https://github.com/icsdataset/hai/blob/2a814cebc9a66b06c9e5cd545e2d72e65d383737/graph/boiler/dcs_1003h.json",
+    "supply_drain_graph": "https://github.com/icsdataset/hai/blob/2a814cebc9a66b06c9e5cd545e2d72e65d383737/graph/boiler/dcs_1011h.json",
+    "technical_manual": "https://github.com/icsdataset/hai/blob/2a814cebc9a66b06c9e5cd545e2d72e65d383737/hai_dataset_technical_details.pdf",
+    "analysis_notebook": "https://github.com/icsdataset/hai/blob/2a814cebc9a66b06c9e5cd545e2d72e65d383737/graph/graph_analysis.ipynb"
+  },
+  "candidate_interface": {
+    "proposed_writable_setpoints": [
+      "1002.7-OUT",
+      "1002.8-OUT"
+    ],
+    "proposed_core_outputs": [
+      "DM-LIT01",
+      "DM-FT01Z",
+      "DM-FT03Z",
+      "DM-LCV01-D",
+      "DM-LCV01-Z",
+      "DM-FCV03-D",
+      "DM-FCV03-Z"
+    ],
+    "not_implemented": true,
+    "operator_semantics": "1002.7 is the HMI level setpoint path;1002.8 is the HMI discharge-flow setpoint path. Existing valve demands remain controller outputs, not independently writable targets.",
+    "fixed_recorded_conditions": {
+      "DM-PP01A-D": 0,
+      "DM-PP01B-D": 1,
+      "DM-PP02-D": 1,
+      "DM-SOL01-D": 0,
+      "DM-SOL02-D": 0,
+      "DM-SOL03-D": 0,
+      "DM-SOL04-D": 0
+    },
+    "fixed_condition_warning": "Fixed commands establish one recorded regime, not proven behavior for opposite commands; alarm/mode bit polarity is not inferred merely from constant values."
+  },
+  "dependency_findings": {
+    "digital_loop": "Level SP1002.7 feeds level-control1002.21. Outflow SP1002.8 feeds flow-control1002.9; its automatic output also feeds the level loop. Controller state, mode/interlock paths and actuator feedback remain relevant.",
+    "physical_path": "TK01 -> PP01A/B -> HEX01T -> PCV01 -> LCV01 -> TK03 -> FCV03 -> TK01, with return pressure influence; graph includes bidirectional hydraulic couplings.",
+    "boundary_variables": "Pressure/supply-flow behavior upstream of LCV01, downstream main-tank hydraulic head/pressure, pump/recirculation conditions, controller memory/modes and possibly thermal boundary effects. This is a physical boundary-cut description, not proof that each listed measurement is mathematically necessary or sufficient.",
+    "measured_historical_context": [
+      "DM-PIT01",
+      "DM-PIT02",
+      "DM-TWIT-03",
+      "DM-TWIT-04",
+      "DM-PCV01-D",
+      "DM-PCV01-Z",
+      "DM-PCV02-D",
+      "DM-PCV02-Z",
+      "GATEOPEN",
+      "1002.9-OUT",
+      "1002.20-OUT",
+      "1002.21-OUT",
+      "1002.30-OUT",
+      "1002.31-OUT"
+    ],
+    "unresolved_runtime_sources": "The tested seven-output schema does not explicitly regenerate its14 historical context fields; their necessity or reconstruction from generated history has not been validated. Future recorded pressures/inflows/controller states cannot be supplied as if generated; holding them fixed is also an unverified change. Expanding generated state changes the modeled subsystem and needs validation.",
+    "unmeasured_or_undocumented": "Continuous TK01 reservoir level/head, a calibrated pressure/head-to-flow boundary model, numeric conversion/controller parameters and tank/valve geometry are not supplied by the inspected graph/manual data. Low/high switches do not supply continuous head.",
+    "coupling_limit": "Graph reachability does not prove the entire plant must be modeled. A smaller boundary model may be possible, but it was not verified by the released information."
+  },
+  "observed_ranges": {
+    "fitting": {
+      "1002.7-OUT": {
+        "minimum": 302.355804,
+        "maximum": 398.549438,
+        "unit": "mm (inferred from corresponding level setpoint)"
+      },
+      "1002.8-OUT": {
+        "minimum": 950.620056,
+        "maximum": 1049.256714,
+        "unit": "L/h (inferred from corresponding outflow setpoint)"
+      },
+      "DM-LIT01": {
+        "minimum": 283.35141,
+        "maximum": 426.529999,
+        "unit": "mm"
+      },
+      "DM-FT01Z": {
+        "minimum": 4.170747,
+        "maximum": 892.227173,
+        "unit": "L/h per source documentation; calibration unresolved"
+      },
+      "DM-FT03Z": {
+        "minimum": 933.975159,
+        "maximum": 1063.686523,
+        "unit": "L/h per source documentation; calibration unresolved"
+      },
+      "DM-LCV01-D": {
+        "minimum": 0.596618,
+        "maximum": 34.834496,
+        "unit": "percent"
+      },
+      "DM-LCV01-Z": {
+        "minimum": 0.3067,
+        "maximum": 35.020447,
+        "unit": "percent"
+      },
+      "DM-FCV03-D": {
+        "minimum": 47.687183,
+        "maximum": 67.138626,
+        "unit": "percent"
+      },
+      "DM-FCV03-Z": {
+        "minimum": 48.333736,
+        "maximum": 68.261719,
+        "unit": "percent"
+      },
+      "DM-PIT01": {
+        "minimum": 0.484619,
+        "maximum": 2.047882,
+        "unit": "bar"
+      },
+      "DM-PIT02": {
+        "minimum": 0.312195,
+        "maximum": 1.542816,
+        "unit": "bar"
+      },
+      "GATEOPEN": {
+        "minimum": 4.647217,
+        "maximum": 9.717712,
+        "unit": "raw source units"
+      }
+    },
+    "development": {
+      "1002.7-OUT": {
+        "minimum": 304.559875,
+        "maximum": 383.042999,
+        "unit": "mm (inferred from corresponding level setpoint)"
+      },
+      "1002.8-OUT": {
+        "minimum": 954.335388,
+        "maximum": 1041.741577,
+        "unit": "L/h (inferred from corresponding outflow setpoint)"
+      },
+      "DM-LIT01": {
+        "minimum": 285.85614,
+        "maximum": 419.98703,
+        "unit": "mm"
+      },
+      "DM-FT01Z": {
+        "minimum": 60.777386,
+        "maximum": 821.777405,
+        "unit": "L/h per source documentation; calibration unresolved"
+      },
+      "DM-FT03Z": {
+        "minimum": 933.975159,
+        "maximum": 1050.930054,
+        "unit": "L/h per source documentation; calibration unresolved"
+      },
+      "DM-LCV01-D": {
+        "minimum": 5.359695,
+        "maximum": 32.966984,
+        "unit": "percent"
+      },
+      "DM-LCV01-Z": {
+        "minimum": 5.067444,
+        "maximum": 32.83844,
+        "unit": "percent"
+      },
+      "DM-FCV03-D": {
+        "minimum": 49.169151,
+        "maximum": 60.94957,
+        "unit": "percent"
+      },
+      "DM-FCV03-Z": {
+        "minimum": 49.592587,
+        "maximum": 61.540222,
+        "unit": "percent"
+      },
+      "DM-PIT01": {
+        "minimum": 0.519714,
+        "maximum": 1.78009,
+        "unit": "bar"
+      },
+      "DM-PIT02": {
+        "minimum": 0.312195,
+        "maximum": 1.539001,
+        "unit": "bar"
+      },
+      "GATEOPEN": {
+        "minimum": 4.668579,
+        "maximum": 9.365233,
+        "unit": "raw source units"
+      }
+    }
+  },
+  "range_interpretation": "Observed support only, not equipment safety limits or a validated rectangular writable operating envelope. No zero-flow, dry/full-tank, pump-stop or drain-switch behavior was observed.",
+  "transition_method": {
+    "description": "Exploratory anchor-based5-unit setpoint excursions with60s dwell within1unit and180s valid history/future. Source cadence1s; no new frozen qualification policy and no training.",
+    "setpoint_units": "mm for level, L/h for flow; mapping based on control graph/manual correspondence.",
+    "counts": {
+      "fitting": {
+        "level_up": 15,
+        "level_down": 12,
+        "flow_up": 12,
+        "flow_down": 9
+      },
+      "development": {
+        "level_up": 1,
+        "level_down": 3,
+        "flow_up": 1,
+        "flow_down": 2
+      }
+    },
+    "development_single_up_events": {
+      "level": {
+        "new_level_sp": 383.042999,
+        "outflow_sp_approx": 980.552,
+        "initial_level_approx": 316.015
+      },
+      "flow": {
+        "new_flow_sp_approx": 1010.719,
+        "level_sp_approx": 331.697,
+        "initial_flow_approx": 987.03
+      }
+    },
+    "held180s_fullhistory_nonoverlap": {
+      "fitting": 1566,
+      "development": 345
+    },
+    "joint_target_plateaus_ge180s_at_0_1_precision": {
+      "fitting": 98,
+      "development": 21
+    },
+    "coarse_joint_grid": {
+      "definition": "Level300-400mm in25mm bins;flow950-1050L/h in25L/h bins; descriptive fixed4x4grid.",
+      "fitting_occupied_cells": 16,
+      "development_row_occupied_cells": 11,
+      "development_held_window_cells": 10
+    },
+    "coupled_variation": "All55 qualifying events have changing inflow, both pressures,GATEOPEN and1003.10 within their future180s. Some are responses/mediators, not independent disturbances.",
+    "selection_warning": "Development was used to select this narrower candidate. It cannot simultaneously be treated as untouched confirmation."
+  },
+  "tracking_description": {
+    "fitting_median_absolute_level_error_mm": 4.085,
+    "development_median_absolute_level_error_mm": 3.657,
+    "fitting_level_error_p95_mm": 11.872,
+    "development_level_error_p95_mm": 11.325,
+    "fitting_median_absolute_flow_error_Lph": 2.602,
+    "development_median_absolute_flow_error_Lph": 2.362,
+    "settling_rule": "A time at or before150s after the event exists from which absolute target error stays within5units through180s. Exploratory descriptive rule, not a model score.",
+    "level_events_settling_within5mm": {
+      "fitting": "3/27",
+      "development": "1/4"
+    },
+    "flow_events_settling_within5Lph": {
+      "fitting": "11/21",
+      "development": "2/3"
+    },
+    "interpretation": "Finite delayed, oscillatory and overshooting responses are present; instant setpoint copying would misrepresent observed behavior."
+  },
+  "flow_mapping_problem": {
+    "finding": "FT01Z maximum is lower than FT03Z minimum across fitting, and also across development. Logged inflow minus logged outflow is negative at every sample while level often rises.",
+    "held_window_integral_method": "Trapezoidal integral of(FT01Z-FT03Z)/3600 over180s, assuming the documentedL/h units and complete inlet/outlet mapping. No tank-area fitting or rescaling.",
+    "negative_net_flow_windows": {
+      "fitting": "1566/1566",
+      "development": "345/345"
+    },
+    "level_rises_over1mm_despite_negative_net_flow": {
+      "fitting": 752,
+      "development": 159
+    },
+    "level_changes_within1mm": {
+      "fitting": 126,
+      "development": 29
+    },
+    "median_implied_net_volume_L": {
+      "fitting": -33.73,
+      "development": -33.69
+    },
+    "parent_independent_fixed_time_check": [
+      {
+        "recording": 1,
+        "blocks": 1559,
+        "negative_integrals": 1559,
+        "rising_level_gt1mm": 738,
+        "median_integral_L": -33.728170119720744
+      },
+      {
+        "recording": 2,
+        "blocks": 1619,
+        "negative_integrals": 1619,
+        "rising_level_gt1mm": 724,
+        "median_integral_L": -33.778097051261284
+      },
+      {
+        "recording": 3,
+        "blocks": 699,
+        "negative_integrals": 699,
+        "rising_level_gt1mm": 335,
+        "median_integral_L": -33.631334163310385
+      }
+    ],
+    "source_semantics": "Raw DM-FT01/03 are documented in mmH2O; Z fields are documented in L/h. Conversion blocks1003.20 and1002.4 have EWS parameter inputs, but numeric coefficients were not found in the inspected release.",
+    "documentation_conflict": "Manual tables label SOL02/SOL04 as return-tank supply/drain; physical graph and1011controller graph place them with heating tankTK02. This does not establish an extra TK03 path explaining the imbalance.",
+    "interpretation": "Do not assume a complete calibrated two-flow tank model. Scaling, mapping or a missing physical contribution remains unresolved. This is not a finding of data corruption and does not prove every forecasting model must fail.",
+    "no_invented_fix": true
+  },
+  "specific_llama_representation": {
+    "type": "Provisional conditional forecast only; autonomous state closure unresolved.",
+    "exact_local_tokenizer_sha256": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b",
+    "sampler": "Existing fixed388anchors: first180s then every1800s in1-3, with complete180s future.",
+    "history_seconds": 60,
+    "history_rows": 7,
+    "future_offsets_seconds": [
+      2,
+      10,
+      30,
+      60,
+      120,
+      180
+    ],
+    "core_output_count": 7,
+    "historical_context_count": 14,
+    "controls": 2,
+    "future_recorded_inputs_in_prompt": false,
+    "input_tokens_min_max": [
+      1299,
+      1493
+    ],
+    "output_tokens_min_max": [
+      206,
+      213
+    ],
+    "actual_total_tokens_min_max": [
+      1506,
+      1706
+    ],
+    "input_plus_full1536_output_reservation_min_max": [
+      2835,
+      3029
+    ],
+    "context4096_fit": "388/388",
+    "raw_setpoints_held180s": "366/388",
+    "by_recording_held_counts": [
+      144,
+      156,
+      66
+    ],
+    "raw_changing_targets_rejected": 22,
+    "rounding_warning": "At0.1unit precision367windows lookheld, but one has a real sub-resolution targetchange; stricterraw366 retained.",
+    "no_accuracy_claim": true
+  },
+  "llama_runtime_and_training": {
+    "historical_cpu_calls": "Prior90-call prompt study, different synthetic process contract:16.70-58.62s,median25.17s,p9545.144s. This is not a new HAI-model benchmark.",
+    "historical_decode_tokens_per_second": [
+      4.48,
+      11.08
+    ],
+    "conditional206to213token_decode_seconds_approx": [
+      19,
+      48
+    ],
+    "batched180s_forecast": "Computationally plausible from historical rates; not verified accurate or timely after a new control write.",
+    "two_second_model_cycle": "Unsupported by measured historical timings.",
+    "visible_RAM_GiB": 15.43,
+    "available_RAM_GiB_at_check": 1.74,
+    "checked_environment": "CPU PyTorch2.11 andTransformers4.57.6;PEFT/bitsandbytes not found in checked hostPython3.12.",
+    "training_artifact_limit": "InstalledGGUF identity is pinned. Prioradapter/base identity appears in session memory, but exact historicalbase revision and a demonstratedCPUbackward/update path were not verified here.",
+    "training_duration": "Not measured and not reliably estimated without a supported training setup/benchmark; no training performed."
+  },
+  "what_would_change_recommendation": [
+    "Author-supported clarification of calibrated flow mapping and complete relevant flow paths.",
+    "A legitimate runtime source/model for remaining boundary/controller state, without recorded-future leakage.",
+    "Adequate separately reserved intervention episodes across the intended setpoint combinations and initial states.",
+    "A separately authorized small learning/latency feasibility experiment with explicit failure criteria before full fine-tuning."
+  ],
+  "preservation": {
+    "frozen_full16_audit_unchanged": true,
+    "migration_and_SUBNET_work_preserved": true,
+    "no_commit_push_or_deployment": true
+  },
+  "limits": "These are exploratory source/data checks. They can identify missing evidence but cannot prove Llama learning, causal correctness or autonomous rollout accuracy without a later experiment."
+}

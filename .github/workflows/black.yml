@@ -12,4 +12,4 @@ jobs:
       with:
         version: "26.10.1"
         src: "."
-        options: "--check --diff --force-exclude '/(qualification|data/migration-implementation)/'"
+        options: "--check --diff --force-exclude '/(qualification|data/(migration-implementation|drumboiler-local-20261106|drumboiler-model-verification-20261105))/'"

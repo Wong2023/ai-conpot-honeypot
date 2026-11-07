@@ -1,0 +1,8 @@
+{
+  "state": "reply_complete",
+  "attempt": 17,
+  "stage": "ordinary_rollout",
+  "case": "episode-116:0",
+  "generated_tokens": 28,
+  "elapsed_seconds": 66.00911289999203
+}

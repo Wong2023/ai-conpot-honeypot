@@ -1,0 +1,120 @@
+{
+  "date": "2026-10-30",
+  "goal": "Existing Llama3.2 3B first; action-conditioned autonomous plant with no future recorded sensor inputs.",
+  "scope": "Dataset screening only. No fitting, inference, benchmark model scores or Conpot edits. All14assigned entries covered; 895694numeric rows screened across full small datasets/archives. Exact-change counts are descriptive, not proof of causal identification.",
+  "recommendation": "Advance InTaSet-ID2T for real-data qualification after unit/configuration recovery; CSTR for the cleanest small synthetic Llama experiment; Cascaded Tanks as compact independent-rollout benchmark. None yet qualifies as a deployed learned plant.",
+  "items": [
+    {
+      "name": "DaISy Steam Generator (98-003)",
+      "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/steamgen.txt",
+      "tested": "Full 9600 x 9 numeric file parsed; finite/ranges/cadence/command changes checked.",
+      "verdict": "Secondary synthetic boiler candidate; a different control contract is required.",
+      "details": "3s cadence. Inputs are fuel, air, level REFERENCE, load disturbance. Outputs pressure, oxygen, drum level, steam flow. A built-in PI/feedforward water controller is part of the data-generating model, so level reference cannot be relabelled direct pump command. Every input changes at all9599 transitions; no multistep exactly-held input stretches. Fuel/air maxima~1.066 exceed documented0-1; oxygen min~-0.070; signed drum levels require semantics review. Known future control schedules permit a sequence task, but do not demonstrate long held-control trajectories.",
+      "license": "Citation requested by DaISy; explicit reuse licence not found in supplied description."
+    },
+    {
+      "name": "DaISy CSTR (98-002)",
+      "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/cstr.txt",
+      "tested": "Full7500x4 numeric record parsed.",
+      "verdict": "Best small synthetic candidate for the existing Llama feasibility test. Not qualified for deployment.",
+      "details": "One coolant-flow input and two outputs (concentration mol/l, temperature K); simulated exothermic reactor. 6s cadence.749 control changes,361up388down,750distinct levels, each held10samples=60s. All finite. Input89.8019-111.0558l/min, temperature429.4084-448.8684K. This is a narrow control range: zero coolant or arbitrary attack values are unvalidated extrapolation. No official independent trajectory split in provided file.",
+      "license": "Citation requested by DaISy; explicit reuse licence unresolved."
+    },
+    {
+      "name": "DaISy Liquid-Saturated Steam Heat Exchanger (97-002)",
+      "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/exchanger.txt",
+      "tested": "Full4000x3 record parsed.",
+      "verdict": "Useful compact thermal candidate after CSTR/InTaSet; limited persona.",
+      "details": "1s cadence, one liquid-flow input and one outlet-temperature output; steam/inlet temperatures held fixed during the experiment. Input0.100055-0.699998 in undocumented flow unit; output92.8154-101.441.3900control changes after initial100sample hold. Non-minimum-phase behavior is documented. Cannot infer responses to independent steam/inlet-temperature attacks.",
+      "license": "Citation requested; explicit reuse licence and engineering flow units unresolved."
+    },
+    {
+      "name": "DaISy Industrial Evaporator (96-010)",
+      "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/evaporator.txt",
+      "tested": "Full6305x6record parsed.",
+      "verdict": "Defer until units, timing and control semantics are recovered.",
+      "details": "Three flow inputs and dry matter/flow/temperature outputs. No timestamp column; source sampling field blank. Inputs change5588,5762,6185times respectively and usually jointly. These measured-flow trajectories are not verified independent command interventions. All numeric values finite.",
+      "license": "Citation requested; explicit reuse licence unresolved."
+    },
+    {
+      "name": "DaISy Industrial Dryer (96-016)",
+      "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/dryer2.txt",
+      "tested": "Full867x7record parsed.",
+      "verdict": "Auxiliary small MIMO benchmark, not preferred Llama training source.",
+      "details": "10s cadence; fuel flow/fan speed/raw-material flow to dry-bulb/wet-bulb/moisture. Only867rows. Fuel88changes,fan52changes,raw-material flow changes866times; fuel/fan events never occur alone by exact change counting because raw-material flow moves throughout. Units/ranges and sustained independent controls need clarification.",
+      "license": "Citation requested; explicit reuse licence unresolved."
+    },
+    {
+      "name": "DaISy Heating System (99-001)",
+      "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/thermic/heating_system.txt",
+      "tested": "Full801x3record parsed.",
+      "verdict": "Tiny sanity-check example, insufficient primary training corpus.",
+      "details": "Real300Wlamp heats steel plate; voltage to thermocouple temperature.2s cadence;801rows,6distinct inputs,only5changes(2up3down). Voltage3-9V,temp76.372-192.028C. Source explicitly discusses model/data discrepancies.",
+      "license": "Citation requested; explicit reuse licence unresolved."
+    },
+    {
+      "name": "DaISy 120 MW Power Plant (96-003)",
+      "url": "https://ftp.esat.kuleuven.be/pub/SISTA/data/process_industry/powerplant.txt",
+      "tested": "Full200x12record parsed; schema mismatch preserved.",
+      "verdict": "Poor fit for this project.",
+      "details": "Only200samples at documented1228.8s/sample (~20.48min). Fiveinputs/threeoutputs plus3reference series according to source. Actual file has leading1..200 index absent from source MATLAB slicing example; any shifted mapping remains an inference. Signed centered-looking values lack required reconstruction. Not a seconds-scale PLC process training source.",
+      "license": "Citation requested; explicit reuse licence unresolved."
+    },
+    {
+      "name": "SLIDe",
+      "url": "https://vehsys.gitlab-pages.liu.se/dx25benchmarks/slide/slide_index",
+      "tested": "Official description and schema; first3000bytes of nf11 only, not full control audit.",
+      "verdict": "Promising steam persona for supervised/setpoint emulation, conditional rather than approved.",
+      "details": "Synthetic two-stage steam-superheater process;2x96h varying-setpoint normals plus24h constant-setpoint normal published. Sample header contains time+19process fields and1s initial cadence. Cascade PID control signals, outer/inner setpoints and valve positions must be distinguished. Boundary fuel/steamflow/inlet-temperature dependencies matter. Site supplies diagnostic submission code; this is not evidence that the generating simulator is publicly released. No independent actuator-override coverage established.",
+      "license": "Direct data downloads available; explicit data licence not verified."
+    },
+    {
+      "name": "EDS ethanol-distillation",
+      "url": "https://github.com/Margaux2022/Cyber-security-dataset-of-EDS",
+      "tested": "README and first3000bytes of normal.csv, not whole recordings.",
+      "verdict": "Potential S7/process benchmark; not ready for numeric dynamics training.",
+      "details": "Real three-loop ethanol-distillation platform with setpoints, actuators and sensor fields. Raw sample includes values like flowRateSetting1084227584 and temperatures in thousands; apparent raw PLC encodings/scaling require authoritative decoding before physical use. Sensor-tampering and command attacks must be separated. Need timestamps/control coverage and trustworthy physical ground truth audit.",
+      "license": "Public repo; explicit licence not verified."
+    },
+    {
+      "name": "Cascaded Tanks with Overflow",
+      "url": "https://www.nonlinearbenchmark.org/benchmarks/cascaded-tanks",
+      "tested": "Complete official-loader mirror7.52MBarchive downloaded; packaged CSV Est/Val series fully parsed; source benchmark PDF text inspected.",
+      "verdict": "Best compact real-plant rollout benchmark; very small training record and only one measured output.",
+      "details": "1024estimation+1024test samples at4s. Single pump-voltage input, lower-tank sensor-voltage output. Upper tank state unmeasured. Estimation input0.40937-6.4712V; output2.9116-10V;1023input changes. Multisine excitation, overflow, unknown initial state and partly stochastic overflow effects. Output sensors uncalibrated, so do not relabel volts as cm. Original benchmark distinguishes free simulation from one-step prediction; current official loader permits50sample initial-state window. Test extrema inspected only for dataset screening; no tuning/training.",
+      "license": "Citation supplied; specific archive reuse licence not independently confirmed."
+    },
+    {
+      "name": "InTaSet-ID / InTaSet-FD",
+      "url": "https://zenodo.org/records/17652851",
+      "tested": "Complete6.1MBarchive hash verified against publishedMD5; all8InTaSet-IDxlsx fully parsed; FD files inventoried only.",
+      "verdict": "Best real-data candidate for the first redesigned plant; begin with2T once units/configuration are documented.",
+      "details": "ID2T training21000/test3000rows,1pump2tank sensors. Pump72trainchanges(41up31down),15testchanges;25/11distinct levels; source range0-100. Median training dwell243samples,max755. Four separate topology configurations must not be mixed without configuration labels. AllIDrecords total98772rows and finite, source time increment0.1; physical time/level/pump engineering units not stated in archive headers and remain unresolved. Some levels are slightly negative. Four-tank configurations have2pumps and independent change instants but no causal sufficiency claim. Sensor-fault FD targets cannot be treated as true physical levels.",
+      "license": "CC BY4.0 verified by Zenodo API."
+    },
+    {
+      "name": "Two-Tank Water System Dataset v2.0 (UDC)",
+      "url": "https://zenodo.org/records/23529910",
+      "tested": "Complete35.5MBarchive verified againstMD5; all25CSVs765000rows parsed; README/changelog inspected.",
+      "verdict": "Secondary closed-loop research dataset; downgrade despite duration.",
+      "details": "Released2026-10-21. Pump command to one upper-tank level, lower tank is reservoir.1Hz,25x30600samples. Every run has same16upward level-reference changes and0downward; electrovalve constant in each run.15764explicit sensor-dropout zeros, not empty tanks;0missing/nonfinite numeric cells. Use Time_s because baseline wallclock timestamps have minute resolution. v2correctsKi/Kd,opening/closure metadata and input delay. Source says not persistently exciting; approximate manual valve disturbances and day-to-day variability. A model needs pump histories and regime context, not future recorded adaptive gains.",
+      "license": "CC BY4.0 verified by Zenodo API."
+    },
+    {
+      "name": "TCLab Dynamic Two-Heater Data",
+      "url": "https://apmonitor.com/do/index.php/Main/TCLabD",
+      "tested": "Complete601x5sample downloaded and parsed.",
+      "verdict": "Good demonstration/debug data; too few interventions for primary Llama training.",
+      "details": "Twoheater commands/twotemperatures,1s,10min. H1has4changes,H2has3;7isolated change instants total, only8joint command combinations. Excellent transparent command schema but overlapping sliding windows do not manufacture independent experiments.",
+      "license": "Data public; explicit standalone dataset licence not verified."
+    },
+    {
+      "name": "aNomalies two-tank",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5536820/",
+      "tested": "Primary paper description/table inspected via indexed primary page; no raw archive parsed.",
+      "verdict": "Auxiliary sensor-fault/telemetry benchmark; weak primary dynamics-training candidate.",
+      "details": "Two pumps,onecontinuous depth sensor,fourdiscrete level sensors;15situations. Normal record~2h1m47s, otherrecords mostly short fault/sabotage/network cases. Main depth scale inverted:0full,10000empty. Several anomalies corrupt measurements; anomaly labels do not establish uncontaminated plant truth. Need normal command-sequence diversity audit.",
+      "license": "Paper open-access; supplementary data reuse terms not separately verified."
+    }
+  ]
+}

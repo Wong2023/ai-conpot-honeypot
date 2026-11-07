@@ -1,0 +1,42 @@
+[
+  {
+    "file": "udc.zip",
+    "url": "https://zenodo.org/api/records/23529910/files/Dataset_v2.zip/content",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "file": "cascaded_loader.py",
+    "url": "https://raw.githubusercontent.com/MaartenSchoukens/nonlinear_benchmarks/master/nonlinear_benchmarks/benchmarks.py",
+    "bytes": 30930,
+    "bounded_prefix": false,
+    "sha256": "cf6749f3e1c34df5686ee4a1e2ec0909ad5c04fd8efefd64c18674cc2f61ee0b"
+  },
+  {
+    "file": "tclab.csv",
+    "url": "http://apmonitor.com/do/uploads/Main/tclab_dyn_data2.txt",
+    "bytes": 16095,
+    "bounded_prefix": false,
+    "sha256": "78d9b6c6f575696daec11749b82b1fc6fcea4e200441d29c6766df7f05e13429"
+  },
+  {
+    "file": "eds_normal_prefix.csv",
+    "url": "https://raw.githubusercontent.com/Margaux2022/Cyber-security-dataset-of-EDS/main/normal.csv",
+    "bytes": 3000,
+    "bounded_prefix": true,
+    "sha256": "f16705d156bba00248c8c768202be8832b525e398ee28a4163973d421c307bab"
+  },
+  {
+    "file": "slide_nf11_prefix.csv",
+    "url": "https://vehsys.gitlab-pages.liu.se/dx25benchmarks/slide/competition/trainingdata/nf11.csv",
+    "bytes": 3000,
+    "bounded_prefix": true,
+    "sha256": "c355da8cf268fecb9ebb985dc80c1bad79615423b47f42e982a272a7a4ebd868"
+  },
+  {
+    "file": "eds_readme.md",
+    "url": "https://raw.githubusercontent.com/Margaux2022/Cyber-security-dataset-of-EDS/main/README.md",
+    "bytes": 5858,
+    "bounded_prefix": false,
+    "sha256": "28711cee1d3b051229f3c9bd25a39be1b9442e73f3f0814436fec5e26e210d87"
+  }
+]

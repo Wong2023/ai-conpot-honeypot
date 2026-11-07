@@ -1,0 +1,14 @@
+[
+  {
+    "time": 1793971839.3005872,
+    "old_cap_bytes": 671088640,
+    "new_cap_bytes": 2013265920,
+    "available_bytes_before": 2526265344
+  },
+  {
+    "time": 1793971857.310995,
+    "old_cap_bytes": 2013265920,
+    "new_cap_bytes": 2147483648,
+    "available_bytes_before": 2183589888
+  }
+]

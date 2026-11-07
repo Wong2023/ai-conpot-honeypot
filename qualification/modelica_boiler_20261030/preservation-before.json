@@ -1,0 +1,1272 @@
+{
+  "created_utc": "2026-10-30T15:01:24.436162+00:00",
+  "git_head": "c860b98cb9072639f5aae19a234acf5424a406b3",
+  "files": [
+    {
+      "path": ".coveragerc",
+      "sha256": "35d4ee9c66bac605b5064286891abaf07fbe0f5f185a760c93db38ad6fc61294"
+    },
+    {
+      "path": ".dockerignore",
+      "sha256": "fd67e89d897b9d0fe821ff17b95086acf9e29eec89d0f5605fbb84655df7e951"
+    },
+    {
+      "path": ".gitattributes",
+      "sha256": "93791ae56ee9c1b7f45dac8c0a7b1a3fc8c20f450c24cfae9c44aca0953d6dd1"
+    },
+    {
+      "path": ".github/FUNDING.yml",
+      "sha256": "156e72dd1982e61c9bab4ce462061c49f59f14d06dd1a9d93e6c01c31be72697"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+      "sha256": "c224722690ea5271cfcfd08e00ef20e6ce390a23f4bc67053efefed8f0fe492e"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+      "sha256": "c4a1f2d9220eb459b34f32b39b0dfb8e7ab7293b854d2c4799c2b5bf4d5a98be"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/general-issue-template.md",
+      "sha256": "1f54e01019160bd31cad78cefa5f8f251f750393ebb5e2d17ef6302a4f6f7bac"
+    },
+    {
+      "path": ".github/workflows/black.yml",
+      "sha256": "278b2e8eb32a4f8cf70f02a1df7c0a0f8f54934ce32e79113c501ae5213b2df9"
+    },
+    {
+      "path": ".github/workflows/python.yml",
+      "sha256": "27bac9cbb9081efb981d77152568d069430370a1b6f8cb2ea94dfaa19e3b36b8"
+    },
+    {
+      "path": ".github/workflows/xmllint.yml",
+      "sha256": "ddf26fc7d351952a42d74ae1f7e80131723b2697685323f955e60ea8b4d2e28f"
+    },
+    {
+      "path": ".python-version",
+      "sha256": "8dfda54ba2f66ab3a8ebab460f4338bbeea1fb1e0f85ce06fe3530aa3c64679b"
+    },
+    {
+      "path": ".readthedocs.yaml",
+      "sha256": "a23cf3cdea1f234d02d747d48a373f8fb365c8813d76f21c35990828e1f20285"
+    },
+    {
+      "path": "BENCHMARKING.md",
+      "sha256": "4432a49feebfccd1897d64a25aeb58dca8f780eb513a4e2836d9d76a24858b76"
+    },
+    {
+      "path": "Changelog.txt",
+      "sha256": "33cd7582abb8a66491cfecd781538314314aef2bc098198503e3675f74980ed8"
+    },
+    {
+      "path": "Dockerfile",
+      "sha256": "8765b929f197a1076d01e752565be4a05269e24ced097257a6d64e50eb949a3c"
+    },
+    {
+      "path": "Dockerfile.benchmark",
+      "sha256": "8f1240edb47fee8f02e7f4a5314dc33316a1353554c0e2c0ad256ffe50b37806"
+    },
+    {
+      "path": "Dockerfile.dashboard-importer",
+      "sha256": "15aaf1a2b244e2be3d527522bf2fbf52b8616b4b78092711b42511d28bd40b58"
+    },
+    {
+      "path": "Dockerfile.model-init",
+      "sha256": "95dec563a6ea84ae31fc4e84e6b8e44488eaba3eca505d6d395f3204770138ec"
+    },
+    {
+      "path": "Dockerfile.original",
+      "sha256": "24df5e03c5ab88a71db608d71859f8325573e054d081a5ba6bcba5fd7a761bf9"
+    },
+    {
+      "path": "ELK_GUIDE.md",
+      "sha256": "2ca6a3a1df17b515d363891f1adfa03f3efa54f5e850f905df9ff2b12ff9f1ce"
+    },
+    {
+      "path": "LICENSE.txt",
+      "sha256": "189b1af95d661151e054cea10c91b3d754e4de4d3fecfb074c1fb29476f7167b"
+    },
+    {
+      "path": "LOGGING_SCHEMA.md",
+      "sha256": "c7b5a7fa12344fc6bac6aa09e6abb22d6efb2208155a323914fa25c7c384ff87"
+    },
+    {
+      "path": "MANIFEST.in",
+      "sha256": "6fd8f8bfb990f7b758f60fe3fd3d4015a08a0a03a36900c7cd1c3a8a671bd6ca"
+    },
+    {
+      "path": "Makefile",
+      "sha256": "3224c8cd70c28d34b53f885fbd52e336596c750449c2e93b1053a69bfc8f5848"
+    },
+    {
+      "path": "Modelfile_abs",
+      "sha256": "7cf59734b418d3a371944ead83c917998094e59462d30676f9dddc3faa5020ae"
+    },
+    {
+      "path": "OLLAMA.md",
+      "sha256": "e3412d5bf371eac580dfc835d07e1349ddf5cfb905015d32d0ed1b8be32aad1c"
+    },
+    {
+      "path": "README.md",
+      "sha256": "a26399a9f1db742b66153639fcc3cb2ae5d52b08d1967636e35b8af2b8c159d8"
+    },
+    {
+      "path": "_wizard_input.txt",
+      "sha256": "f51871db1942e708700ab11355872e5ae1eb62d25fddc91aca68f60b8f7eef56"
+    },
+    {
+      "path": "benchmark_conpot.py",
+      "sha256": "4aa7e185d1e0b00afc4bf9696713fb8da975c72d9231ba6751808133ac9bfb3c"
+    },
+    {
+      "path": "bin/conpot",
+      "sha256": "6076b41979b23c4d77acd2d2ee05f990ed06b23b6d79c9221920b708d38e226a"
+    },
+    {
+      "path": "bin/conpot_cloner",
+      "sha256": "2e01ac43d8123af398b1ce93b57c3af04e6ea742f14b7e4eae841d869cac705a"
+    },
+    {
+      "path": "bin/conpot_hpf_client",
+      "sha256": "9e91a15b19ce834456b0689d215e1bb2c36c719a704e5adf72d6244aa92f4b59"
+    },
+    {
+      "path": "bin/conpot_playback",
+      "sha256": "6387562bcab7eba065af38596ac874b665cf1bb71d9d48ad778a0dbce931c222"
+    },
+    {
+      "path": "bin/kamstrup_prober.py",
+      "sha256": "86f4c7b39bd2bddcd687382c3da46aaf9d3489f22a259ce43a2b68d49005abab"
+    },
+    {
+      "path": "bin/start_protocol.py",
+      "sha256": "055f82b1512c54a4cfe3f24f5c162f2d7a17529429b17c0e3642139dd1c52737"
+    },
+    {
+      "path": "config/aiconpot.cfg",
+      "sha256": "ab429a4db82ed7d534e3d29d5e0a02d593f609cb0166f2ff5249cc8921d72d0c"
+    },
+    {
+      "path": "conpot/__init__.py",
+      "sha256": "c838729e2a0e7854b4c093e321b110dff99b2398328bfa03fc61bfea753fc906"
+    },
+    {
+      "path": "conpot/core/__init__.py",
+      "sha256": "3248a02caa34d7bf5bd286774d89a4e9752d578efdbec8ca7c9ee192b00d24a3"
+    },
+    {
+      "path": "conpot/core/attack_session.py",
+      "sha256": "571aff9b83fc9ebd7f9a782ae096eba88dc6933f217d63612b3c82314cb42e50"
+    },
+    {
+      "path": "conpot/core/databus.py",
+      "sha256": "b32580307a4c63a0e235ec2a11a7416ad5cded2838041e9afe1ea99d1a9285ce"
+    },
+    {
+      "path": "conpot/core/filesystem.py",
+      "sha256": "53ba6638aa2814b347804bc6a790f3c00ee8f30df5b08db516ee9e357a4b340a"
+    },
+    {
+      "path": "conpot/core/fs_utils.py",
+      "sha256": "65dd240f1b78d029deb34d66cda78d8f6b06cd5e99e3d4fb0ffb74d70244483d"
+    },
+    {
+      "path": "conpot/core/internal_interface.py",
+      "sha256": "840f995ab387e4abb2346ef93716e72ca48a0f28ce1f1c27da7af41dfd86291f"
+    },
+    {
+      "path": "conpot/core/log_worker.py",
+      "sha256": "c283754cad9a72032aeeaa9c08a2e4f6cacdc0d9612dd6866580bfe3a492c1f7"
+    },
+    {
+      "path": "conpot/core/loggers/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/core/loggers/helpers.py",
+      "sha256": "a72754c588098aa08aead43a7b76d641c2a31afc56ef92d1f643daa5c491d540"
+    },
+    {
+      "path": "conpot/core/loggers/hpfriends.py",
+      "sha256": "f248d15a73a5be34c83c89dd428d905051a1fab0a3b0d34757c0a68af7ed1bfb"
+    },
+    {
+      "path": "conpot/core/loggers/json_log.py",
+      "sha256": "ad1d6ef4f92a3af511ddfd54bb1b22218e334f67e1542ef442df601e16c186f2"
+    },
+    {
+      "path": "conpot/core/loggers/sqlite_log.py",
+      "sha256": "ea6defb4f8ee7aa30a9b4ce3bcadcc6afca1c1cba8f08f1f37605356e7a7dfab"
+    },
+    {
+      "path": "conpot/core/loggers/stix_transform.py",
+      "sha256": "e24011f12397f8b3da988ed41b7de56cc9eb20e79114f0dff9819a4148cb0c89"
+    },
+    {
+      "path": "conpot/core/loggers/syslog.py",
+      "sha256": "d0a0410c6e714bd15fcb54c69ea553b5df76fd6b03aba0f9a986b06a59cb700c"
+    },
+    {
+      "path": "conpot/core/loggers/taxii_log.py",
+      "sha256": "9e11d6ae16860ebe9b95c6fc40919519fd7b7668b879e905d9217c5e3d158161"
+    },
+    {
+      "path": "conpot/core/protocol_wrapper.py",
+      "sha256": "63ee4fad0338f0f5c4c6fc4106d4c276ac0761c63da80fcb6c725b0eec624dd1"
+    },
+    {
+      "path": "conpot/core/session_manager.py",
+      "sha256": "b048e508556bc65c5cf927e21d9e32c6c6555c111555d28dfed0f7db644444f4"
+    },
+    {
+      "path": "conpot/core/unified_logger.py",
+      "sha256": "cd984f621ffcea826552769609c4d112a78ad60baba15d3d437efb83257d1b55"
+    },
+    {
+      "path": "conpot/core/virtual_fs.py",
+      "sha256": "d78090e2cfbf3165bf6532160edb1145e1a2df8ff002c4199c157179f7dc6e21"
+    },
+    {
+      "path": "conpot/data.tar",
+      "sha256": "c0aecd142bc1c5290d3d5c06515a6e1c42e58344223f4b33333a811599955d19"
+    },
+    {
+      "path": "conpot/emulators/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/emulators/kamstrup/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/emulators/kamstrup/usage_simulator.py",
+      "sha256": "1963e18dc9dc2282032b927429b62ada9f4af0ee8f3bd9daa918048d247d320d"
+    },
+    {
+      "path": "conpot/emulators/misc/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/emulators/misc/random.py",
+      "sha256": "12822466e976215b815548adc03bc1ad83ea777110fa497906903a8e4531b571"
+    },
+    {
+      "path": "conpot/emulators/misc/sysinfo.py",
+      "sha256": "e290d681c36a5f1077e0d3fea43358942e9f18269ba2b6460673f2d83ab543c2"
+    },
+    {
+      "path": "conpot/emulators/misc/uptime.py",
+      "sha256": "f4517fd91b51b88797eb4a664be41c340c2483e4c6e4a790b5ad3822cef34c35"
+    },
+    {
+      "path": "conpot/emulators/sensors/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/IEC104/DeviceDataController.py",
+      "sha256": "763bbb2a65d6d70f0351d020ddcc44c79fbddfd4ecd61a4b4dfc93ab9c7ecdfe"
+    },
+    {
+      "path": "conpot/protocols/IEC104/IEC104.py",
+      "sha256": "44b865df246e2f8d73a36a294f4c5e752f4141b0a91d0f328de8bde2f6dce395"
+    },
+    {
+      "path": "conpot/protocols/IEC104/IEC104.xsd",
+      "sha256": "139697324b7ba500ff6541e50cef524314addb59c10d9ccc5091cc729a30fdf6"
+    },
+    {
+      "path": "conpot/protocols/IEC104/IEC104_server.py",
+      "sha256": "3e29547df0bd19338b67384a0e77a3682d0e027de84af3b96623f3d174ba2bae"
+    },
+    {
+      "path": "conpot/protocols/IEC104/__init__.py",
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+    },
+    {
+      "path": "conpot/protocols/IEC104/errors.py",
+      "sha256": "50c867e8fa65f38b192a43386f90b3ab5adf7a494312a7a258a2b06632680ef6"
+    },
+    {
+      "path": "conpot/protocols/IEC104/frames.py",
+      "sha256": "6524d6a3fd936171b7523d3abbc4d0212e6cf026a287ce1e8dd5752907ef648f"
+    },
+    {
+      "path": "conpot/protocols/IEC104/i_frames_check.py",
+      "sha256": "f41c82d4e509f59621bc578a1fb7140f7227140ef0f80a1081b3dd382ceb8cc1"
+    },
+    {
+      "path": "conpot/protocols/IEC104/register.py",
+      "sha256": "10709ecae2f375af43ad08b43da8938e29af98354644e5cb53eedd749c0de7b1"
+    },
+    {
+      "path": "conpot/protocols/__init__.py",
+      "sha256": "dc6c18e04d46b92ce27a745040a5357743febea2b849fd5b8ad93dcfa3be4d47"
+    },
+    {
+      "path": "conpot/protocols/bacnet/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/bacnet/bacnet.xsd",
+      "sha256": "5e7569bd1233f245ba4945f46452b2a388c27c5a5ff090c82c5e0dcec78ecee9"
+    },
+    {
+      "path": "conpot/protocols/bacnet/bacnet_app.py",
+      "sha256": "ca499a9940ee4e5d273206f80ca9ef833691d368aa807430898460449e601275"
+    },
+    {
+      "path": "conpot/protocols/bacnet/bacnet_server.py",
+      "sha256": "e61f08536a6637971f00edbff4b750ab2401653e66acdd884c0e67aa0b9d1407"
+    },
+    {
+      "path": "conpot/protocols/enip/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/enip/enip.xsd",
+      "sha256": "6f1c94e139c4666664483d27e311948f26f3a882d71e1a0173b36d0772334bde"
+    },
+    {
+      "path": "conpot/protocols/enip/enip_server.py",
+      "sha256": "c8cd99a9d39ccf5094dd31437e30362d5949cf5ebe8913226919530fbb1f3272"
+    },
+    {
+      "path": "conpot/protocols/ftp/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/ftp/ftp.xsd",
+      "sha256": "50cc257b8886e9ee4b983dbb94f9032ba341d3c36ba95f9463ff53fbfc03a352"
+    },
+    {
+      "path": "conpot/protocols/ftp/ftp_base_handler.py",
+      "sha256": "4f3b4d8b6c4fbc5d6694f74105f0f57553a51c3a587c6d6cc914b6fada0988ea"
+    },
+    {
+      "path": "conpot/protocols/ftp/ftp_handler.py",
+      "sha256": "7598c361da390064594013efc68920d4a7303cc3cee28ed61e569ea058423473"
+    },
+    {
+      "path": "conpot/protocols/ftp/ftp_server.py",
+      "sha256": "16dc2210440a767ca8d0bbba1a6c5726554a4b5905328bb2e716065193466372"
+    },
+    {
+      "path": "conpot/protocols/ftp/ftp_utils.py",
+      "sha256": "7485b4c8703ded14b0f07936acdbc5b42b276f56a6df23e733f773f500706031"
+    },
+    {
+      "path": "conpot/protocols/guardian_ast/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/guardian_ast/guardian_ast.xsd",
+      "sha256": "408e9e316b20a4d524d7417399de4bf54f36a6b00fcc694bc35ad68acd85c5cd"
+    },
+    {
+      "path": "conpot/protocols/guardian_ast/guardian_ast_server.py",
+      "sha256": "92037c5ef829b8597d574b5169ee75c71018c65c53b43afd0e1e51cfe2f61235"
+    },
+    {
+      "path": "conpot/protocols/http/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/http/command_responder.py",
+      "sha256": "5579032e4c6ac00d87af8622f3d61dd58f20709d2f3155bd5b44cabdc8ee8b4f"
+    },
+    {
+      "path": "conpot/protocols/http/http.xsd",
+      "sha256": "95906166f7132c537ad5767c8cf79c0a6394c395d309680b3d26807e4fa35e77"
+    },
+    {
+      "path": "conpot/protocols/http/web_server.py",
+      "sha256": "18dc36c42e5612437aa1072145dd5e2a8a4434da0fce2d393dd0d894d187d95a"
+    },
+    {
+      "path": "conpot/protocols/ipmi/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/ipmi/fakebmc.py",
+      "sha256": "17c6ccd5c798ad987e2d923e19360bd329baf09af5a026b575e2470e4745c038"
+    },
+    {
+      "path": "conpot/protocols/ipmi/fakesession.py",
+      "sha256": "d151d94ce922e237f1e6c4282c22bac47c0a48fa03d62d9b81edbd84c33a6c10"
+    },
+    {
+      "path": "conpot/protocols/ipmi/ipmi.xsd",
+      "sha256": "6bc1b26434abe15c3e4968011874a62a38a45edd1f31fc699b7ed1d446cf5b16"
+    },
+    {
+      "path": "conpot/protocols/ipmi/ipmi_server.py",
+      "sha256": "d8347cddd58894ad5258a3a3e0912dd997dd26a1af1e7d526effd890f629b3f0"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_management/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_management/command_responder.py",
+      "sha256": "4095ffd57446131743977857bdd5f4756fa5d0e268dc18e406aa6bde2fcad961"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_management/commands.py",
+      "sha256": "2b60efd25431532259fd78352d6c5339744caaff736b138f074735b9da6ebdfb"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_management/kamstrup_management.xsd",
+      "sha256": "ac2740885ee0d043087e3071e5ae3bf02eddd97fd456896c41b7d8e70c7ac4ab"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_management/kamstrup_management_server.py",
+      "sha256": "fdce69e3fbe28e6caa68752993c3b6ddedc988f5a69b5a649de8daee1733a0eb"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_meter/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_meter/command_responder.py",
+      "sha256": "4a1fabae70ed0838e38a72f66aa8800a0db16c160d957b0016e47e2d98f5683a"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_meter/decoder_382.py",
+      "sha256": "736c4707d508c1da7c5c4374c83508892a4e88221712b12fad834f2fc45b6f66"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_meter/kamstrup_constants.py",
+      "sha256": "fcf6bfc5150501b7f70d6ffaff5648767784c3e0f9880668ec41ce0bdf34c1d1"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_meter/kamstrup_meter.xsd",
+      "sha256": "3c9ef9551345bc1cdf7cb883b1b5632f8d21de9f71e565256eb03ed607c4c7bc"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_meter/kamstrup_server.py",
+      "sha256": "2942d05af1567d7703aa804b78a833e607e39dae8d4f8bcac90bd35d65002150"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_meter/messages.py",
+      "sha256": "6edaa8892991fea253fae57229385aea9ce45d3c53c812c7f4b31c42c407d92e"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_meter/register.py",
+      "sha256": "74294f8317986319a6bd68cc49e57dd05195d3be54b384f17c5b80205d6d93e9"
+    },
+    {
+      "path": "conpot/protocols/kamstrup_meter/request_parser.py",
+      "sha256": "64bca2569c9101d1c4cdfb0fb67962927bc0c493c3a6fcc62b29ba4e6dbf4370"
+    },
+    {
+      "path": "conpot/protocols/modbus/__init__.py",
+      "sha256": "1bc82922e375981c49fe5829ab3688634c0c9e7cc6238f9ad301fa1ef8b2c98e"
+    },
+    {
+      "path": "conpot/protocols/modbus/ai_honeypot.py",
+      "sha256": "9a57012aac31ea884b2645b95eac0b5e1c4956d8655f909448c850112492af1a"
+    },
+    {
+      "path": "conpot/protocols/modbus/modbus.xsd",
+      "sha256": "90632a6b01abf750b13b89213ed2d5a820579b7c24c0326f2d68ad706e0153ff"
+    },
+    {
+      "path": "conpot/protocols/modbus/modbus_block_databus_mediator.py",
+      "sha256": "24fda3a79f09ee37d6c2a01709c88fc724fc5aecc71d6f382e6229096ce80bf6"
+    },
+    {
+      "path": "conpot/protocols/modbus/modbus_server.py",
+      "sha256": "bfee425639fef898861589fc435655ead3d14b9f3f6c0c97608ec71f68068a90"
+    },
+    {
+      "path": "conpot/protocols/modbus/slave.py",
+      "sha256": "f5f818f6207efd54fb2e5c43a4cf2980f1b49c870aad4201c368600ca50c80ca"
+    },
+    {
+      "path": "conpot/protocols/modbus/slave_db.py",
+      "sha256": "e787205e215f8691c261722f3ce41eb79dab20c82164bf78ada8b18e60248d91"
+    },
+    {
+      "path": "conpot/protocols/proxy/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/proxy/ascii_decoder.py",
+      "sha256": "407f2e78920b27a5b76606e5d6f0aa67e3b2904055257413e91f755730e96ed0"
+    },
+    {
+      "path": "conpot/protocols/proxy/proxy.py",
+      "sha256": "a9d01ec15f662ee998cb0f25ce230c9f80159149863208d43a6fbe46985a3e2e"
+    },
+    {
+      "path": "conpot/protocols/proxy/proxy.xsd",
+      "sha256": "e2217a3b095c9a025dcf411d7602b1c654effbd28001e7e1a2142554f7aeb496"
+    },
+    {
+      "path": "conpot/protocols/s7comm/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/s7comm/cotp.py",
+      "sha256": "31693b74485cda0af0418df148f2ddaa80170499594bf27476003c26e938074f"
+    },
+    {
+      "path": "conpot/protocols/s7comm/exceptions.py",
+      "sha256": "37083a2702526e04a2a6bbe797525afe60c90d1a17369d5f1dd52b8018aa7477"
+    },
+    {
+      "path": "conpot/protocols/s7comm/s7.py",
+      "sha256": "076d635ec6ba42c9cc8ae59c24c42d72bf102ea6a885670668d6592d6d0ade95"
+    },
+    {
+      "path": "conpot/protocols/s7comm/s7_server.py",
+      "sha256": "196226685ea1071f7f0795c85de7e5e1d2b6f53ded3005a5b82df717f91df386"
+    },
+    {
+      "path": "conpot/protocols/s7comm/s7comm.xsd",
+      "sha256": "e66778c059df5011a81a9f4c5969fd80a823ff3d173836aa1fa7cb353bb7ca3f"
+    },
+    {
+      "path": "conpot/protocols/s7comm/tpkt.py",
+      "sha256": "c887e09367a4966ca1223351274a1bfaf5d1420b292a9bbd48acd664bb27b7bd"
+    },
+    {
+      "path": "conpot/protocols/snmp/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/snmp/command_responder.py",
+      "sha256": "6d81464a7225b0c8463e26bbfdc07a6778e2876618a31baa7a34e9c0339a1513"
+    },
+    {
+      "path": "conpot/protocols/snmp/conpot_cmdrsp.py",
+      "sha256": "c9f6e9f4de5e12469671744723dd6005a2a6254387df08b9f9bb2c085c7d58ee"
+    },
+    {
+      "path": "conpot/protocols/snmp/databus_mediator.py",
+      "sha256": "2daa1a7b2b083ea0793439b0c09c2d3fd752b9167eea9e8f12b0704c866870c3"
+    },
+    {
+      "path": "conpot/protocols/snmp/gevent_transport.py",
+      "sha256": "81a3eadf68f7a46c3097711213c706904cd6584d08d5f3e376ec0ecf6a450eca"
+    },
+    {
+      "path": "conpot/protocols/snmp/snmp.xsd",
+      "sha256": "a8a92b2e43e8a3b74014241916258bca8192e1f5429e9077f26d3bad807772fa"
+    },
+    {
+      "path": "conpot/protocols/snmp/snmp_server.py",
+      "sha256": "0406910acfdcc7f32760a49323dccd2c4781a74bdcfeb083fcf1533984fa791b"
+    },
+    {
+      "path": "conpot/protocols/tftp/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/protocols/tftp/tftp.xsd",
+      "sha256": "5ab7c2b2e7372d692e9617caeac7d770447206a9f54b9eb0c488f13ea29431d9"
+    },
+    {
+      "path": "conpot/protocols/tftp/tftp_handler.py",
+      "sha256": "f38f061448548df55cbda6740e08b2db10d5f36ffff0d659126c9ab84279182a"
+    },
+    {
+      "path": "conpot/protocols/tftp/tftp_server.py",
+      "sha256": "db3215dc5dfd0c4e56591db8f62504ec6b5a8cf8328359a0d2a284e0aeb3ebad"
+    },
+    {
+      "path": "conpot/template.xsd",
+      "sha256": "b763598c32fdc9c4ee0ce3aca50eaa35304c4e97996367a6d056e561e49eac8b"
+    },
+    {
+      "path": "conpot/templates/IEC104/IEC104/IEC104.xml",
+      "sha256": "6d8e810587091e5990eb9d1eadabd8f69f53db19771e0e11d49a4cf6b05a6585"
+    },
+    {
+      "path": "conpot/templates/IEC104/snmp/snmp.xml",
+      "sha256": "7c3daa36347bf8533fbb56916f8bfdcc3adb0877313f725bf1126db0d290803b"
+    },
+    {
+      "path": "conpot/templates/IEC104/template.xml",
+      "sha256": "8771d158ff042ecd48a3014ed6cc87bd2379371400581fb3af928dd17b1bea56"
+    },
+    {
+      "path": "conpot/templates/default/bacnet/bacnet.xml",
+      "sha256": "a32ca78371e953cb61f14185151480dd24fbfc2a8ba4873ccfabe3147203f482"
+    },
+    {
+      "path": "conpot/templates/default/enip/enip.xml",
+      "sha256": "d871a473de20b06856d49e7bacc443a1427b9d7032b9dd928ab7cd32271d284e"
+    },
+    {
+      "path": "conpot/templates/default/ftp/ftp.xml",
+      "sha256": "097207ee341bed4b0ba5eb3c598dcd0fb50464c3fa8f7ed49e820ba7b1cefc56"
+    },
+    {
+      "path": "conpot/templates/default/http/htdocs/index.html",
+      "sha256": "1ab446549c8b4f8af97e7bee72399c6c4b2e9c8a7834c3c78655578c2e19e189"
+    },
+    {
+      "path": "conpot/templates/default/http/htdocs/tests/unittest_base.html",
+      "sha256": "5dbaf491c3078496edd7519f399e5a73b38f4a815d45376e61ced5edc08ca454"
+    },
+    {
+      "path": "conpot/templates/default/http/htdocs/tests/unittest_databus.html",
+      "sha256": "0a8fc46b04be2c31053f015b96c72d8c88e7f67baffaa90baf30e5a6ea1a24dd"
+    },
+    {
+      "path": "conpot/templates/default/http/htdocs/tests/unittest_subselects.html",
+      "sha256": "80e80ff8f1924b958a8ea7a48cbb0dac67e6e7158a4ed745bacc11fb47a781f7"
+    },
+    {
+      "path": "conpot/templates/default/http/htdocs/tests/unittest_subselects.html_5459fa05e5c1db37f2679b65a5175bcf",
+      "sha256": "13fd4aafabf38fe3fdc80e6ca082e5952f299d23f35caca73b77392b711d10f5"
+    },
+    {
+      "path": "conpot/templates/default/http/htdocs/tests/unittest_tarpit.html",
+      "sha256": "215b1c4780302fd14497a4b9cd76d58676379c79fe04e21316be3d7e2201550c"
+    },
+    {
+      "path": "conpot/templates/default/http/http.xml",
+      "sha256": "e619e99ef3b308634959cd3aee48e0a056f99e241eda573ec114c6eed1274424"
+    },
+    {
+      "path": "conpot/templates/default/http/statuscodes/400.status",
+      "sha256": "c33fd2458016b9b4630b517c06e1a36c0a55eaed5a7d4bf4f4b280934c6f94e2"
+    },
+    {
+      "path": "conpot/templates/default/http/statuscodes/403.status",
+      "sha256": "e18a3c07f3ebef0915a38a1a08a76f5549e9505d47cbf50684d36654e2fc6dcb"
+    },
+    {
+      "path": "conpot/templates/default/http/statuscodes/404.status",
+      "sha256": "105d1675e54fb16849abffc61637ba68cfc4bc541aba86887abfcedab538df6f"
+    },
+    {
+      "path": "conpot/templates/default/http/statuscodes/501.status",
+      "sha256": "6c65405fc1916c0a4c1d1462d294675fa3336c6398854bd1333d6c1cdba313f8"
+    },
+    {
+      "path": "conpot/templates/default/http/statuscodes/503.status",
+      "sha256": "77de5f500eacec9413bfe7056390d2e7f2f1c40538a29c06f620aeb61c4130e9"
+    },
+    {
+      "path": "conpot/templates/default/ipmi/ipmi.xml",
+      "sha256": "13a3aad11ece0f66506fb4c00784c545e9d83f447cd798daca025cabf0b88e37"
+    },
+    {
+      "path": "conpot/templates/default/modbus/modbus.xml",
+      "sha256": "f5dbe5cae0526dd4ab057dd8a89b5a24b59b026ff944e923aa9360eef8c65500"
+    },
+    {
+      "path": "conpot/templates/default/s7comm/s7comm.xml",
+      "sha256": "f932c987e52cdba8e9b5a9ee7e9e989e2af7678a37ed10df80ed0c83f3fa0dd1"
+    },
+    {
+      "path": "conpot/templates/default/snmp/snmp.xml",
+      "sha256": "91c6c6a6315c0ce220a6a75441dbba00b6e19d3b15a10bdaada7e2e65fecbe18"
+    },
+    {
+      "path": "conpot/templates/default/ssl/ssl.crt",
+      "sha256": "095d4abca64510bfd78e38cae89a16b6dac484e7328842182648bc2523b29064"
+    },
+    {
+      "path": "conpot/templates/default/ssl/ssl.key",
+      "sha256": "5e8440bf2b911c1a69d9d7542ea016f8cb482684bc5dd4819786646ec2bc9a93"
+    },
+    {
+      "path": "conpot/templates/default/template.xml",
+      "sha256": "dd5a726fd3ba136ba34a1913a6d53b018cbe91ad01ff49fca0d14cb0f8ab7df2"
+    },
+    {
+      "path": "conpot/templates/default/tftp/tftp.xml",
+      "sha256": "6e838c2d675fba833a7f9e800971901942a1d4cf871582be15266b90786cd8b8"
+    },
+    {
+      "path": "conpot/templates/guardian_ast/guardian_ast/guardian_ast.xml",
+      "sha256": "619951ab6fe4626d4601eeb071a8ece5eda0023b181d040fb5abfd7649fdea49"
+    },
+    {
+      "path": "conpot/templates/guardian_ast/template.xml",
+      "sha256": "105baa58050995c4ad1d56d178254ef234e57d097e113992526b7a47db911a5f"
+    },
+    {
+      "path": "conpot/templates/ipmi/ipmi/ipmi.xml",
+      "sha256": "aa1f1019d1815d0371c5f8f461d39b658395316b6d7b973a5222fb9b84341091"
+    },
+    {
+      "path": "conpot/templates/ipmi/template.xml",
+      "sha256": "ad752dff31046a7751c8ef95b9707eff30e344b464cd585bbf9c03cd3db60b76"
+    },
+    {
+      "path": "conpot/templates/kamstrup_382/kamstrup_management/kamstrup_management.xml",
+      "sha256": "0223b20de1d96405954032ac4cc11bcf2d88f75fded9907cb7d9aa0d14df563d"
+    },
+    {
+      "path": "conpot/templates/kamstrup_382/kamstrup_meter/kamstrup_meter.xml",
+      "sha256": "c299f3bd336cd86f0c967884ff1326be15b749c5582e77edaade5e8f72de5ab3"
+    },
+    {
+      "path": "conpot/templates/kamstrup_382/ssl/ssl.crt",
+      "sha256": "095d4abca64510bfd78e38cae89a16b6dac484e7328842182648bc2523b29064"
+    },
+    {
+      "path": "conpot/templates/kamstrup_382/ssl/ssl.key",
+      "sha256": "5e8440bf2b911c1a69d9d7542ea016f8cb482684bc5dd4819786646ec2bc9a93"
+    },
+    {
+      "path": "conpot/templates/kamstrup_382/template.xml",
+      "sha256": "329ca5b2f793058bdfe6a0f034a89ea95375fcce7a66594b07438085ee8e94fd"
+    },
+    {
+      "path": "conpot/templates/proxy/proxy/proxy.xml",
+      "sha256": "909833be4e58fe4d4168abc2a8379cc47ec3bfd81f913f9b857155bcdc09483c"
+    },
+    {
+      "path": "conpot/templates/proxy/template.xml",
+      "sha256": "eadd3bf4089ccf8cd7aeb81cae4736a65469ca9a71e949a0cfa7b1f9ae6d7c2b"
+    },
+    {
+      "path": "conpot/templates/snmp/snmp/snmp.xml",
+      "sha256": "153c5b74d8b3c256ec223e8c4dc4c219eead70b0da3b8b40fc3a3ac97208cfc6"
+    },
+    {
+      "path": "conpot/templates/snmp/template.xml",
+      "sha256": "6b03b785e8ea823199635d5205958b6c558cb0123d40315446899f6b95cef90a"
+    },
+    {
+      "path": "conpot/testing.cfg",
+      "sha256": "df48f4054f4fa9dcd7014c8f6a9c61fc231738f7839963c989de39be102460b5"
+    },
+    {
+      "path": "conpot/tests/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/tests/data/VOGON-POEM-MIB.mib",
+      "sha256": "242a7e9b1c2cf41b3dc8e1e14c245cfbf1b3b308b6a485a968f89a8eec05b277"
+    },
+    {
+      "path": "conpot/tests/data/data_temp_fs/.gitignore",
+      "sha256": "e7fd700aaf3b50c90e2ca86b6e84744598940bd9bde4039cfa307b42770e78cc"
+    },
+    {
+      "path": "conpot/tests/data/kamstrup_management_data.py",
+      "sha256": "507ff2e221c2425f32051f12337b1b785f1a701e478f2d5cf95ffac91c377371"
+    },
+    {
+      "path": "conpot/tests/data/test_data_fs/ftp/ftp_testing.txt",
+      "sha256": "0473824e963fd60fd3be811564d87658ef528889c22726e92727b61229820ec6"
+    },
+    {
+      "path": "conpot/tests/data/test_data_fs/tftp/test.txt",
+      "sha256": "563b49c8eb9367b1a9ea97abfa646a7a22eff9ced330cc8d651ca5c1f85b3971"
+    },
+    {
+      "path": "conpot/tests/data/test_data_fs/vfs/vfs.txt",
+      "sha256": "4aef172a271dfd0208828f65efde8b1e243462a5b55161745fe1315cb1e6b239"
+    },
+    {
+      "path": "conpot/tests/helpers/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/tests/helpers/s7comm_client.py",
+      "sha256": "f171805890f70249d6e2096fe606cc5b19d0d57c9182015ad7c8dbd6eba9b081"
+    },
+    {
+      "path": "conpot/tests/helpers/snmp_client.py",
+      "sha256": "b0ca18395a9cb6562da536502dbb94520ce5069f6af29cdae55dc9905a3161c9"
+    },
+    {
+      "path": "conpot/tests/test_attack_session.py",
+      "sha256": "94b38086447bb22a73163705cdcc1b39854819258342fb3d1a06371f1d4bc59c"
+    },
+    {
+      "path": "conpot/tests/test_bacnet_server.py",
+      "sha256": "c1c539688822c8656338e909eaaf2c22c46b318a4d6bd4fb70ca816ed7ee5989"
+    },
+    {
+      "path": "conpot/tests/test_docs.py",
+      "sha256": "d64b540ce50f3e1acd15b8e17430c7212cfce2a447039ec6b4dff32b91f9a06b"
+    },
+    {
+      "path": "conpot/tests/test_enip_server.py",
+      "sha256": "9eb55972865caf0dbbac9cf7970dfa6b740941f7a99e0cfe0a853c1a80360332"
+    },
+    {
+      "path": "conpot/tests/test_ftp.py",
+      "sha256": "87bf71912e30fec12c87b4a25b0aea6ee410248615e623da910106e8262eabe2"
+    },
+    {
+      "path": "conpot/tests/test_greenlet.py",
+      "sha256": "f0b911424519b837ee1aa3dd698c254c8e21996770c10bb98dfd2cbe577ee097"
+    },
+    {
+      "path": "conpot/tests/test_guardian_ast.py",
+      "sha256": "88553d74bc27a1e412dc0e4dcede91e86ef8395e8b51431eb74204219970ff58"
+    },
+    {
+      "path": "conpot/tests/test_hmi_dashboard.py",
+      "sha256": "282e7b60e0d3fe14aa9e053194fe8b7788b48347accbde2b3fea3c3cd21b7ce3"
+    },
+    {
+      "path": "conpot/tests/test_http_server.py",
+      "sha256": "9fe0d189c1f516a62dd52ac6d29f05dc15383d1e8580a3d3586093016e3ffdc4"
+    },
+    {
+      "path": "conpot/tests/test_iec104_server.py",
+      "sha256": "03ea18f74d257c78d67076fc133e10f2500832a310532a34486ce6dfd3bfb08e"
+    },
+    {
+      "path": "conpot/tests/test_ipmi_server.py",
+      "sha256": "c5c4d1d34dbd331535782fd79d4d35bd7202455e3e3211de59a5cb862ccfda9f"
+    },
+    {
+      "path": "conpot/tests/test_kamstrup_decoder.py",
+      "sha256": "95a1d4ade9594831acc83622113c79d361a8ff40a7783c7aa5da01d448095b5b"
+    },
+    {
+      "path": "conpot/tests/test_kamstrup_management.py",
+      "sha256": "2cf17487882f64d054ca267699c0df8f52e9e891579ef956a48c15569c95710a"
+    },
+    {
+      "path": "conpot/tests/test_kamstrup_meter.py",
+      "sha256": "352867db92592cc68da023b2f27df45cd4cbdf73cd4bc967ef30c321603f0f30"
+    },
+    {
+      "path": "conpot/tests/test_logger_hpfriends.py",
+      "sha256": "645ffc6f665e9ed83e0b46a114f66e40566d4eb23765f706c2e881c7dca7bcdc"
+    },
+    {
+      "path": "conpot/tests/test_logger_json.py",
+      "sha256": "a32c95f40be5c5668f755d3056630e9b4440bab3fc0a76349379f1a8529081a3"
+    },
+    {
+      "path": "conpot/tests/test_logger_taxii.py",
+      "sha256": "9b523b5af2b8001d36a28cbbc9528afe6d9b49898394d5adac609aa289f275b0"
+    },
+    {
+      "path": "conpot/tests/test_modbus_server.py",
+      "sha256": "7c35fcc9acaed2b92b41691919b40dabb952160eb7022daf20cc152d9b9a4c20"
+    },
+    {
+      "path": "conpot/tests/test_plant_observability.py",
+      "sha256": "b96f28259956a34889089149f5df8a53670689901fae73cbb020f11c6c240b95"
+    },
+    {
+      "path": "conpot/tests/test_plant_precision.py",
+      "sha256": "8491d1dfad4706da49dd2f30481a432c14bab9a8f0e600128eb14e4afbca3f4c"
+    },
+    {
+      "path": "conpot/tests/test_plant_timing_history.py",
+      "sha256": "bbee1e76d59c33d7afec60f0a788e473423bcce443b2cb34ede376703f7b3fab"
+    },
+    {
+      "path": "conpot/tests/test_protocol_wrapper.py",
+      "sha256": "c10fb27eee7b330e159c186ea683d71291f73632e503b44e7dffc2397e46dfcd"
+    },
+    {
+      "path": "conpot/tests/test_protocols.py",
+      "sha256": "11b9f2142f2955879df0e0431e20cf00a6e59fea6a9c573650ef811e5acba028"
+    },
+    {
+      "path": "conpot/tests/test_proxy.py",
+      "sha256": "de168a1053e3c8d3d736a51581f3f827483fab83bae8db977296501d7a509ac4"
+    },
+    {
+      "path": "conpot/tests/test_s7_server.py",
+      "sha256": "f6f3dc0b041e69cb3af635270ee39ebb4e06ed5715a963d009a51a0642b006a6"
+    },
+    {
+      "path": "conpot/tests/test_snmp_command_responder.py",
+      "sha256": "2ed5b2d42b2f511475341fd90fe1178bb5fe9be7c641dd028fa24d40567252ac"
+    },
+    {
+      "path": "conpot/tests/test_snmp_server.py",
+      "sha256": "e679a7f7705347a2d6015336329d225e6706e9857928f4848844b9cf5fe1a321"
+    },
+    {
+      "path": "conpot/tests/test_tftp.py",
+      "sha256": "ce2037f8fb223f277e148261de36da181199069ec35f42b234b21c37e7a9a606"
+    },
+    {
+      "path": "conpot/tests/test_unified_logger.py",
+      "sha256": "05f23ebdb4d5719dc3267c4e4ae3b660c9c5192e69d4140ac5950f452a48a6fe"
+    },
+    {
+      "path": "conpot/tests/test_utils_ext_ip.py",
+      "sha256": "15db39b3de74a15e272ff8a5b29aad25eeb621d6e0031930e1b2661ee0232ce2"
+    },
+    {
+      "path": "conpot/tests/test_vfs.py",
+      "sha256": "11dda77d482c01f9271daa0e77c44362ad048a085de81b88cddd4d2df50956e5"
+    },
+    {
+      "path": "conpot/utils/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "conpot/utils/ext_ip.py",
+      "sha256": "c6ed0c107f1853da8dd2d208fe6d36f199863a48c19bea537703ac2889c257db"
+    },
+    {
+      "path": "conpot/utils/greenlet.py",
+      "sha256": "cea4b46a5e881af149ccfed9edf3409d914216d4aae64b435a120d5f1d46b350"
+    },
+    {
+      "path": "conpot/utils/networking.py",
+      "sha256": "f592394ebbaf47ef94baf070e2f6fb1f7b597cc49e1bef60e7c979275b80170c"
+    },
+    {
+      "path": "data/benchmark/.gitkeep",
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+    },
+    {
+      "path": "data/original/.gitkeep",
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+    },
+    {
+      "path": "docker-compose.local.yml",
+      "sha256": "b55f7f7304053cd41a4c56b404f5de46fffb55d00a80176f401334270222e6d2"
+    },
+    {
+      "path": "docker-compose.yml",
+      "sha256": "b833d2aa265c12044c35f58fb331c974d66c8c20190d63a3efa6309e8d5e3de4"
+    },
+    {
+      "path": "docs/Makefile",
+      "sha256": "04bc3774bb388f3fcc83efc1721d5f9022fda8b52a040cd227c31d0ee29ad437"
+    },
+    {
+      "path": "docs/source/api/index.rst",
+      "sha256": "cba6179ca4177d4f2a75c0fdfea1d3d391a261f40dc4195fac42ebfd04612628"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.core.loggers.rst",
+      "sha256": "ab3e16c8916dca3f3f45f03cc0037912d95cd78e5bc20915dbba72f14df73a74"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.core.rst",
+      "sha256": "84b07803621846651c623b620620cd66f7abe7dc9614e91a4715d8c341a16871"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.emulators.kamstrup.rst",
+      "sha256": "c0cba4495b0e0c90273046110a159c42bdaeb08539030a1e40e9a9992c1db402"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.emulators.misc.rst",
+      "sha256": "43b613f1093e3d9776233869f64215dc9dd287bc3902f0098ae5ef57b7d1063b"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.emulators.rst",
+      "sha256": "8936a56d4003659c8693e2f55ded9a4ac5bb2e4a50512e06b8384f19dd3810ea"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.emulators.sensors.rst",
+      "sha256": "d32a98c3be5e0173a4cb73e657e4dc829dfb3afc6b683634a687ef67c230d887"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.IEC104.rst",
+      "sha256": "3c018145c498ed35d756459b88b6c54fd48e5c6257b175836e00400445d1c5e5"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.bacnet.rst",
+      "sha256": "8f55862377ab522ed7e767c35cec43bc2257795dc8955c87490622395831b478"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.enip.rst",
+      "sha256": "2d76c82f19f34f0f509947e75774b30209c0c7d0a26d8b9845f21a4e9780ba05"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.ftp.rst",
+      "sha256": "45cb8e83c125fd7f448494c9abf98aab3b72cdee1715db1c0911484caaaefd4b"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.guardian_ast.rst",
+      "sha256": "dc168d2f495bb473c869e9f0e4f3ef32b89e03d5ce6fa6534e0b5f928a8ada67"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.http.rst",
+      "sha256": "010c308e830b6db55552fa07c59111552ceae9719deb64b6d98c9395ecab77af"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.ipmi.rst",
+      "sha256": "ae74feef4b973e1746273442c1c86ebb1deddd1d83094707191a79ca70311668"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.kamstrup_management.rst",
+      "sha256": "05fe543cb4b89ac5fbf42918c7fe837a1887edcac0e3d45945a258de7af335e9"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.kamstrup_meter.rst",
+      "sha256": "d92f14e1f8dc4517f2bcb2a7703fbb2a65cc4e6a3fc9eff8187df28f40b41324"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.modbus.rst",
+      "sha256": "89bb949c1b1fe3298e1ef4c2f637d13f3ca36ec51f62dda9bc12e170b5a6562c"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.proxy.rst",
+      "sha256": "ca80b7477e809865744933fc93a6bfd78c643a067f5f4a99b6d189a3e719211e"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.rst",
+      "sha256": "5107d6a5df7e39f8cf1f5e58fea686f962e024162d9dd2ff311ed208fdc09d58"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.s7comm.rst",
+      "sha256": "ed7013fd2a4eb5634ebc38bb66e6c6474d9072eb8179730f3fcd2c2f19fae3cb"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.snmp.rst",
+      "sha256": "777fd2937211f3112f18a57dae34b81f930b0706dcd122bcdee9654a193bd3ff"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.protocols.tftp.rst",
+      "sha256": "77b14d23fbe708c8edd144c95d80c3a726e79f645040c25f44d5b837f2296d69"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.rst",
+      "sha256": "c9d5cd7dfc05070757781e7e27e65a2ab915f16c0df4a902df98dbb288372860"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.tests.helpers.rst",
+      "sha256": "bbff2f2fd94887a78118aa6da9efbe6bdaccef591d0f501cab2f3355157027ba"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.tests.rst",
+      "sha256": "b9dab610fe2a130f84d03dff3e898c08526c10fc0e64c9adb18f48c0b525b55f"
+    },
+    {
+      "path": "docs/source/api/reference/conpot.utils.rst",
+      "sha256": "c9ae6d1d90efe1e27e05b20b208ac7837ce59672728f41a2d4e1e54a04b92cf2"
+    },
+    {
+      "path": "docs/source/concepts/databus.rst",
+      "sha256": "f424ece505d1910ec77ad57e6751826e6ffbfa51c59e50eef2266cf1c309813b"
+    },
+    {
+      "path": "docs/source/concepts/file_system.rst",
+      "sha256": "751e4541b6fd3fa857552923ed4b52498da64fff3bc0c9bcc1fe0bd7e2f01222"
+    },
+    {
+      "path": "docs/source/concepts/internal_interface.rst",
+      "sha256": "2d612ba87ea6418177298e746f66a2962bb36925fc59193c03f717533270fcef"
+    },
+    {
+      "path": "docs/source/concepts/protocols.rst",
+      "sha256": "2d652554a77591da87ddb9e17e6d9fbd7243b880f23d5a87c5fdbb9918869f6f"
+    },
+    {
+      "path": "docs/source/concepts/proxy_mode.rst",
+      "sha256": "e439c8a4d94f5a375e73ad3ecd67eb2b97222cc3eaebc8d701b0505365086d5b"
+    },
+    {
+      "path": "docs/source/concepts/templates.rst",
+      "sha256": "8312f96cf673426b2f5d37b15390922e691e344831831f387723853adc323721"
+    },
+    {
+      "path": "docs/source/conf.py",
+      "sha256": "50dbb0802c3978abb3d7b4582451d0eefdae8514ac6d4e218d7dc9a250650544"
+    },
+    {
+      "path": "docs/source/development/guidelines.rst",
+      "sha256": "37af6d1f428715c06ba18c996cd1fef552751de86eb7f03569b7cbdd6fec3e04"
+    },
+    {
+      "path": "docs/source/faq.rst",
+      "sha256": "1c44888b08e6efcf591a6d1a17c6525ba02d127e904c03808f04a62eaf2e2663"
+    },
+    {
+      "path": "docs/source/index.rst",
+      "sha256": "16fb806c8dc12984db30d49e82cbab1fa9940bda7ed983ae95773403b3d7d807"
+    },
+    {
+      "path": "docs/source/installation/configuration.rst",
+      "sha256": "4a4c018a095406f079e87815896c29f8d02fade4dd9aac8883a22c6a5dc1cde2"
+    },
+    {
+      "path": "docs/source/installation/install.rst",
+      "sha256": "df0e8b1b5b87515d2d8e3ba398726a84d263ed7287872e850d5c088029bde310"
+    },
+    {
+      "path": "docs/source/installation/quick_install.rst",
+      "sha256": "ba977f21f696f819038fec368d28c7e123a5192a22d7825b6bd72a4577c89d47"
+    },
+    {
+      "path": "docs/source/usage/customization.rst",
+      "sha256": "2c4549054dfbb6c278313c832585b601490b9f65dd6dd6f0137bfafc88a7817c"
+    },
+    {
+      "path": "docs/source/usage/index.rst",
+      "sha256": "195a8ecd7ed1e630dffb69e3b515b312db9e727af05746093d8aec4e465da80e"
+    },
+    {
+      "path": "docs/source/usage/usage.rst",
+      "sha256": "85f7852c8d1bbe08536bd902268e3722d7b6bcc46bcacad8a838a7b2de361af8"
+    },
+    {
+      "path": "elasticsearch/setup_resources.py",
+      "sha256": "f35cf7800bdfad42f13921c09b3c94e147c3c84253d59e2583031860bd9b93a7"
+    },
+    {
+      "path": "elasticsearch/templates/conpot_benchmark_samples_template.json",
+      "sha256": "0fdf54bcbabd4dd9fd71ac2d7dac0fa37ac2cc8d27f4a89b3725278046e90314"
+    },
+    {
+      "path": "elasticsearch/templates/conpot_benchmarks_template.json",
+      "sha256": "c50b596df53d99c76a4dbf4c9ee03f1476caf811b8a176f5912b95cb11984af1"
+    },
+    {
+      "path": "elasticsearch/templates/conpot_events_template.json",
+      "sha256": "858922c4e75d20bedc19468c0fc7b6d0d8b6b20c1ca28a41b8af1ab2ab6420e5"
+    },
+    {
+      "path": "factory_state.json",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "generate_dataset.py",
+      "sha256": "c2ec3ce01473af736f4b8ca688378c0c9d9466b6d16cfbf9ad30f926680b7079"
+    },
+    {
+      "path": "kibana/dashboards/aiconpot_soc.ndjson",
+      "sha256": "77a804fe9d9f2b8ae5833c6675a5b15df64dbd84138e34b5a2a7aa7cccfabc2c"
+    },
+    {
+      "path": "kibana/dashboards/comparative_benchmark.ndjson",
+      "sha256": "90285e4b2b79cd9e99350c05a5e580e7564bf3e3d48eb1677252d4e6976eb83d"
+    },
+    {
+      "path": "kibana/dashboards/original_conpot_soc.ndjson",
+      "sha256": "4703333b86d991a41a81974a11746afdd350101866adac637af633badde73678"
+    },
+    {
+      "path": "kibana/import_dashboards.py",
+      "sha256": "c251f7a3bde78339f1066d2888405a727b6623bda63568245d081808d9fa66b2"
+    },
+    {
+      "path": "kibana/test_aiconpot_soc_bundle.py",
+      "sha256": "e5ffdf0e443141f532538da792ac69e39534c50a547bfa59fcebb5470c240917"
+    },
+    {
+      "path": "local-model/check.py",
+      "sha256": "a70bd228dc7b2eb682027a875f5b706c59638953d1d3d8eb00bc08d61ed0d9ef"
+    },
+    {
+      "path": "local-model/initialize.py",
+      "sha256": "e3ddee62450f60a07b04afdfbbe811cd9cd322718693310ba06a36205c764880"
+    },
+    {
+      "path": "local-model/model.lock.json",
+      "sha256": "6153a779463ba1115d46729a386a0576a8037ebea49ff9e058e10ddcda0f38d0"
+    },
+    {
+      "path": "logstash/config/logstash.yml",
+      "sha256": "596be9be90f33d94ecb377136550766c6176fb2e7bb67ebcdbec66b357e6304d"
+    },
+    {
+      "path": "logstash/config/pipelines.yml",
+      "sha256": "eada17e40db97ed3aeb19c2c6a00298469077fdc8d3385897e15ac40f5ae9761"
+    },
+    {
+      "path": "logstash/pipeline/conpot_benchmark_samples_template.json",
+      "sha256": "0fdf54bcbabd4dd9fd71ac2d7dac0fa37ac2cc8d27f4a89b3725278046e90314"
+    },
+    {
+      "path": "logstash/pipeline/conpot_benchmarks_template.json",
+      "sha256": "c50b596df53d99c76a4dbf4c9ee03f1476caf811b8a176f5912b95cb11984af1"
+    },
+    {
+      "path": "logstash/pipeline/conpot_events_template.json",
+      "sha256": "858922c4e75d20bedc19468c0fc7b6d0d8b6b20c1ca28a41b8af1ab2ab6420e5"
+    },
+    {
+      "path": "logstash/pipeline/logstash.conf",
+      "sha256": "5afc3aef7412eb2fdc9e5577af679395380dd8f91a754f3ce193e757fef01d8e"
+    },
+    {
+      "path": "my_honeypot_dataset.jsonl",
+      "sha256": "918e9436559d6b2ecce42b25d8e07fa97746adce706d4df165c46149a943f14c"
+    },
+    {
+      "path": "original-conpot/conpot.cfg",
+      "sha256": "e522f799e3f92073cd9cc91d107c7414a689decd2585ec1f3d18606b36f63093"
+    },
+    {
+      "path": "original-conpot/requirements.lock",
+      "sha256": "93fb08a518900279a926cd20cdfb517876a82bc9b7672d96f2daab715b4ea817"
+    },
+    {
+      "path": "pyproject.toml",
+      "sha256": "e9bfc0f430e127df84369d54413878f1e90df6a80801f65a9627ee10a0c4db4a"
+    },
+    {
+      "path": "pytest.ini",
+      "sha256": "645d9e4b7ac3d5d93448af70bb93a6277eee7968b8907cc957591814fe080f1f"
+    },
+    {
+      "path": "setup_honeypot.py",
+      "sha256": "56327ca7e07686e5ea0575d88ec8d02dc30f17c0eb4a3c5a9b045b647c9a7b48"
+    },
+    {
+      "path": "start-local.ps1",
+      "sha256": "041d24d2493b032e9f27f1048382ce60654c7be1237c303ef9f24b4014b1ede9"
+    },
+    {
+      "path": "start-local.sh",
+      "sha256": "33d12ffaf124593474ab114bd214bc557b0688967586562a279cc66ad8553c5d"
+    },
+    {
+      "path": "test_adversarial_m2.py",
+      "sha256": "c0f181f1c2854bda0a209a90b59d23f31eaef1dea1cfec79aa67e3ad3d92f38f"
+    },
+    {
+      "path": "test_benchmark_conpot.py",
+      "sha256": "5f9fa700361d9e81adba4f1a74e7453999bf64c8ab3b12fbd4ec7f4d423d34ae"
+    },
+    {
+      "path": "test_e2e_attack_pipeline.py",
+      "sha256": "6c4eb0f83e8c1a2a24ec5bdfc4693d47d03c893384c1d0ec6ba24ac6e4a70c8a"
+    },
+    {
+      "path": "test_elk_ai_delta_normalization.py",
+      "sha256": "0220067e557d1bf4dd2eca9685c35cb04fbe5892ce96ad88ef224c6cb23d63b0"
+    },
+    {
+      "path": "test_elk_integration.py",
+      "sha256": "1580ed7257b48ec042adcefed3d0f88132e2223e4c5d06e3afa6559bdc112b24"
+    },
+    {
+      "path": "test_local_model_startup.py",
+      "sha256": "d0e81cfd2bd705b09d27d22e10cd33a4fa2d5c59cc40e8a3c6ab1d4db533ae5d"
+    },
+    {
+      "path": "test_modbus.py",
+      "sha256": "be9acd2b5aa7a0f9bb51c82b5f6c9ccd5d628a8340b879ca85125c2565ccec20"
+    },
+    {
+      "path": "test_s7.py",
+      "sha256": "e90c424b15ae027a3e9466b76904beeba5d1d27d65aa08353d1235448268863f"
+    },
+    {
+      "path": "tox.ini",
+      "sha256": "a4d31cdc828f90ef143378670f2d4270aafe2389994c85f3424c40683aa8f3c0"
+    },
+    {
+      "path": "train_dataset.jsonl",
+      "sha256": "918e9436559d6b2ecce42b25d8e07fa97746adce706d4df165c46149a943f14c"
+    },
+    {
+      "path": "uv.lock",
+      "sha256": "e6092111d5e15be341a578c963d338c217de706d746e33d846f2bf01e58c3867"
+    },
+    {
+      "path": "verify_docker_package.py",
+      "sha256": "abe0eeeb4bc6d4a9d521c028280790f632e3267192354ea738577f98737027f3"
+    }
+  ],
+  "memory_available_bytes": 994832384,
+  "scope": "Tracked files except concurrently maintained AGENTS.md/.gitignore/private thesis notes; no secret content stored."
+}

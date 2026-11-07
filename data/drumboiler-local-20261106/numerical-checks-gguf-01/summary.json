@@ -1,0 +1,346 @@
+{
+  "state": "completed",
+  "planned_calls": 62,
+  "completed_calls": 46,
+  "stages": {
+    "independent": {
+      "planned": 16,
+      "attempted": 16,
+      "counts": {
+        "json_valid": 16,
+        "numeric_fields_valid": 15,
+        "runtime_contract_valid": 13,
+        "physics_within_screening_limits": 7,
+        "controller_within_screening_limits": 4,
+        "memory_within_screening_limits": 0,
+        "pass": 0
+      },
+      "errors": {
+        "sensor_absolute_error": {
+          "temperature_C": {
+            "n": 15,
+            "mae": 0.30936522522418197,
+            "rmse": 0.58499758826925,
+            "max": 1.8567125059747696
+          },
+          "pressure_bar": {
+            "n": 15,
+            "mae": 0.4439474802162465,
+            "rmse": 0.9087803396504619,
+            "max": 3.118508929475169
+          },
+          "water_volume_m3": {
+            "n": 15,
+            "mae": 0.14673822073567303,
+            "rmse": 0.32886699691709215,
+            "max": 1.1421437387636146
+          },
+          "steam_flow_kg_s": {
+            "n": 15,
+            "mae": 1.7238555099871424,
+            "rmse": 2.749878119103687,
+            "max": 7.413584674547508
+          }
+        },
+        "controller_absolute_error": {
+          "feedwater_kg_s": {
+            "n": 15,
+            "mae": 5.277629656214701,
+            "rmse": 14.76508898937086,
+            "max": 49.70559184953599
+          },
+          "heat_MW": {
+            "n": 15,
+            "mae": 4.677457234046813,
+            "rmse": 9.250724833562034,
+            "max": 27.85356428459329
+          },
+          "steam_valve_fraction": {
+            "n": 15,
+            "mae": 0.00034629900840922693,
+            "rmse": 0.0007013264197898612,
+            "max": 0.0019803931908534134
+          }
+        },
+        "integral_absolute_error": {
+          "feedwater_kg_s": {
+            "n": 15,
+            "mae": 2.4664818344381376,
+            "rmse": 9.407005895919388,
+            "max": 36.431382632285604
+          },
+          "heat_MW": {
+            "n": 15,
+            "mae": 1.5665245807004227,
+            "rmse": 4.016467541377161,
+            "max": 12.510849421319051
+          },
+          "steam_valve_fraction": {
+            "n": 15,
+            "mae": 0.0006728220920801572,
+            "rmse": 0.0022413547783699875,
+            "max": 0.008670218051278988
+          }
+        },
+        "previous_error_absolute_error": {
+          "feedwater_kg_s": {
+            "n": 15,
+            "mae": 0.5523293982661558,
+            "rmse": 1.3637556885539894,
+            "max": 4.278196981562747
+          },
+          "heat_MW": {
+            "n": 15,
+            "mae": 2.5579192947914553,
+            "rmse": 4.70053962006658,
+            "max": 14.097983122759516
+          },
+          "steam_valve_fraction": {
+            "n": 15,
+            "mae": 0.9377394863545417,
+            "rmse": 3.0431577702016304,
+            "max": 11.671770911429658
+          }
+        }
+      },
+      "manual_items_scored": 9,
+      "manual_items_exact": 9,
+      "last_simulated_end_seconds": 0.0,
+      "last_sensor_errors": {
+        "temperature_C": 1.8567125059747696,
+        "pressure_bar": 3.118508929475169,
+        "water_volume_m3": 1.1421437387636146,
+        "steam_flow_kg_s": 4.4377204752083514
+      }
+    },
+    "ordinary_rollout": {
+      "planned": 22,
+      "attempted": 8,
+      "counts": {
+        "json_valid": 8,
+        "numeric_fields_valid": 7,
+        "runtime_contract_valid": 7,
+        "physics_within_screening_limits": 0,
+        "controller_within_screening_limits": 0,
+        "memory_within_screening_limits": 0,
+        "pass": 0
+      },
+      "errors": {
+        "sensor_absolute_error": {
+          "temperature_C": {
+            "n": 7,
+            "mae": 1.8500585146862087,
+            "rmse": 2.036322913666255,
+            "max": 2.947740795181687
+          },
+          "pressure_bar": {
+            "n": 7,
+            "mae": 2.3992165833053565,
+            "rmse": 2.64178467922628,
+            "max": 3.831672755941028
+          },
+          "water_volume_m3": {
+            "n": 7,
+            "mae": 0.07472466262732626,
+            "rmse": 0.08461622732409509,
+            "max": 0.1258151475480389
+          },
+          "steam_flow_kg_s": {
+            "n": 7,
+            "mae": 2.9467727833260704,
+            "rmse": 3.1385250735561567,
+            "max": 4.1281493063656
+          }
+        },
+        "controller_absolute_error": {
+          "feedwater_kg_s": {
+            "n": 7,
+            "mae": 0.31963662393129816,
+            "rmse": 0.3555082161617377,
+            "max": 0.48891200473337904
+          },
+          "heat_MW": {
+            "n": 7,
+            "mae": 12.626437617789293,
+            "rmse": 12.639818795431975,
+            "max": 13.58979109737487
+          },
+          "steam_valve_fraction": {
+            "n": 7,
+            "mae": 0.0006276144867366178,
+            "rmse": 0.0006547206427189687,
+            "max": 0.0009076474520322009
+          }
+        },
+        "integral_absolute_error": {
+          "feedwater_kg_s": {
+            "n": 7,
+            "mae": 0.004496373425074093,
+            "rmse": 0.007911316489258684,
+            "max": 0.02025000000000432
+          },
+          "heat_MW": {
+            "n": 7,
+            "mae": 0.007250958491632835,
+            "rmse": 0.00842937187434012,
+            "max": 0.015224999999986721
+          },
+          "steam_valve_fraction": {
+            "n": 7,
+            "mae": 9.722014240313001e-05,
+            "rmse": 0.00012388465670676007,
+            "max": 0.0002558999999999756
+          }
+        },
+        "previous_error_absolute_error": {
+          "feedwater_kg_s": {
+            "n": 7,
+            "mae": 0.026150631927315326,
+            "rmse": 0.028937103075677924,
+            "max": 0.03849120047334191
+          },
+          "heat_MW": {
+            "n": 7,
+            "mae": 6.671272622256997,
+            "rmse": 6.67222205581856,
+            "max": 6.869401962618596
+          },
+          "steam_valve_fraction": {
+            "n": 7,
+            "mae": 0.1803495628889579,
+            "rmse": 0.20160122978402298,
+            "max": 0.31383163468811937
+          }
+        }
+      },
+      "manual_items_scored": 0,
+      "manual_items_exact": 0,
+      "last_simulated_end_seconds": 105.0,
+      "last_sensor_errors": null
+    },
+    "spoof_recovery_rollout": {
+      "planned": 24,
+      "attempted": 22,
+      "counts": {
+        "json_valid": 22,
+        "numeric_fields_valid": 21,
+        "runtime_contract_valid": 21,
+        "physics_within_screening_limits": 13,
+        "controller_within_screening_limits": 7,
+        "memory_within_screening_limits": 0,
+        "pass": 0
+      },
+      "errors": {
+        "sensor_absolute_error": {
+          "temperature_C": {
+            "n": 21,
+            "mae": 0.2119436813337643,
+            "rmse": 0.2976043361153289,
+            "max": 0.6641410604542557
+          },
+          "pressure_bar": {
+            "n": 21,
+            "mae": 0.25650210969576615,
+            "rmse": 0.36501504188450284,
+            "max": 0.819161218434445
+          },
+          "water_volume_m3": {
+            "n": 21,
+            "mae": 0.040386023435463665,
+            "rmse": 0.04884296237314669,
+            "max": 0.12529619084826038
+          },
+          "steam_flow_kg_s": {
+            "n": 21,
+            "mae": 0.19327139208723615,
+            "rmse": 0.242807914136057,
+            "max": 0.49456845428278484
+          }
+        },
+        "controller_absolute_error": {
+          "feedwater_kg_s": {
+            "n": 21,
+            "mae": 0.40444171098247866,
+            "rmse": 0.5313051597938209,
+            "max": 0.8360665376034433
+          },
+          "heat_MW": {
+            "n": 21,
+            "mae": 0.2711424746783212,
+            "rmse": 0.363878024212534,
+            "max": 0.6446873984276067
+          },
+          "steam_valve_fraction": {
+            "n": 21,
+            "mae": 0.0004482790640722196,
+            "rmse": 0.0006107861179820346,
+            "max": 0.0010596943593975672
+          }
+        },
+        "integral_absolute_error": {
+          "feedwater_kg_s": {
+            "n": 21,
+            "mae": 2.818264893589446,
+            "rmse": 7.34516566556991,
+            "max": 19.4311213708866
+          },
+          "heat_MW": {
+            "n": 21,
+            "mae": 6.967070049214848,
+            "rmse": 13.26320222753189,
+            "max": 31.961539332030043
+          },
+          "steam_valve_fraction": {
+            "n": 21,
+            "mae": 0.0005629385619365022,
+            "rmse": 0.0009249108277833758,
+            "max": 0.0019938209628740378
+          }
+        },
+        "previous_error_absolute_error": {
+          "feedwater_kg_s": {
+            "n": 21,
+            "mae": 0.12834347446617583,
+            "rmse": 0.31762505491642645,
+            "max": 0.839699336645154
+          },
+          "heat_MW": {
+            "n": 21,
+            "mae": 2.2909188632360014,
+            "rmse": 5.966317769319265,
+            "max": 15.784327284213818
+          },
+          "steam_valve_fraction": {
+            "n": 21,
+            "mae": 0.2038514030879921,
+            "rmse": 0.308801214974409,
+            "max": 0.9291683653118858
+          }
+        }
+      },
+      "manual_items_scored": 21,
+      "manual_items_exact": 21,
+      "last_simulated_end_seconds": 585.0,
+      "last_sensor_errors": null
+    }
+  },
+  "sequence_stops": {
+    "ordinary_rollout": {
+      "reason": "Generated output violates contract; sequence not reset",
+      "at": "episode-116:7",
+      "attempted": 8,
+      "planned": 22
+    },
+    "spoof_recovery_rollout": {
+      "reason": "Generated output violates contract; sequence not reset",
+      "at": "episode-116:43",
+      "attempted": 22,
+      "planned": 24
+    }
+  },
+  "heldout_accessed": false,
+  "production_qualified": false,
+  "latency_is_acceptance_gate": false,
+  "scope": "16 independent cases and two generated-history 300-second trajectories, subject to contract gates",
+  "limitations": "Validation cases previously examined during dataset/GPT work; one original setup case observed before freezing this plan. Synthetic teacher and same event-order family. No live protocol tests. Closed-loop physical errors combine controller and dynamics drift."
+}

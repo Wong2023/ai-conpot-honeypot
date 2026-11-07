@@ -1,0 +1,113 @@
+{
+  "scope": "Serialization only; no model execution, trained accuracy, causal sufficiency or approved runtime contract.",
+  "tokenizer_sha256": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b",
+  "format": "Declared Llama chat wrapper; production template not reverified.",
+  "history_rows": 31,
+  "future_rows": 10,
+  "anchor_stride_rows": 100,
+  "decimal_places": 4,
+  "context_budget": 4096,
+  "output_reserve": 1536,
+  "safety_margin": 128,
+  "semantics": "Known recorded future inputs included explicitly; does not claim constant-command targets or future sensors available at runtime.",
+  "causal_limit": "Recorded future controls can depend on future feedback. This screen does not establish exogeneity or runtime availability of those schedules. Horizons differ across datasets and are not comparable accuracy tests.",
+  "results": {
+    "cstr": {
+      "file_sha256": "61e88531b5a5dc9fcfe75e956239f4ec47a6b9c00ddaba4b570c50f415939847",
+      "source_rows": 7500,
+      "sample_windows": 75,
+      "schema": {
+        "inputs": [
+          "coolant_l_min"
+        ],
+        "outputs": [
+          "concentration_mol_l",
+          "temperature_K"
+        ],
+        "dt_seconds": 6
+      },
+      "history_seconds": 180,
+      "future_seconds": 60,
+      "input_token_min_max": [
+        676,
+        706
+      ],
+      "output_token_min_max": [
+        116,
+        126
+      ],
+      "total_token_min_max": [
+        799,
+        830
+      ],
+      "actual_fits_with_margin": 75,
+      "reserved_output_fits_with_margin": 75
+    },
+    "steamgen": {
+      "file_sha256": "02a467c2bc275eab39455a90ff410fabe7d06980e5852e1c6ebb69874272e731",
+      "source_rows": 9600,
+      "sample_windows": 96,
+      "schema": {
+        "inputs": [
+          "fuel_scaled",
+          "air_scaled",
+          "level_reference_inches",
+          "load_disturbance"
+        ],
+        "outputs": [
+          "pressure_PSI",
+          "oxygen_pct",
+          "drum_level",
+          "steam_kg_s"
+        ],
+        "dt_seconds": 3
+      },
+      "history_seconds": 90,
+      "future_seconds": 30,
+      "input_token_min_max": [
+        1609,
+        1633
+      ],
+      "output_token_min_max": [
+        216,
+        225
+      ],
+      "total_token_min_max": [
+        1830,
+        1858
+      ],
+      "actual_fits_with_margin": 96,
+      "reserved_output_fits_with_margin": 96
+    },
+    "exchanger": {
+      "file_sha256": "9ceb12c4d6a18cae00ec2d0aed730de2bf86f9d1b9f4cc2187ca03bf9ffb1117",
+      "source_rows": 4000,
+      "sample_windows": 40,
+      "schema": {
+        "inputs": [
+          "liquid_flow"
+        ],
+        "outputs": [
+          "outlet_temperature"
+        ],
+        "dt_seconds": 1
+      },
+      "history_seconds": 30,
+      "future_seconds": 10,
+      "input_token_min_max": [
+        503,
+        540
+      ],
+      "output_token_min_max": [
+        69,
+        76
+      ],
+      "total_token_min_max": [
+        579,
+        616
+      ],
+      "actual_fits_with_margin": 40,
+      "reserved_output_fits_with_margin": 40
+    }
+  }
+}

@@ -1,0 +1,5 @@
+WITHDRAWN: 2026-11-04
+This initial dataset has inconsistent controller memory between consecutive rows.
+Use the corrected drumboiler-dataset-20261104-v2 package after its verification completes.
+Do not combine v1 and v2 rows. Restart from the original pretrained base if v1 training has begun.
+The original ZIPs are preserved as evidence, not endorsed for training.

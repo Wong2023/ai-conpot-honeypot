@@ -1,0 +1,17 @@
+{
+  "status": "evaluation_complete",
+  "development_calls": 108,
+  "selected_prompt": {
+    "path": "qualification/prompt-v2-examples.txt",
+    "sha256": "7fe4f242fe746e8c04541d9b010aad44945b64fb565652a75d9fcde314fd75b8"
+  },
+  "selection_rule": "Usable count DESC; supported development cases DESC; request-to-validation nearest-rank p95 ASC; total sequential time ASC; original/revised/examples order ASC.",
+  "comparison_integrity_issues": [],
+  "freeze_created_at": "2026-10-24T15:14:57.673697+00:00",
+  "frozen_file_count": 26,
+  "qualification_passed": false,
+  "migration_status": "paused",
+  "note": "Selected prompt completed all90calls;39usable,89structural,16/30supported. Strict audit complete with no integrity issues. Migration remains paused.",
+  "evaluation_summary": "qualification/results/prompt-study-02-summary.json",
+  "evaluation_audit": "qualification/results/prompt-study-02-audit.json"
+}

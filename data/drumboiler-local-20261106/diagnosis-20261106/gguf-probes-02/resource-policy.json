@@ -1,0 +1,8 @@
+{
+  "reason": "Available RAM below earlier 3.5 GiB startup allowance; prior diagnostic attempt made zero predictions",
+  "cap_bytes": 2684354560,
+  "changed_math": false,
+  "changed_weights": false,
+  "changed_prompts": false,
+  "other_applications_changed": false
+}

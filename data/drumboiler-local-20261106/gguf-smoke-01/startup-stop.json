@@ -1,0 +1,16 @@
+{
+  "reason": "Local loopback/memory inspection denied in initial restricted launch; zero predictions made",
+  "targets": [
+    {
+      "pid": 34412,
+      "creation_time": 1793977905.4282875,
+      "name": "llama-server.exe"
+    },
+    {
+      "pid": 23100,
+      "creation_time": 1793977904.637396,
+      "name": "python.exe"
+    }
+  ],
+  "other_processes_changed": false
+}

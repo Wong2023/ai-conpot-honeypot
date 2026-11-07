@@ -1,0 +1,1099 @@
+{
+  "runs": {
+    "center": {
+      "status": "CSV_CHECKS_PASS",
+      "errors": [],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 7,
+        "off_integer_raw_rows": 2,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.0469999999913853,
+      "raw_rows": 18010
+    },
+    "center_refined": {
+      "status": "CSV_CHECKS_PASS",
+      "errors": [],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 7,
+        "off_integer_raw_rows": 2,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.3440000000118744,
+      "raw_rows": 18010
+    },
+    "fuel_down": {
+      "status": "FAIL",
+      "errors": [
+        "Applied q_F disagrees with prescribed wrapper schedule"
+      ],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 9,
+        "off_integer_raw_rows": 4,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.375,
+      "raw_rows": 18014
+    },
+    "fuel_down_refined": {
+      "status": "CSV_CHECKS_PASS",
+      "errors": [],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 11,
+        "off_integer_raw_rows": 2,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.5,
+      "raw_rows": 18014
+    },
+    "fuel_up": {
+      "status": "FAIL",
+      "errors": [
+        "Applied q_F disagrees with prescribed wrapper schedule"
+      ],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 9,
+        "off_integer_raw_rows": 4,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.9689999999827705,
+      "raw_rows": 18014
+    },
+    "fuel_up_refined": {
+      "status": "CSV_CHECKS_PASS",
+      "errors": [],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 11,
+        "off_integer_raw_rows": 2,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.4689999999827705,
+      "raw_rows": 18014
+    },
+    "joint_high": {
+      "status": "FAIL",
+      "errors": [
+        "Applied q_F disagrees with prescribed wrapper schedule",
+        "Applied Y_Valve disagrees with prescribed wrapper schedule"
+      ],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 9,
+        "off_integer_raw_rows": 4,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.3280000000086147,
+      "raw_rows": 18014
+    },
+    "joint_high_refined": {
+      "status": "CSV_CHECKS_PASS",
+      "errors": [],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 11,
+        "off_integer_raw_rows": 2,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.452999999979511,
+      "raw_rows": 18014
+    },
+    "joint_low": {
+      "status": "FAIL",
+      "errors": [
+        "Applied q_F disagrees with prescribed wrapper schedule",
+        "Applied Y_Valve disagrees with prescribed wrapper schedule"
+      ],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 9,
+        "off_integer_raw_rows": 4,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.7810000000172295,
+      "raw_rows": 18014
+    },
+    "joint_low_refined": {
+      "status": "CSV_CHECKS_PASS",
+      "errors": [],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 11,
+        "off_integer_raw_rows": 2,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.4690000000118744,
+      "raw_rows": 18014
+    },
+    "stock": {
+      "status": "CSV_CHECKS_PASS",
+      "errors": [],
+      "grid": {
+        "grid_samples": 5401,
+        "duplicate_integer_rows_resolved_last": 5,
+        "off_integer_raw_rows": 2,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 1.047000000020489,
+      "raw_rows": 5408
+    },
+    "stock_repeat": {
+      "status": "CSV_CHECKS_PASS",
+      "errors": [],
+      "grid": {
+        "grid_samples": 5401,
+        "duplicate_integer_rows_resolved_last": 5,
+        "off_integer_raw_rows": 2,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 0.75,
+      "raw_rows": 5408
+    },
+    "valve_down": {
+      "status": "FAIL",
+      "errors": [
+        "Applied Y_Valve disagrees with prescribed wrapper schedule"
+      ],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 9,
+        "off_integer_raw_rows": 4,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.797000000020489,
+      "raw_rows": 18014
+    },
+    "valve_down_refined": {
+      "status": "CSV_CHECKS_PASS",
+      "errors": [],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 11,
+        "off_integer_raw_rows": 2,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.7190000000118744,
+      "raw_rows": 18014
+    },
+    "valve_up": {
+      "status": "FAIL",
+      "errors": [
+        "Applied Y_Valve disagrees with prescribed wrapper schedule"
+      ],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 9,
+        "off_integer_raw_rows": 4,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.4689999999827705,
+      "raw_rows": 18014
+    },
+    "valve_up_refined": {
+      "status": "CSV_CHECKS_PASS",
+      "errors": [],
+      "grid": {
+        "grid_samples": 18001,
+        "duplicate_integer_rows_resolved_last": 11,
+        "off_integer_raw_rows": 2,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 2.4219999999913853,
+      "raw_rows": 18014
+    },
+    "wrapper_stock": {
+      "status": "CSV_CHECKS_PASS",
+      "errors": [],
+      "grid": {
+        "grid_samples": 5401,
+        "duplicate_integer_rows_resolved_last": 5,
+        "off_integer_raw_rows": 2,
+        "rule": "last source row within tolerance of integer second; no interpolation"
+      },
+      "wall_seconds": 0.8280000000086147,
+      "raw_rows": 5408
+    }
+  },
+  "comparisons": {
+    "stock__stock_repeat": {
+      "kind": "integer_grid_comparison",
+      "csvs": [
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\stock\\result.csv",
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\stock_repeat\\result.csv"
+      ],
+      "sha256": [
+        "7b3b4c7872349447e85703bb63d2772530f681930b039810d320805caff0e628",
+        "7b3b4c7872349447e85703bb63d2772530f681930b039810d320805caff0e628"
+      ],
+      "errors": [],
+      "metrics": {
+        "q_F": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": null,
+          "pass": null
+        },
+        "Y_Valve": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": null,
+          "pass": null
+        },
+        "T_S": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "p_S": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "qm_S": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": 0.05,
+          "pass": true
+        },
+        "V_l": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": 0.002,
+          "pass": true
+        },
+        "controller.x": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": null,
+          "pass": null
+        },
+        "controller.y": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": null,
+          "pass": null
+        },
+        "limiter.y": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": null,
+          "pass": null
+        }
+      },
+      "thresholds": {
+        "T_S": 0.02,
+        "p_S": 0.02,
+        "qm_S": 0.05,
+        "V_l": 0.002
+      },
+      "interval_seconds": [
+        0,
+        5400
+      ],
+      "grids": [
+        {
+          "grid_samples": 5401,
+          "duplicate_integer_rows_resolved_last": 5,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        },
+        {
+          "grid_samples": 5401,
+          "duplicate_integer_rows_resolved_last": 5,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        }
+      ],
+      "diagnostic_note": "PI state/output differences are reported without an invented pass threshold.",
+      "status": "COMPARISON_PASS",
+      "qualification_limit": "Comparison alone does not establish physical validity or an untouched learned-model test."
+    },
+    "stock__wrapper_stock": {
+      "kind": "integer_grid_comparison",
+      "csvs": [
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\stock\\result.csv",
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\wrapper_stock\\result.csv"
+      ],
+      "sha256": [
+        "7b3b4c7872349447e85703bb63d2772530f681930b039810d320805caff0e628",
+        "affb11f9bca6640499f7ee91385b0a8523054806426475568b3e53d3971e1f17"
+      ],
+      "errors": [],
+      "metrics": {
+        "q_F": {
+          "max_absolute_error": 9.99108351606992e-10,
+          "rms_error": 1.3594883823789895e-11,
+          "threshold": null,
+          "pass": null
+        },
+        "Y_Valve": {
+          "max_absolute_error": 1.1102230246251565e-16,
+          "rms_error": 3.021364602547679e-18,
+          "threshold": null,
+          "pass": null
+        },
+        "T_S": {
+          "max_absolute_error": 1.2080079159204615e-09,
+          "rms_error": 1.9621332490964854e-11,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "p_S": {
+          "max_absolute_error": 9.648601917433552e-10,
+          "rms_error": 1.3776367361758382e-11,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "qm_S": {
+          "max_absolute_error": 1.92969196177728e-09,
+          "rms_error": 2.7552339567163564e-11,
+          "threshold": 0.05,
+          "pass": true
+        },
+        "V_l": {
+          "max_absolute_error": 1.2541079286165768e-10,
+          "rms_error": 1.7069030245810232e-12,
+          "threshold": 0.002,
+          "pass": true
+        },
+        "controller.x": {
+          "max_absolute_error": 1.9236168213865312e-10,
+          "rms_error": 2.8103922196499175e-12,
+          "threshold": null,
+          "pass": null
+        },
+        "controller.y": {
+          "max_absolute_error": 1.933415205712663e-09,
+          "rms_error": 2.7185371213110227e-11,
+          "threshold": null,
+          "pass": null
+        },
+        "limiter.y": {
+          "max_absolute_error": 1.933415205712663e-09,
+          "rms_error": 2.6311649952303777e-11,
+          "threshold": null,
+          "pass": null
+        }
+      },
+      "thresholds": {
+        "T_S": 0.02,
+        "p_S": 0.02,
+        "qm_S": 0.05,
+        "V_l": 0.002
+      },
+      "interval_seconds": [
+        0,
+        5400
+      ],
+      "grids": [
+        {
+          "grid_samples": 5401,
+          "duplicate_integer_rows_resolved_last": 5,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        },
+        {
+          "grid_samples": 5401,
+          "duplicate_integer_rows_resolved_last": 5,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        }
+      ],
+      "diagnostic_note": "PI state/output differences are reported without an invented pass threshold.",
+      "status": "COMPARISON_PASS",
+      "qualification_limit": "Comparison alone does not establish physical validity or an untouched learned-model test."
+    },
+    "center__center_refined": {
+      "kind": "integer_grid_comparison",
+      "csvs": [
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\center\\result.csv",
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\center_refined\\result.csv"
+      ],
+      "sha256": [
+        "afbff74b0ef94da7356889e723dd2ec75f1e2031e63e70b102e4a459db300bd6",
+        "a291fbe518860997ac5c2c3d1eea82d4aee0f46555f4fda6172349c2b18079be"
+      ],
+      "errors": [],
+      "metrics": {
+        "q_F": {
+          "max_absolute_error": 1.7993073697653017e-09,
+          "rms_error": 1.3410872784968325e-11,
+          "threshold": null,
+          "pass": null
+        },
+        "Y_Valve": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": null,
+          "pass": null
+        },
+        "T_S": {
+          "max_absolute_error": 2.1854860165149148e-05,
+          "rms_error": 2.451884894401016e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "p_S": {
+          "max_absolute_error": 2.705367755595489e-05,
+          "rms_error": 2.5010828307817757e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "qm_S": {
+          "max_absolute_error": 4.869661961492966e-05,
+          "rms_error": 4.623027024645113e-06,
+          "threshold": 0.05,
+          "pass": true
+        },
+        "V_l": {
+          "max_absolute_error": 1.1952622344324482e-05,
+          "rms_error": 1.2131124316929193e-06,
+          "threshold": 0.002,
+          "pass": true
+        },
+        "controller.x": {
+          "max_absolute_error": 1.2321654311087116e-05,
+          "rms_error": 1.5711797934173877e-06,
+          "threshold": null,
+          "pass": null
+        },
+        "controller.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.88899869334356e-05,
+          "threshold": null,
+          "pass": null
+        },
+        "limiter.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.3471354123542503e-05,
+          "threshold": null,
+          "pass": null
+        }
+      },
+      "thresholds": {
+        "T_S": 0.02,
+        "p_S": 0.02,
+        "qm_S": 0.05,
+        "V_l": 0.002
+      },
+      "interval_seconds": [
+        0,
+        18000
+      ],
+      "grids": [
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 7,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        },
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 7,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        }
+      ],
+      "diagnostic_note": "PI state/output differences are reported without an invented pass threshold.",
+      "status": "COMPARISON_PASS",
+      "qualification_limit": "Comparison alone does not establish physical validity or an untouched learned-model test."
+    },
+    "fuel_up__fuel_up_refined": {
+      "kind": "integer_grid_comparison",
+      "csvs": [
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\fuel_up\\result.csv",
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\fuel_up_refined\\result.csv"
+      ],
+      "sha256": [
+        "91de3900e372578b016c82b520817e34e1b6793c60b90848944ef5400f059df0",
+        "6f3be830a9428a57b664f207bcc5d4d8bb88ef054eff00a18fd082f9535e6e3c"
+      ],
+      "errors": [
+        "q_F differs; comparison is not matched-input numerical convergence"
+      ],
+      "metrics": {
+        "q_F": {
+          "max_absolute_error": 40.0,
+          "rms_error": 0.2981341156117782,
+          "threshold": null,
+          "pass": null
+        },
+        "Y_Valve": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": null,
+          "pass": null
+        },
+        "T_S": {
+          "max_absolute_error": 2.1854860165149148e-05,
+          "rms_error": 2.461395453785096e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "p_S": {
+          "max_absolute_error": 2.705367755595489e-05,
+          "rms_error": 2.5169525861212193e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "qm_S": {
+          "max_absolute_error": 4.869661961492966e-05,
+          "rms_error": 4.650848981899401e-06,
+          "threshold": 0.05,
+          "pass": true
+        },
+        "V_l": {
+          "max_absolute_error": 1.1952622344324482e-05,
+          "rms_error": 1.2194504591109066e-06,
+          "threshold": 0.002,
+          "pass": true
+        },
+        "controller.x": {
+          "max_absolute_error": 1.2321654311087116e-05,
+          "rms_error": 1.5741463469883694e-06,
+          "threshold": null,
+          "pass": null
+        },
+        "controller.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.892620445995732e-05,
+          "threshold": null,
+          "pass": null
+        },
+        "limiter.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.3522092694425161e-05,
+          "threshold": null,
+          "pass": null
+        }
+      },
+      "thresholds": {
+        "T_S": 0.02,
+        "p_S": 0.02,
+        "qm_S": 0.05,
+        "V_l": 0.002
+      },
+      "interval_seconds": [
+        0,
+        18000
+      ],
+      "grids": [
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 9,
+          "off_integer_raw_rows": 4,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        },
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 11,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        }
+      ],
+      "diagnostic_note": "PI state/output differences are reported without an invented pass threshold.",
+      "status": "FAIL",
+      "qualification_limit": "Comparison alone does not establish physical validity or an untouched learned-model test."
+    },
+    "fuel_down__fuel_down_refined": {
+      "kind": "integer_grid_comparison",
+      "csvs": [
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\fuel_down\\result.csv",
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\fuel_down_refined\\result.csv"
+      ],
+      "sha256": [
+        "8063ee31decbefbdad71fc1753b786b3002ed56aacc4d4f709bcf3aaebee7e72",
+        "0abea4b2772010b593b4e28e1be5930e1a0cc7a8a0d83be1089b5a9101589b97"
+      ],
+      "errors": [
+        "q_F differs; comparison is not matched-input numerical convergence"
+      ],
+      "metrics": {
+        "q_F": {
+          "max_absolute_error": 40.0,
+          "rms_error": 0.2981341156117782,
+          "threshold": null,
+          "pass": null
+        },
+        "Y_Valve": {
+          "max_absolute_error": 0.0,
+          "rms_error": 0.0,
+          "threshold": null,
+          "pass": null
+        },
+        "T_S": {
+          "max_absolute_error": 2.1854860165149148e-05,
+          "rms_error": 2.4584150638202885e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "p_S": {
+          "max_absolute_error": 2.705367755595489e-05,
+          "rms_error": 2.5101953215003534e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "qm_S": {
+          "max_absolute_error": 4.869661961492966e-05,
+          "rms_error": 4.639001422888178e-06,
+          "threshold": 0.05,
+          "pass": true
+        },
+        "V_l": {
+          "max_absolute_error": 1.1952622344324482e-05,
+          "rms_error": 1.2174885328730446e-06,
+          "threshold": 0.002,
+          "pass": true
+        },
+        "controller.x": {
+          "max_absolute_error": 1.2321654311087116e-05,
+          "rms_error": 1.5734512363647495e-06,
+          "threshold": null,
+          "pass": null
+        },
+        "controller.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.8913950988372584e-05,
+          "threshold": null,
+          "pass": null
+        },
+        "limiter.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.350493678500859e-05,
+          "threshold": null,
+          "pass": null
+        }
+      },
+      "thresholds": {
+        "T_S": 0.02,
+        "p_S": 0.02,
+        "qm_S": 0.05,
+        "V_l": 0.002
+      },
+      "interval_seconds": [
+        0,
+        18000
+      ],
+      "grids": [
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 9,
+          "off_integer_raw_rows": 4,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        },
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 11,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        }
+      ],
+      "diagnostic_note": "PI state/output differences are reported without an invented pass threshold.",
+      "status": "FAIL",
+      "qualification_limit": "Comparison alone does not establish physical validity or an untouched learned-model test."
+    },
+    "valve_up__valve_up_refined": {
+      "kind": "integer_grid_comparison",
+      "csvs": [
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\valve_up\\result.csv",
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\valve_up_refined\\result.csv"
+      ],
+      "sha256": [
+        "cc5ae920857258efd04cd09cab53df14d14053ab88703c0a12c8db9370ecd212",
+        "fc726def53a56d408a0ecffa77d479f22d8b8fadc776705d2bd608c3d14fe7c6"
+      ],
+      "errors": [
+        "Y_Valve differs; comparison is not matched-input numerical convergence",
+        "qm_S exceeds frozen convergence threshold"
+      ],
+      "metrics": {
+        "q_F": {
+          "max_absolute_error": 1.7993073697653017e-09,
+          "rms_error": 1.3410872784968325e-11,
+          "threshold": null,
+          "pass": null
+        },
+        "Y_Valve": {
+          "max_absolute_error": 0.09999999999999998,
+          "rms_error": 0.0007453352890294453,
+          "threshold": null,
+          "pass": null
+        },
+        "T_S": {
+          "max_absolute_error": 2.1854860165149148e-05,
+          "rms_error": 2.4892956107107534e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "p_S": {
+          "max_absolute_error": 2.705367755595489e-05,
+          "rms_error": 2.5539927935716727e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "qm_S": {
+          "max_absolute_error": 15.941161954495385,
+          "rms_error": 0.11881510562230811,
+          "threshold": 0.05,
+          "pass": false
+        },
+        "V_l": {
+          "max_absolute_error": 1.1952622344324482e-05,
+          "rms_error": 1.2724971390709462e-06,
+          "threshold": 0.002,
+          "pass": true
+        },
+        "controller.x": {
+          "max_absolute_error": 1.2321654311087116e-05,
+          "rms_error": 1.594289042974702e-06,
+          "threshold": null,
+          "pass": null
+        },
+        "controller.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.9034812628103864e-05,
+          "threshold": null,
+          "pass": null
+        },
+        "limiter.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.3673692528484771e-05,
+          "threshold": null,
+          "pass": null
+        }
+      },
+      "thresholds": {
+        "T_S": 0.02,
+        "p_S": 0.02,
+        "qm_S": 0.05,
+        "V_l": 0.002
+      },
+      "interval_seconds": [
+        0,
+        18000
+      ],
+      "grids": [
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 9,
+          "off_integer_raw_rows": 4,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        },
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 11,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        }
+      ],
+      "diagnostic_note": "PI state/output differences are reported without an invented pass threshold.",
+      "status": "FAIL",
+      "qualification_limit": "Comparison alone does not establish physical validity or an untouched learned-model test."
+    },
+    "valve_down__valve_down_refined": {
+      "kind": "integer_grid_comparison",
+      "csvs": [
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\valve_down\\result.csv",
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\valve_down_refined\\result.csv"
+      ],
+      "sha256": [
+        "93ebc930a5aadaa6362e76d756e68c6564ff5f7c2110a114ec03063842b1a7ef",
+        "7efe84756ca41968fe5e6902a6f1571b73bb1b38dd995d14efdaa5f8abbee260"
+      ],
+      "errors": [
+        "Y_Valve differs; comparison is not matched-input numerical convergence",
+        "qm_S exceeds frozen convergence threshold"
+      ],
+      "metrics": {
+        "q_F": {
+          "max_absolute_error": 1.7993073697653017e-09,
+          "rms_error": 1.3410872784968325e-11,
+          "threshold": null,
+          "pass": null
+        },
+        "Y_Valve": {
+          "max_absolute_error": 0.09999999999999998,
+          "rms_error": 0.0007453352890294453,
+          "threshold": null,
+          "pass": null
+        },
+        "T_S": {
+          "max_absolute_error": 2.1854860165149148e-05,
+          "rms_error": 2.4825811664322335e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "p_S": {
+          "max_absolute_error": 2.705367755595489e-05,
+          "rms_error": 2.5534726915159938e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "qm_S": {
+          "max_absolute_error": 20.249673260764382,
+          "rms_error": 0.15092796079915516,
+          "threshold": 0.05,
+          "pass": false
+        },
+        "V_l": {
+          "max_absolute_error": 1.1952622344324482e-05,
+          "rms_error": 1.2517765830810582e-06,
+          "threshold": 0.002,
+          "pass": true
+        },
+        "controller.x": {
+          "max_absolute_error": 1.2321654311087116e-05,
+          "rms_error": 1.5839417107406095e-06,
+          "threshold": null,
+          "pass": null
+        },
+        "controller.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.9008070898873677e-05,
+          "threshold": null,
+          "pass": null
+        },
+        "limiter.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.363644142997455e-05,
+          "threshold": null,
+          "pass": null
+        }
+      },
+      "thresholds": {
+        "T_S": 0.02,
+        "p_S": 0.02,
+        "qm_S": 0.05,
+        "V_l": 0.002
+      },
+      "interval_seconds": [
+        0,
+        18000
+      ],
+      "grids": [
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 9,
+          "off_integer_raw_rows": 4,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        },
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 11,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        }
+      ],
+      "diagnostic_note": "PI state/output differences are reported without an invented pass threshold.",
+      "status": "FAIL",
+      "qualification_limit": "Comparison alone does not establish physical validity or an untouched learned-model test."
+    },
+    "joint_high__joint_high_refined": {
+      "kind": "integer_grid_comparison",
+      "csvs": [
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\joint_high\\result.csv",
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\joint_high_refined\\result.csv"
+      ],
+      "sha256": [
+        "3278cf0fa8bc2b385dbeb79276dae62e359b1857e666913469665ac415a6d6d0",
+        "1694d87175b9f7f041612d29c7af345efa7279341d7e41d5586b126cbaf058b1"
+      ],
+      "errors": [
+        "q_F differs; comparison is not matched-input numerical convergence",
+        "Y_Valve differs; comparison is not matched-input numerical convergence",
+        "qm_S exceeds frozen convergence threshold"
+      ],
+      "metrics": {
+        "q_F": {
+          "max_absolute_error": 40.0,
+          "rms_error": 0.2981341156117782,
+          "threshold": null,
+          "pass": null
+        },
+        "Y_Valve": {
+          "max_absolute_error": 0.09999999999999998,
+          "rms_error": 0.0007453352890294453,
+          "threshold": null,
+          "pass": null
+        },
+        "T_S": {
+          "max_absolute_error": 2.1854860165149148e-05,
+          "rms_error": 2.54115574118159e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "p_S": {
+          "max_absolute_error": 2.705367755595489e-05,
+          "rms_error": 2.668878618276745e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "qm_S": {
+          "max_absolute_error": 22.750402032890804,
+          "rms_error": 0.1695667748182207,
+          "threshold": 0.05,
+          "pass": false
+        },
+        "V_l": {
+          "max_absolute_error": 1.1952622344324482e-05,
+          "rms_error": 1.368052861389485e-06,
+          "threshold": 0.002,
+          "pass": true
+        },
+        "controller.x": {
+          "max_absolute_error": 1.2321654311087116e-05,
+          "rms_error": 1.610394676292409e-06,
+          "threshold": null,
+          "pass": null
+        },
+        "controller.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.9396293493259293e-05,
+          "threshold": null,
+          "pass": null
+        },
+        "limiter.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.4172578341754572e-05,
+          "threshold": null,
+          "pass": null
+        }
+      },
+      "thresholds": {
+        "T_S": 0.02,
+        "p_S": 0.02,
+        "qm_S": 0.05,
+        "V_l": 0.002
+      },
+      "interval_seconds": [
+        0,
+        18000
+      ],
+      "grids": [
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 9,
+          "off_integer_raw_rows": 4,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        },
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 11,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        }
+      ],
+      "diagnostic_note": "PI state/output differences are reported without an invented pass threshold.",
+      "status": "FAIL",
+      "qualification_limit": "Comparison alone does not establish physical validity or an untouched learned-model test."
+    },
+    "joint_low__joint_low_refined": {
+      "kind": "integer_grid_comparison",
+      "csvs": [
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\joint_low\\result.csv",
+        "C:\\Users\\minns\\Documents\\ChatGPT\\Ai Honeypot\\qualification\\modelica_boiler_20261030\\runs\\joint_low_refined\\result.csv"
+      ],
+      "sha256": [
+        "c42b0f7012af2e201417169107d394f28ab5641ddae8abd87f32bda38fd1f36e",
+        "3a7df94400653318065e11e4ec05f1c30b3519d7abd9dabdedc35f099e1542d3"
+      ],
+      "errors": [
+        "q_F differs; comparison is not matched-input numerical convergence",
+        "Y_Valve differs; comparison is not matched-input numerical convergence",
+        "qm_S exceeds frozen convergence threshold"
+      ],
+      "metrics": {
+        "q_F": {
+          "max_absolute_error": 40.0,
+          "rms_error": 0.2981341156117782,
+          "threshold": null,
+          "pass": null
+        },
+        "Y_Valve": {
+          "max_absolute_error": 0.09999999999999998,
+          "rms_error": 0.0007453352890294453,
+          "threshold": null,
+          "pass": null
+        },
+        "T_S": {
+          "max_absolute_error": 2.1854860165149148e-05,
+          "rms_error": 2.5026006387041588e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "p_S": {
+          "max_absolute_error": 2.705367755595489e-05,
+          "rms_error": 2.565919954567593e-06,
+          "threshold": 0.02,
+          "pass": true
+        },
+        "qm_S": {
+          "max_absolute_error": 14.088646114098097,
+          "rms_error": 0.10500765134261501,
+          "threshold": 0.05,
+          "pass": false
+        },
+        "V_l": {
+          "max_absolute_error": 1.1952622344324482e-05,
+          "rms_error": 1.3498384734800609e-06,
+          "threshold": 0.002,
+          "pass": true
+        },
+        "controller.x": {
+          "max_absolute_error": 1.2321654311087116e-05,
+          "rms_error": 1.6038243002511585e-06,
+          "threshold": null,
+          "pass": null
+        },
+        "controller.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.9304770109253433e-05,
+          "threshold": null,
+          "pass": null
+        },
+        "limiter.y": {
+          "max_absolute_error": 0.00017129444771057933,
+          "rms_error": 1.4047061064423505e-05,
+          "threshold": null,
+          "pass": null
+        }
+      },
+      "thresholds": {
+        "T_S": 0.02,
+        "p_S": 0.02,
+        "qm_S": 0.05,
+        "V_l": 0.002
+      },
+      "interval_seconds": [
+        0,
+        18000
+      ],
+      "grids": [
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 9,
+          "off_integer_raw_rows": 4,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        },
+        {
+          "grid_samples": 18001,
+          "duplicate_integer_rows_resolved_last": 11,
+          "off_integer_raw_rows": 2,
+          "rule": "last source row within tolerance of integer second; no interpolation"
+        }
+      ],
+      "diagnostic_note": "PI state/output differences are reported without an invented pass threshold.",
+      "status": "FAIL",
+      "qualification_limit": "Comparison alone does not establish physical validity or an untouched learned-model test."
+    }
+  },
+  "policy_sha256": "5911cdc32102d842209735576c12442e4f7a9c8d07620b680aba75092d449a57",
+  "audit_sha256": "e0b35db9b96efe3d85cecafad70893d40e634b3e74e3b631f1f8d1002bb8bc0f"
+}
