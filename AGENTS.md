@@ -148,6 +148,32 @@ exercise FC4/FC5/FC1 plus the AI reaction in one shot.
 
 ## Session log
 
+### 2026-11-19 - portable Conpot 0.6 thesis benchmark kit
+- User requested the benchmark kit on remote CONPOT-0.6-AI to continue from
+  another PC. Current work explicitly targets the 0.6 proof of concept.
+- Added benchmarks/thesis/: standalone companion runner, offline checks,
+  methodology guide, validation record and portable checkout/run instructions.
+  Reuses benchmark_conpot.py 2.1.0; no honeypot application changes.
+- Suites: smoke, paired performance, opt-in AI cooling-coil behaviour,
+  marked invalid-function telemetry delivery and paced Modbus soak.
+- Defaults: AI/Original Modbus 5020/5021, S7 102/1102, HTTP 8080/8081.
+  Generated results live beside the kit in a Git-ignored benchmark-runs folder.
+- All 17 offline checks passed; Python files were formatted with Black 26.10.1.
+  Offline checks validate only the test software. Live smoke attempts were
+  blocked by Windows socket permission error 10013; Docker CLI access was
+  also denied. Docker Desktop showed both containers running, AI logs showed
+  version 0.6.0, and published Modbus ports were 5020/5021.
+  No valid live performance, telemetry-delivery, behaviour or soak result.
+- The runner currently includes connection permission errors among failed
+  checks; inspect their causes and exclude blocked attempts from conclusions.
+- Compare stock, modified AI-disabled and modified AI-enabled conditions.
+  Protocol/cache latency is not LLM latency; scripted duration is not attacker
+  engagement; programmed bounds are not independent physical validation.
+- Continue from benchmarks/thesis/README.md. Provision local configuration,
+  model and containers on the next PC; secrets, weights and runtime logs are
+  not part of this change.
+
+
 ### CI cleanup branch (after PRs 4 and 5)
 - Work is isolated on codex/fix-ci-modbus-tests; main is not merged or changed.
 - Black-only changes preserve Python ASTs outside the explicit Modbus fix/tests.
